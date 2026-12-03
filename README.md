@@ -4,9 +4,13 @@ Plateforme à comptes pour les classes de Mathnexus Education : chaque élève a
 dans sa classe et n'y voit que ses ressources. Construite sur un **noyau commun** qui servira
 ensuite SANGEL (organisations, groupes, rôles, offres, paiement, médias, progression, IA).
 
-Plan complet : document « Plateforme Mathnexus — Plan complet ».
+Conception et travail restant : document « Dev-app — organisation et travail restant (MathNexus) » (projet Claude
+*dev-app*), avec le `CLAUDE.md` de ce dépôt.
 
-## État : phase 1 terminée, phase 2 commencée (évaluations enregistrées sur le serveur)
+## État : V1 finie et fusionnée dans `main` ; reste la mise sur serveur
+
+La V1 tourne encore sur Vercel (sans worker Celery, photos des copies stockées en base). La mise sur un serveur
+Docker Compose est le lot 1 du document de conception.
 
 | Fait | Détail |
 | --- | --- |
@@ -22,13 +26,20 @@ Plan complet : document « Plateforme Mathnexus — Plan complet ».
 | Partage | Un parcours rattaché à plusieurs classes ; ouverture de toutes les étapes, ou progressive par le prof ; niveaux d'accès public, inscrit, premium ; vitrine publique sans compte |
 | Progression | Étapes ouvertes et validées par élève, accrochées aux clés stables : rien n'est perdu quand une nouvelle version est publiée ; tableau de progression du prof |
 | Conversion | `outils/convertir_parcours.py` transforme un parcours « cahier » actuel en paquet ; testé sur Nombres complexes et Étude de fonction |
-| Tests | 173 tests + 1 pour l'outil, passés sur SQLite et PostgreSQL 16 ; chaque règle d'accès cassée volontairement fait échouer au moins un test |
+| Devoirs | Le prof donne un travail (libre, étape ou évaluation) à la classe ou à un élève, avec date limite ; devoir chronométré avec sujet caché jusqu'à « Commencer » et sujet joint (photo ou PDF) ; l'élève rend un texte et des photos de sa copie ; le prof corrige (note, commentaire, correction, stylo sur la photo, commentaires réutilisables, « copie suivante ») ; liste « À corriger » |
+| Séance du jour | En tête de la classe de l'élève : devoirs dus, révisions du carnet, étapes suivantes |
+| Carnet d'erreurs | Questions ratées des évaluations format 2 ; révisions à 1, 3 et 7 jours, maîtrisée après 3 réussites (synchronisé à la lecture, sans tâche planifiée) |
+| Suivi | Tableau de classe, fiche élève, bilan parent prêt à envoyer par WhatsApp (calculés, rien de stocké) ; mot de passe provisoire donné par l'admin |
+| Classes du pilote | `preparer_pilote` (lancée au déploiement) crée « Parcours prépa », « Terminale S2 » et « M1 MCS — Alseny » (privée) et y rattache les 14 parcours préchargés (`backend/contenus_initiaux/`) |
+| Tests | 203 tests serveur + 1 pour l'outil (SQLite, relancés le 3 décembre 2026 ; la CI les passe aussi sur PostgreSQL 16) ; chaque règle d'accès cassée volontairement fait échouer au moins un test |
 
 | Application | React + TypeScript (Vite) : connexion, inscription avec code de classe, attente, redirection ; tableau de bord de classe, sommaire, lecteur d'étape au style cahier (formules KaTeX, graphiques interactifs et évaluations chronométrées repris des parcours d'origine) ; espace prof (progression, ouverture des étapes) ; admin (comptes en attente, classes et codes, import de listes, contenus et publication) |
-| Front | Pages prof, admin et lecteur chargées à la demande (88 Ko compressés pour entrer) ; contenu nettoyé par DOMPurify en plus du contrôle serveur ; composant évaluation partagé avec le moteur (`src/partages/`) ; style des blocs du moteur (`style/blocs.css`) ; 29 tests Vitest |
-| Bout en bout | `frontend/e2e/scenario.mjs` déroule dans Chrome le parcours complet élève → admin → prof sur les vrais parcours, y compris sur la version de production avec la CSP de Caddy ; `frontend/e2e/evaluation.mjs` passe une évaluation (reprise, correction, chronomètre) |
+| Front | Pages prof, admin et lecteur chargées à la demande (88 Ko compressés pour entrer) ; contenu nettoyé par DOMPurify en plus du contrôle serveur ; composant évaluation partagé avec le moteur (`src/partages/`) ; style des blocs du moteur (`style/blocs.css`) ; 34 tests Vitest |
+| Bout en bout | `frontend/e2e/scenario.mjs` déroule dans Chrome le parcours complet élève → admin → prof sur les vrais parcours, y compris sur la version de production avec la CSP de Caddy ; `frontend/e2e/evaluation.mjs` passe une évaluation (reprise, correction, chronomètre) ; `frontend/e2e/devoirs.mjs` et `frontend/e2e/v1.mjs` déroulent les devoirs et la V1 complète (comptes d'essai décrits en tête de chaque script) |
 
-À venir (phase 2) : séance du jour, révision espacée et carnet d'erreurs, tableau des résultats pour le prof, vidéos protégées, application installable hors ligne.
+À venir : mise sur serveur (Docker Compose, sauvegardes, déploiement automatique), Celery et Redis, vidéos protégées
+(Bunny Stream), tableau des résultats d'évaluation pour le prof hors de l'admin Django, application installable hors
+ligne. Le détail et l'ordre des lots sont dans le document de conception.
 
 ## Démarrer en local
 
@@ -153,7 +164,7 @@ frontend/
                    composants.ts = registre data-composant → monter(), services branchés sur l'API
   src/partages/    composants partagés avec le moteur (copie surveillée) : JavaScript sans dépendance
   src/style/       cahier.css, repris des parcours d'origine ; blocs.css, les blocs des fragments du moteur
-  e2e/scenario.mjs scénario de bout en bout dans Chrome
+  e2e/             scénarios de bout en bout dans Chrome (scenario, evaluation, devoirs, v1)
   Caddyfile        service de l'application et relais vers l'API, en-têtes de sécurité
 outils/
   convertir_parcours.py   parcours « cahier » actuel → paquet

@@ -9,11 +9,12 @@ classe et n'y voit que ses ressources (parcours, séance du jour, évaluations, 
 en **paquets** construits par le moteur de contenu (`AlsenyTECH/mathnexus-moteur`). Noyau commun réutilisé plus
 tard par SANGEL.
 
-- Ce que la plateforme doit être pour élèves, parents et prof : doc « Plateforme Mathnexus — ma proposition » (validé) ;
-  pilote : skill `cours-classe`.
-- Cible technique : doc « Plateforme Mathnexus — Plan complet ».
-- Moteur et format des paquets : doc projet « Moteur de contenu — plan » (projet Claude *Dev · Moteur et plateforme*).
-- **Version 1 = pilote** : une classe (Terminale S2, maths) et Cathy (prépa ECG1), tout gratuit.
+- **Seule référence de conception** (depuis le 03/12/2026) : document « Dev-app — organisation et travail restant
+  (MathNexus) », dans le projet Claude *dev-app* : organisation, état de départ, travail restant en lots, V2 et V3.
+  Les anciens documents de conception ont été supprimés volontairement : ne pas les citer ni les recréer.
+- Pilote côté élèves et prof : skill `cours-classe`.
+- **Version 1 = pilote** : une classe (Terminale S2, maths) et le parcours prépa (ECG1), tout gratuit.
+- Données d'élèves : aucun prénom d'élève réel dans le code, les tests ni la documentation (comptes d'essai neutres).
 
 Alseny construit pour apprendre : il lance lui-même le code et les tests. Expliquer chaque choix, surtout en React,
 en JavaScript et pour Celery.
@@ -26,7 +27,7 @@ en JavaScript et pour Celery.
 | Base | PostgreSQL 16 en production (`DATABASE_URL`), SQLite par défaut en local |
 | Front | React 19 + TypeScript + Vite ; React Router, `fetch`, KaTeX, DOMPurify. Volontairement simple : pas de gestionnaire d'état ni de bibliothèque de composants |
 | Composants partagés avec le moteur | `frontend/src/partages/` : JavaScript **sans dépendance**, typé par JSDoc (`// @ts-check`, `allowJs` + `checkJs`) |
-| Tests front | Vitest + Testing Library ; bout en bout (Chrome) : `frontend/e2e/scenario.mjs` (parcours complet), `frontend/e2e/evaluation.mjs` (évaluations) |
+| Tests front | Vitest + Testing Library ; bout en bout (Chrome) : `frontend/e2e/scenario.mjs` (parcours complet), `frontend/e2e/evaluation.mjs` (évaluations), `frontend/e2e/devoirs.mjs`, `frontend/e2e/v1.mjs` (V1 complète) |
 | CI | GitHub Actions (`.github/workflows/tests.yml`) : pytest sur SQLite **et** PostgreSQL 16, tests de l'outil de conversion, `manage.py check --deploy`, `tsc -b`, Vitest, build |
 | Hébergement **cible** | Serveur unique ~4 Go : Docker Compose (API, worker Celery, Celery Beat, Redis, PostgreSQL, front statique), Caddy pour le HTTPS automatique, déploiement par GitHub Actions, sauvegarde quotidienne chiffrée de la base vers un stockage externe. `docker-compose.yml` et `frontend/Caddyfile` existent déjà |
 | Hébergement **actuel** (à quitter) | Vercel : API `mathnexus-api.vercel.app` (`backend/vercel.json`, `vercel_build.py`) et front (`frontend/vercel.json`, qui relaie `/api`, `/gestion`, `/static` vers l'API) |
@@ -106,7 +107,7 @@ frontend/src/
 outils/            convertir_parcours.py (pages cahier → paquet ; à retirer après la migration de Terminale et de la prépa)
 ```
 
-Le découpage cible du Plan complet (`comptes`, `scolarite`, `contenus`, `progression`, `evaluations`, `systeme`,
+Le découpage cible du skill projet-dev (`comptes`, `scolarite`, `contenus`, `progression`, `evaluations`, `systeme`,
 puis `ia` et `offres`) n'est pas appliqué tel quel : `organisations` joue le rôle de `scolarite` ; `systeme` reste
 à créer (avec Celery).
 
@@ -143,7 +144,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 27/11/2026, soir)
+## État (au 03/12/2026)
 
 - **Phase 1 faite** (comptes et classes, contenus et progression, application React) :
   - comptes par téléphone (format international), Argon2id, statuts en attente / actif / suspendu / archivé ;
@@ -162,8 +163,10 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   - 14 parcours préchargés (`backend/contenus_initiaux/`, reconstruits par `outils/construire_paquets.sh`) :
     prépa (3), Terminale (complexes, étude de fonction, physique P1, P2), M1 MCS (Complexité, Fondements 0–4,
     Réseau & Sécurité). Tout gratuit. Vidéos et images restent sur GitHub Pages (`--base-url`).
-  - `preparer_pilote` (lancée au déploiement) crée « Prépa ECG1 — Cathy », « Terminale S2 » et « M1 MCS — Alseny »
-    (privée, l'admin y est inscrit comme élève) et y rattache les parcours.
+  - `preparer_pilote` (lancée au déploiement) crée « Parcours prépa », « Terminale S2 » et « M1 MCS — Alseny »
+    (privée, l'admin y est inscrit comme élève) et y rattache les parcours. Une ancienne classe « Prépa ECG1 — … »
+    (cycle prépa, seule de son espèce) est renommée sur place en « Parcours prépa » : même code, mêmes élèves,
+    une entrée `classe_renommee` au journal d'audit, sans l'ancien nom.
   - Module `devoirs` : le prof donne un travail (libre, étape ou évaluation, à la classe ou à un élève, date limite) ;
     l'élève répond (texte + photos) ; le prof corrige (note, mot, correction, photos) et rend ; liste « À corriger ».
     Photos en base pour l'instant (Vercel n'a pas de disque) : à passer en stockage objet avec le serveur.
@@ -171,7 +174,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   - Preuve : `frontend/e2e/devoirs.mjs` passé de bout en bout (donner → rendre avec photo → corriger → lire).
   - Limite connue : les QCM et autocorrections écrits en JavaScript dans les pages physique et Fondements
     s'affichent sans correction automatique (à porter au format 2 par le moteur).
-- **V1 terminée (branche `v1-fin`, 28/11/2026)**, telle que décidée dans « ma proposition » :
+- **V1 terminée** (branche `v1-fin`, PR #6 fusionnée dans `main` le 28/11/2026) :
   - **séance du jour** en tête de la classe de l'élève (devoirs dus, révisions du carnet, étapes suivantes) ;
   - **évaluations du jour chronométrées** : devoir avec `duree_min`, sujet caché jusqu'à « Commencer », chronomètre,
     rendu hors temps signalé ; **sujet joint** en photo ou PDF ; formules KaTeX dans les consignes et les copies ;
@@ -185,22 +188,32 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   - Preuves : 15 tests serveur (`suivi/tests`), 34 Vitest, `e2e/v1.mjs` passé de bout en bout.
   - Hors V1 réalisée : la mise en ligne sur un serveur (étape 5) attend qu'Alseny commande le serveur.
 - **Étape 1 de la feuille de route faite** : `claude-md` et `m4a-evaluations` fusionnées dans `main`.
+- **Lot 0 (ménage, 03/12/2026)** : README à jour (V1, tests, fonctionnalités faites) ; classe prépa renommée
+  « Parcours prépa » ; scripts e2e sur des comptes d'essai neutres ; renvois aux anciens documents remplacés par le
+  document Dev-app. **203 tests serveur** (SQLite) + 1 pour l'outil, **34 Vitest**, `tsc -b` sans erreur.
+  Les 7 branches fusionnées (`claude-md`, `correctif-relais`, `m4a-evaluations`, `mdp-provisoire`,
+  `qcm-interactifs`, `v1-devoirs`, `v1-fin`) sont toutes ancêtres de `main` ; leur suppression sur GitHub reste à
+  faire par Alseny (refusée depuis la session Claude).
+- Non vérifié ici : la version en ligne sur Vercel, les résultats CI sur GitHub.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
   **M4-b** côté moteur (recopier `paquet.py`, mettre à jour le contrat, sortir les QCM au format 2, copier `src/partages/`).
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
 
+La suite est découpée en **lots** dans le document Dev-app (ordre : 0 → 1 → 2 → 10 → 11, puis 5 à 9 ; le moteur,
+lots 3 et 4, en parallèle). La liste ci-dessous garde l'historique des étapes.
+
 **Aucune fonctionnalité hors de cette liste sans l'accord d'Alseny.** Les étapes 1 à 5 sont le minimum pour lancer
-Cathy. La migration des parcours de Cathy et de Terminale passe avant le PDF (M5) du moteur.
+le parcours prépa. La migration des parcours prépa et Terminale passe avant le PDF (M5) du moteur.
 
 1. [x] **Remettre de l'ordre** : fusionner `claude-md` puis `m4a-evaluations` (CLAUDE.md combinés). *Fait le 27/11/2026.*
-2. [x] **Contenu de Cathy** : paquets convertis et préchargés (pont `convertir_parcours.py` ; le moteur prendra le relais).
+2. [x] **Contenu du parcours prépa** : paquets convertis et préchargés (pont `convertir_parcours.py` ; le moteur prendra le relais).
 3. [x] **Donner du travail** : le prof assigne à un élève ou une classe une étape, une série ou une évaluation, avec
    date limite ; plusieurs par jour possibles.
 4. [x] **Corriger** : l'élève répond dans l'appli (réponses saisies ou photo de copie) ; le prof corrige (note,
    commentaires, correction rédigée) ; l'élève voit sa correction ; liste « à corriger » en tête du tableau de bord
    prof. Correction par Alseny, l'IA plus tard.
-5. [ ] **Mise en ligne sur un serveur** (Docker Compose, sortie de Vercel) : avant l'usage réel par Cathy.
+5. [ ] **Mise en ligne sur un serveur** (Docker Compose, sortie de Vercel) : avant l'usage réel par le parcours prépa (lot 1).
    Ce qui est déjà noté pour cette étape :
    - comparer plusieurs fournisseurs de serveur (~4 Go) et montrer le total mensuel à Alseny avant de commander
      (budget de la V1 : environ 10 $ par mois, serveur, Bunny, domaine et sauvegardes compris) ;
@@ -231,8 +244,8 @@ Déjà fait et utile à la feuille de route : évaluations enregistrées sur le 
 temps par question, score, correction côté serveur).
 
 Hors de la feuille de route (à ne pas faire sans l'accord d'Alseny) : double authentification TOTP pour admin et
-prof (prévue par le skill projet-dev) ; reprise de l'historique de `prepa-cathy` (Supabase) avant d'arrêter
-l'ancienne application ; retrait de `outils/convertir_parcours.py` une fois Cathy et Terminale migrés.
+prof (prévue par le skill projet-dev) ; reprise de l'historique de l'ancienne application prépa (Supabase) avant
+de l'arrêter (prévue au lot 2) ; retrait de `outils/convertir_parcours.py` une fois prépa et Terminale migrés (lot 4).
 
 Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante.
 
@@ -268,3 +281,9 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   partager » rangée dans les trois versions décidées (V1 pilote, V2 tes classes, V3 l'ouverture). Puis **V1 finie**
   (branche `v1-fin`) : séance du jour, évaluations chronométrées, carnet d'erreurs, suivi, bilan parent, correction
   rapide, WhatsApp, mot de passe oublié. Prochaine étape : le serveur (étape 5), puis la V2.
+- 03/12/2026 — Lot 0 (ménage), projet Claude *dev-app*. Plan en QCM : renommer sur place l'ancienne classe prépa
+  (recommandé), suppression des branches par la session, livraison directe sur `main`. `preparer_pilote` : classe
+  « Parcours prépa », renommage sur place + test `test_preparer_pilote_renomme_l_ancienne_classe_prepa_sur_place`
+  (écrit avant le code, échouait). Scripts e2e : compte d'essai « Élève Prépa ». README et CLAUDE.md à jour ; renvois
+  aux anciens documents remplacés par « Dev-app — organisation et travail restant ». Suppression des branches
+  refusée depuis la session (proxy git, puis API) : à faire par Alseny. Prochaine conversation : lot 1a (choix du serveur).
