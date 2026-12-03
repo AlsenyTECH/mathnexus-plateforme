@@ -256,7 +256,32 @@ def test_initialiser_plateforme_est_idempotent(db, monkeypatch):
     assert Groupe.objects.count() == 3
     m1 = Groupe.objects.get(nom="M1 MCS — Alseny")
     assert Inscription.objects.get(groupe=m1).role == "eleve" and not m1.inscriptions_ouvertes
-    assert all(c.isascii() for c in Groupe.objects.get(nom="Prépa ECG1 — Cathy").code_inscription)
+    assert all(c.isascii() for c in Groupe.objects.get(nom="Parcours prépa").code_inscription)
+
+
+def test_preparer_pilote_renomme_l_ancienne_classe_prepa_sur_place(db, monkeypatch, creer_eleve):
+    """L'ancienne classe « Prépa ECG1 — … » devient « Parcours prépa » : même code, mêmes élèves, pas de doublon."""
+    from django.core.management import call_command
+
+    from organisations.models import AnneeScolaire, Organisation
+
+    monkeypatch.setenv("ADMIN_TELEPHONE", "77 100 00 00")
+    monkeypatch.setenv("ADMIN_MOT_DE_PASSE_PROVISOIRE", "Provisoire-tres-long-2026")
+    call_command("initialiser_plateforme")
+    ancienne = Groupe.objects.create(
+        organisation=Organisation.objects.get(), annee=AnneeScolaire.objects.get(en_cours=True),
+        nom="Prépa ECG1 — ancienne classe", cycle="prepa",
+    )
+    code, eleve = ancienne.code_inscription, creer_eleve(ancienne)
+    for _ in range(2):
+        call_command("preparer_pilote")
+    prepa = Groupe.objects.get(nom="Parcours prépa")
+    assert prepa.pk == ancienne.pk and prepa.code_inscription == code
+    assert Inscription.objects.filter(groupe=prepa, utilisateur=eleve).exists()
+    assert not Groupe.objects.filter(nom__startswith="Prépa ECG1").exists()
+    assert Groupe.objects.count() == 3
+    journal = JournalAudit.objects.filter(action="classe_renommee")
+    assert journal.count() == 1 and "ancienne" not in str(journal.get().details)
 
 
 def test_annee_scolaire_commence_en_octobre():

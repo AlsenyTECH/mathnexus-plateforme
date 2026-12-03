@@ -1,6 +1,7 @@
 """Prépare les classes du pilote, sans jamais rien écraser : on peut le relancer à chaque déploiement.
 
-- « Prépa ECG1 — Cathy » : les parcours de prépa ;
+- « Parcours prépa » : les parcours de prépa (l'ancienne « Prépa ECG1 — … » est renommée sur place :
+  même code d'inscription, mêmes élèves) ;
 - « Terminale S2 » : maths (complexes, étude de fonction) et physique (P1, P2) ;
 - « M1 MCS — Alseny » : classe privée où l'admin travaille comme élève (ses parcours du master).
 
@@ -10,13 +11,13 @@ pas déjà. Les élèves rejoignent une classe avec son code d'inscription (visi
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from comptes.models import Utilisateur
+from comptes.models import JournalAudit, Utilisateur
 from contenus.models import Parcours, Rattachement
 from organisations.models import AnneeScolaire, Groupe, Inscription, Organisation
 
 CLASSES = [
     {
-        "nom": "Prépa ECG1 — Cathy", "cycle": "prepa", "privee": False,
+        "nom": "Parcours prépa", "cycle": "prepa", "privee": False, "ancien_prefixe": "Prépa ECG1",
         "parcours": ["prepa-algebre-lineaire", "prepa-suites-fonctions", "prepa-limites-suites"],
     },
     {
@@ -34,7 +35,7 @@ CLASSES = [
 
 
 class Command(BaseCommand):
-    help = "Crée les classes du pilote (Cathy, Terminale S2, M1 MCS) et y rattache les parcours, sans rien écraser."
+    help = "Crée les classes du pilote (Parcours prépa, Terminale S2, M1 MCS) et y rattache les parcours, sans rien écraser."
 
     @transaction.atomic
     def handle(self, **_):
@@ -45,6 +46,8 @@ class Command(BaseCommand):
             return
         admin = Utilisateur.objects.filter(is_superuser=True).order_by("date_joined").first()
         for modele in CLASSES:
+            if "ancien_prefixe" in modele:
+                self.renommer_ancienne(organisation, annee, modele)
             groupe, cree = Groupe.objects.get_or_create(
                 organisation=organisation, annee=annee, nom=modele["nom"],
                 defaults={"cycle": modele["cycle"], "inscriptions_ouvertes": not modele["privee"]},
@@ -59,3 +62,21 @@ class Command(BaseCommand):
             if modele["privee"] and admin and not Inscription.objects.filter(utilisateur=admin, groupe=groupe).exists():
                 Inscription.objects.create(utilisateur=admin, groupe=groupe, role=Inscription.Role.ELEVE).valider(par=admin)
                 self.stdout.write(f"  {admin.prenom} inscrit comme élève.")
+
+    def renommer_ancienne(self, organisation, annee, modele):
+        """Donne son nouveau nom à une classe créée sous un ancien nom, plutôt que d'en créer une seconde.
+
+        Rien n'est fait si la classe au nouveau nom existe déjà, ou si plusieurs anciennes correspondent
+        (cas ambigu : on laisse l'admin trancher). L'ancien nom n'est pas recopié dans le journal.
+        """
+        classes = Groupe.objects.filter(organisation=organisation, annee=annee)
+        if classes.filter(nom=modele["nom"]).exists():
+            return
+        anciennes = list(classes.filter(cycle=modele["cycle"], nom__startswith=modele["ancien_prefixe"])[:2])
+        if len(anciennes) != 1:
+            return
+        groupe = anciennes[0]
+        groupe.nom = modele["nom"]
+        groupe.save(update_fields=["nom"])
+        JournalAudit.noter(None, "classe_renommee", cible=groupe.pk, nouveau_nom=groupe.nom)
+        self.stdout.write(f"Classe renommée en « {groupe.nom} » (code {groupe.code_inscription} inchangé).")

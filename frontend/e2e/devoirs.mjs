@@ -7,14 +7,14 @@
  *   BASE=http://127.0.0.1:5173 CHROME=/usr/bin/google-chrome node e2e/devoirs.mjs
  *
  * Il faut l'API avec initialiser_plateforme + preparer_pilote, l'admin 771000000 (mot de passe
- * MDP_ADMIN, déjà changé) et une élève 772223344 (MDP_ELEVE) dans « Prépa ECG1 — Cathy ».
+ * MDP_ADMIN, déjà changé) et une élève 772223344 (MDP_ELEVE) dans « Parcours prépa » (compte d'essai « Élève Prépa »).
  */
 import { chromium } from 'playwright-core'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:5173'
 const MDP_ADMIN = process.env.MDP_ADMIN ?? 'Cahier-quadrille-2026'
-const MDP_ELEVE = process.env.MDP_ELEVE ?? 'Cathy-Prepa-2026'
+const MDP_ELEVE = process.env.MDP_ELEVE ?? 'Prepa-Essai-2026'
 const CAPTURES = process.env.CAPTURES ?? 'e2e/captures'
 mkdirSync(CAPTURES, { recursive: true })
 
@@ -49,7 +49,7 @@ const photo = 'e2e/captures/copie.jpg'
   writeFileSync(photo, Buffer.from(base64, 'base64'))
 }
 
-// 1. Le prof donne un travail à la classe de Cathy
+// 1. Le prof donne un travail à la classe du parcours prépa
 const prof = await connecter('771000000', MDP_ADMIN, 1200)
 etape('Admin connecté : ' + new URL(prof.url()).pathname)
 await prof.getByRole('link', { name: 'Espace prof' }).click()
@@ -89,7 +89,7 @@ await eleve.screenshot({ path: `${CAPTURES}/d4-copie-envoyee.png`, fullPage: tru
 await prof.getByRole('link', { name: 'Espace prof' }).click()
 await prof.getByText(/À corriger \(1\)/).waitFor()
 await prof.screenshot({ path: `${CAPTURES}/d5-a-corriger.png`, fullPage: true })
-await prof.getByRole('link', { name: /Cathy Monteiro — Évaluation du jour/ }).click()
+await prof.getByRole('link', { name: /Élève Prépa — Évaluation du jour/ }).click()
 await prof.locator('.galerie img').first().waitFor()
 await prof.getByLabel(/Note sur/).fill('16.5')
 await prof.getByLabel("Mot pour l'élève").fill('Très bien. Attention aux signes sur la deuxième ligne.')

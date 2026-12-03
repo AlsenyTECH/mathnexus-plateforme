@@ -6,7 +6,7 @@
  *   BASE=http://127.0.0.1:5173 GROUPE_DEMO=<id> MDP_DEMO=<mdp> node e2e/v1.mjs
  *
  * Données : initialiser_plateforme + preparer_pilote + preparer_demo ; admin 771000000 ;
- * dans « Prépa ECG1 — Cathy » : Cathy 772223344 (parent renseigné) et Awa 773334455.
+ * dans « Parcours prépa » : Élève Prépa 772223344 (parent renseigné) et Awa 773334455 (comptes d'essai).
  */
 import { chromium } from 'playwright-core'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -62,24 +62,24 @@ const wa = await prof.locator('a.whatsapp').first().getAttribute('href')
 attendre(wa.startsWith('https://wa.me/?text=') && decodeURIComponent(wa).includes('15 min'), 'lien WhatsApp du devoir')
 etape('Évaluation chronométrée donnée, avec sujet en photo et lien WhatsApp')
 
-// 2. Cathy : séance du jour, commencer, chronomètre, copie avec photo
-const cathy = await connecter('772223344', 'Cathy-Prepa-2026')
-await cathy.locator('.seance').getByText('puissances de matrices').waitFor()
-await cathy.screenshot({ path: `${C}/v1-1-seance.png`, fullPage: true })
-await cathy.locator('.seance').getByText('puissances de matrices').click()
-await cathy.getByRole('button', { name: 'Commencer' }).waitFor()
-attendre(await cathy.locator('.pieces').count() === 0, 'le sujet est caché avant de commencer')
-await cathy.getByRole('button', { name: 'Commencer' }).click()
-await cathy.locator('.chronometre').waitFor()
-await cathy.locator('.pieces img').waitFor()
-attendre(await cathy.locator('.texte-libre .katex').count() > 0, 'formules du sujet rendues')
-await cathy.screenshot({ path: `${C}/v1-2-chrono.png`, fullPage: true })
-await cathy.getByPlaceholder(/Écris ta réponse/).fill('A² = (7 10 ; 15 22)')
-await cathy.locator('.ajout-photos input[type=file]').setInputFiles(`${C}/copie.jpg`)
-await cathy.locator('.galerie img').first().waitFor()
-await cathy.getByRole('button', { name: 'Envoyer à mon prof' }).click()
-await cathy.getByText('Ta copie est envoyée').waitFor()
-etape('Cathy : séance du jour → commencer → chronomètre → sujet → copie envoyée')
+// 2. L'élève : séance du jour, commencer, chronomètre, copie avec photo
+const eleve = await connecter('772223344', 'Prepa-Essai-2026')
+await eleve.locator('.seance').getByText('puissances de matrices').waitFor()
+await eleve.screenshot({ path: `${C}/v1-1-seance.png`, fullPage: true })
+await eleve.locator('.seance').getByText('puissances de matrices').click()
+await eleve.getByRole('button', { name: 'Commencer' }).waitFor()
+attendre(await eleve.locator('.pieces').count() === 0, 'le sujet est caché avant de commencer')
+await eleve.getByRole('button', { name: 'Commencer' }).click()
+await eleve.locator('.chronometre').waitFor()
+await eleve.locator('.pieces img').waitFor()
+attendre(await eleve.locator('.texte-libre .katex').count() > 0, 'formules du sujet rendues')
+await eleve.screenshot({ path: `${C}/v1-2-chrono.png`, fullPage: true })
+await eleve.getByPlaceholder(/Écris ta réponse/).fill('A² = (7 10 ; 15 22)')
+await eleve.locator('.ajout-photos input[type=file]').setInputFiles(`${C}/copie.jpg`)
+await eleve.locator('.galerie img').first().waitFor()
+await eleve.getByRole('button', { name: 'Envoyer à mon prof' }).click()
+await eleve.getByText('Ta copie est envoyée').waitFor()
+etape('Élève : séance du jour → commencer → chronomètre → sujet → copie envoyée')
 
 // 3. Awa rend aussi (pour « copie suivante »)
 const awa = await connecter('773334455', 'Awa-Prepa-2026')
@@ -90,10 +90,10 @@ await awa.getByRole('button', { name: 'Envoyer à mon prof' }).click()
 await awa.getByText('Ta copie est envoyée').waitFor()
 etape('Awa : copie envoyée')
 
-// 4. Le prof corrige Cathy : stylo sur la photo, commentaire, rendre, copie suivante
+// 4. Le prof corrige l'élève : stylo sur la photo, commentaire, rendre, copie suivante
 await prof.getByRole('link', { name: 'Espace prof' }).click()
 await prof.getByText(/À corriger \(2\)/).waitFor()
-await prof.getByRole('link', { name: /Cathy Monteiro — Évaluation du jour/ }).click()
+await prof.getByRole('link', { name: /Élève Prépa — Évaluation du jour/ }).click()
 await prof.getByRole('button', { name: 'Annoter au stylo' }).click()
 const toile = prof.locator('.annotation-toile')
 await prof.waitForFunction(() => document.querySelector('.annotation-toile')?.width > 300)
@@ -122,11 +122,11 @@ etape('Correction : stylo sur la photo, note, commentaire, copie suivante, comme
 // 5. Tableau de classe, fiche élève, bilan parent, mot de passe
 await prof.getByRole('link', { name: '← Évaluation du jour — puissances de matrices' }).click()
 await prof.getByRole('link', { name: '← La classe' }).click()
-await prof.locator('.tableau-suivi').getByRole('link', { name: 'Cathy Monteiro' }).waitFor()
-const ligne = await prof.locator('.tableau-suivi tr', { hasText: 'Cathy' }).innerText()
-attendre(ligne.includes('17,0/20'), 'moyenne de Cathy dans le tableau : ' + ligne)
+await prof.locator('.tableau-suivi').getByRole('link', { name: 'Élève Prépa' }).waitFor()
+const ligne = await prof.locator('.tableau-suivi tr', { hasText: 'Élève Prépa' }).innerText()
+attendre(ligne.includes('17,0/20'), 'moyenne de l’élève dans le tableau : ' + ligne)
 await prof.screenshot({ path: `${C}/v1-5-tableau.png`, fullPage: true })
-await prof.locator('.tableau-suivi').getByRole('link', { name: 'Cathy Monteiro' }).click()
+await prof.locator('.tableau-suivi').getByRole('link', { name: 'Élève Prépa' }).click()
 await prof.locator('.bilan textarea').waitFor()
 await prof.waitForFunction(() => document.querySelector('.bilan textarea')?.value.includes('17/20'))
 const parent = await prof.getByRole('link', { name: 'Envoyer au parent sur WhatsApp' }).getAttribute('href')
@@ -137,10 +137,10 @@ await prof.getByRole('button', { name: /nouveau mot de passe provisoire/ }).clic
 const mdp = await prof.locator('.mdp').innerText()
 etape('Tableau de classe, fiche élève, bilan parent prêt pour WhatsApp, mot de passe provisoire : ' + mdp)
 
-// Cathy se reconnecte avec le mot de passe provisoire : on lui demande d'en choisir un
-const cathy2 = await connecter('772223344', mdp)
-attendre(cathy2.url().includes('mot-de-passe'), 'changement de mot de passe demandé : ' + cathy2.url())
-etape('Cathy se connecte avec le mot de passe provisoire → changement demandé')
+// L'élève se reconnecte avec le mot de passe provisoire : on lui demande d'en choisir un
+const eleve2 = await connecter('772223344', mdp)
+attendre(eleve2.url().includes('mot-de-passe'), 'changement de mot de passe demandé : ' + eleve2.url())
+etape('L’élève se connecte avec le mot de passe provisoire → changement demandé')
 
 // 6. Carnet d'erreurs : l'élève de démo rate le QCM, puis le révise
 const demo = await connecter('770000001', process.env.MDP_DEMO)
