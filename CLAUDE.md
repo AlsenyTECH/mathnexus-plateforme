@@ -109,7 +109,7 @@ frontend/src/
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
 outils/            convertir_parcours.py (pages cahier → paquet ; à retirer après la migration de Terminale et de la prépa)
 deploiement/       README.md (mise en service), serveur/ (01_ssh, 02_pare_feu, 03_swap, 04_docker, 05_env, verifier_serveur),
-                   tests/ (règles du compose, configuration SSH passée au vrai sshd -T)
+                   tests/ (règles du compose, configuration SSH passée au vrai sshd -T, fabrication du .env)
 ```
 
 Le découpage cible du skill projet-dev (`comptes`, `scolarite`, `contenus`, `progression`, `evaluations`, `systeme`,
@@ -202,8 +202,8 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
 - [x] **Lot 1a (choix du serveur, 04/12/2026)** : Contabo Cloud VPS 4 (4 vCPU, 8 Go, 100 Go SSD), région UE,
   Ubuntu 24.04, Auto Backup quotidien, sans engagement ; domaine .com chez OVH ; total ≈ 10,3 $/mois.
   Sauvegarde externe prévue sur Backblaze B2 (lot 1e). Détails au Journal.
-- **Lot 1b (production Docker Compose, branche `lot-1b-production`)** : code prêt, à dérouler sur le serveur par
-  Alseny (`deploiement/README.md`). `docker-compose.yml` de production : Redis persistant (AOF), volumes de Caddy,
+- [x] **Lot 1b (production Docker Compose, PR #7, #8, #9)** : **en service sur le serveur le 04/12/2026** à
+  `https://77-216-190-153.sslip.io` (installation parallèle : Vercel reste la production jusqu'au lot 1f). `docker-compose.yml` de production : Redis persistant (AOF), volumes de Caddy,
   `restart: unless-stopped`, journaux limités, seuls 80/443 publiés, `DOMAINE` obligatoire ; `backend/demarrer.sh`
   (migrate, collectstatic, `initialiser_plateforme`, `preparer_pilote`, gunicorn) ; Caddy met les corps de requête
   en mémoire (`request_buffers 26MB`) ; `.dockerignore`. Scripts du serveur rejouables : SSH par clé seule sans
@@ -213,7 +213,10 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   CI verte sur la PR #7 (22 tests sans saut, Caddyfile valide, pile démarrée, API qui répond, `check --deploy`
   sans avertissement, Redis persistant). Ce démarrage a révélé un bug préexistant, corrigé : `/app/staticfiles`
   absent de l'image, donc volume `statiques` créé au nom de root et `collectstatic` en échec.
-  Pas encore fait : le déroulé sur le vrai serveur (SSH, pare-feu, swap, HTTPS sslip.io).
+  Sur le serveur : `verifier_serveur.sh` → « Tout est bon. » (29 vérifications : SSH par clé seule, UFW, ports en
+  écoute 22/80/443 seulement, swap 2 Go, `.env` en 600, 4 conteneurs, Redis AOF, `check --deploy`, certificat
+  Let's Encrypt, redirection HTTPS, en-têtes). Accès : `ssh mathnexus` (raccourci dans `~/.ssh/config` du PC, clé
+  `id_ed25519_mathnexus`) ; code par clé de déploiement GitHub en lecture seule ; dépôt dans `~/mathnexus-plateforme`.
 - Non vérifié ici : la version en ligne sur Vercel, les résultats CI sur GitHub.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
   **M4-b** côté moteur (recopier `paquet.py`, mettre à jour le contrat, sortir les QCM au format 2, copier `src/partages/`).
@@ -240,7 +243,7 @@ le parcours prépa. La migration des parcours prépa et Terminale passe avant le
    - `docker-compose.yml` a déjà `db` (PostgreSQL 16), `redis`, `api` (gunicorn) et `web` (Caddy, qui sert le front) ;
      rendre Redis persistant ; secrets dans `.env` sur le serveur, jamais dans le dépôt ;
    - déploiement par GitHub Actions après les tests ;
-   - **1b fait côté code** (04/12/2026) : compose de production, scripts du serveur, `deploiement/README.md` ;
+   - **1b fait** (04/12/2026) : compose de production, scripts du serveur, `deploiement/README.md`, serveur vérifié ;
      le serveur démarre avec une base neuve : à la bascule (1f), restaurer dans une base vidée ;
    - sauvegarde quotidienne chiffrée de la base vers un stockage externe, et **un essai de restauration** ;
    - bascule : copie de la base de production actuelle (`pg_dump` / `pg_restore`) si elle contient des données
@@ -326,3 +329,9 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   `deploiement/serveur/05_env.sh` (adresse sslip.io depuis l'IP, secrets tirés au hasard, trois questions,
   fichier en 600, jamais d'écrasement) et de `test_env.py` (8 tests, écrits avant ; mutation vérifiée : sans
   guillemets simples, `$Essai` disparaît du mot de passe lu par Docker Compose). 30 tests de déploiement.
+- 2026-12-04 (soir) — Lot 1b déroulé sur le serveur avec Alseny. Obstacles : collage impossible dans la console VNC de
+  Contabo (→ travail depuis l'invite de commandes Windows, `05_env.sh`) ; `ssh` présentait `id_ed25519` au lieu de
+  `id_ed25519_mathnexus` (→ raccourci `Host mathnexus` dans `~/.ssh/config` du PC) ; `05_env.sh` lancé avec sudo,
+  `.env` à root illisible par docker compose (→ `chown`, puis refus de sudo dans le script, PR #9, test écrit avant) ;
+  `03_swap.sh` sauté puis relancé. Résultat : `verifier_serveur.sh` « Tout est bon. », certificat Let's Encrypt obtenu.
+  Prochaine conversation : lot 1c (fichiers hors de la base).
