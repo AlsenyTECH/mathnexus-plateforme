@@ -210,7 +210,10 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   root (`00-mathnexus.conf`, lu avant `50-cloud-init.conf`), UFW 22 (limité)/80/443, swap 2 Go, Docker officiel
   (empreinte de la clé vérifiée). Adresse provisoire `<ip-tirets>.sslip.io` en attendant le domaine.
   22 tests de déploiement + tâche CI `deploiement` (Caddyfile validé, pile démarrée, `check --deploy` dans le conteneur).
-  Non vérifié ici (pas de démon Docker dans la session) : la construction des images et la tâche CI elle-même.
+  CI verte sur la PR #7 (22 tests sans saut, Caddyfile valide, pile démarrée, API qui répond, `check --deploy`
+  sans avertissement, Redis persistant). Ce démarrage a révélé un bug préexistant, corrigé : `/app/staticfiles`
+  absent de l'image, donc volume `statiques` créé au nom de root et `collectstatic` en échec.
+  Pas encore fait : le déroulé sur le vrai serveur (SSH, pare-feu, swap, HTTPS sslip.io).
 - Non vérifié ici : la version en ligne sur Vercel, les résultats CI sur GitHub.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
   **M4-b** côté moteur (recopier `paquet.py`, mettre à jour le contrat, sortir les QCM au format 2, copier `src/partages/`).
@@ -316,5 +319,6 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   rejouables dans le dépôt, `git clone` par clé de déploiement en lecture seule + construction sur place. Par défaut :
   SSH sur 22, pas de fail2ban, Redis en AOF `everysec`, Docker depuis le dépôt officiel. Tests écrits avant le code
   (11 puis 22, rouges d'abord) ; mutation vérifiée : sans `PasswordAuthentication no`, `sshd -T` donne `yes` et le
-  test échoue. 203 tests serveur, `check --deploy` sans avertissement. Reste à Alseny : dérouler
+  test échoue. 203 tests serveur, `check --deploy` sans avertissement. La CI (démarrage réel) a trouvé le
+  bug de propriétaire de `/app/staticfiles` (502), corrigé dans le Dockerfile. PR #7 verte. Reste à Alseny : dérouler
   `deploiement/README.md` sur le serveur, lancer `verifier_serveur.sh`, voir la CI verte, fusionner la PR.
