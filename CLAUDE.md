@@ -144,7 +144,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 03/12/2026)
+## État (au 04/12/2026)
 
 - **Phase 1 faite** (comptes et classes, contenus et progression, application React) :
   - comptes par téléphone (format international), Argon2id, statuts en attente / actif / suspendu / archivé ;
@@ -194,6 +194,9 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   Les 7 branches fusionnées (`claude-md`, `correctif-relais`, `m4a-evaluations`, `mdp-provisoire`,
   `qcm-interactifs`, `v1-devoirs`, `v1-fin`) sont toutes ancêtres de `main` ; leur suppression sur GitHub reste à
   faire par Alseny (refusée depuis la session Claude).
+- [x] **Lot 1a (choix du serveur, 04/12/2026)** : Contabo Cloud VPS 4 (4 vCPU, 8 Go, 100 Go SSD), région UE,
+  Ubuntu 24.04, Auto Backup quotidien, sans engagement ; domaine .com chez OVH ; total ≈ 10,3 $/mois.
+  Sauvegarde externe prévue sur Backblaze B2 (lot 1e). Détails au Journal.
 - Non vérifié ici : la version en ligne sur Vercel, les résultats CI sur GitHub.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
   **M4-b** côté moteur (recopier `paquet.py`, mettre à jour le contrat, sortir les QCM au format 2, copier `src/partages/`).
@@ -287,3 +290,8 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   (écrit avant le code, échouait). Scripts e2e : compte d'essai « Élève Prépa ». README et CLAUDE.md à jour ; renvois
   aux anciens documents remplacés par « Dev-app — organisation et travail restant ». Suppression des branches
   refusée depuis la session (proxy git, puis API) : à faire par Alseny. Prochaine conversation : lot 1a (choix du serveur).
+- 2026-12-04 — Lot 1a : serveur Contabo Cloud VPS 4 (4 vCPU, 8 Go, 100 Go SSD), région UE, Ubuntu 24.04, Auto Backup
+  quotidien, sans engagement, 8,60 $/mois (+ 2,40 $ d'installation). OVH VPS-1/2/3 en rupture en Europe et Amérique
+  du Nord le 03/12/2026. Domaine .com chez OVH (≈ 1,65 $/mois). Total ≈ 10,3 $/mois. Sauvegarde externe prévue sur
+  Backblaze B2 (lot 1e). Devis demandé à Stellarix (Diamniadio) pour une migration possible avant la V3 (données au
+  Sénégal, CDP).
