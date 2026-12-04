@@ -236,7 +236,8 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   réel de la pile et les contrôles du volume), serveur mis à jour par Alseny.
   **Au lot 1f** : après la restauration, vérifier « rien à reprendre », puis supprimer la colonne `donnees` et
   `FICHIERS_EN_BASE` avec le reste du code propre à Vercel. **Au lot 1e** : sauvegarder aussi le volume `fichiers`.
-- [~] **Lot 1d (déploiement automatique, branche `lot-1d-deploiement`)** : codé et testé, **pas encore en service**.
+- [~] **Lot 1d (déploiement automatique, branche `lot-1d-deploiement`, PR #12, CI verte)** : codé et testé,
+  **pas encore en service**.
   - `deploiement/serveur/deployer.sh`, installé par `06_deploiement.sh` dans `/usr/local/sbin/mathnexus-deployer`
     (root, 755 ; jamais mis à jour par un déploiement, `verifier_serveur.sh` signale un écart avec le dépôt) :
     commande forcée de la clé de GitHub (`restrict,command=…` sur le compte ubuntu). N'accepte que
@@ -254,8 +255,9 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   - 86 tests de déploiement (53 nouveaux), mutations vérifiées. Reste à Alseny : `deploiement/README.md`
     section 6 (clé, GitHub, premier déploiement manuel, `DEPLOIEMENT_ACTIF=oui`, essai de `revenir` après la
     fusion suivante). **Au lot 1f** : changer `URL_SITE` et `SERVEUR_KNOWN_HOSTS` si l'adresse change.
-- Non vérifié ici : la version en ligne sur Vercel ; le démarrage réel de la pile (Docker Hub refusé par le
-  proxy de la session) et actionlint par son image Docker : confiés à la CI.
+- PR #12 : CI verte (86 tests de déploiement sans saut, dont le vrai sshd ; actionlint 1.7.7 ; API « Healthy »
+  dans la pile démarrée ; tâche `deployer` sautée sur une PR, comme prévu).
+- Non vérifié ici : la version en ligne sur Vercel ; le premier vrai déploiement sur le serveur (section 6).
 - Dans la session, `shellcheck` 0.9.0 signale SC2015 (info) dans `01_ssh.sh` (non modifié), alors que la CI
   passe : à regarder si la CI change d'image.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
