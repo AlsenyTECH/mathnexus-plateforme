@@ -3,7 +3,7 @@
     python manage.py importer_base --remplacer < base.json
 
 Une seule transaction : la base est vidée (flush) puis remplie ; au moindre échec, rien n'a changé. Le cache
-(Redis) est vidé ensuite. Refuse sans --remplacer. Les fichiers du disque ne sont pas touchés (bascule.sh s'en
+(Redis) est vidé ensuite. Une entrée « base_remplacee_par_import » va au journal d'audit (copié avec le reste). Refuse sans --remplacer. Les fichiers du disque ne sont pas touchés (bascule.sh s'en
 occupe, après une copie de sécurité) ; les fichiers encore en base sortent ensuite par sortir_fichiers_de_la_base.
 """
 import io
@@ -13,6 +13,8 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+
+from comptes.models import JournalAudit
 
 
 class Command(BaseCommand):
@@ -35,5 +37,6 @@ class Command(BaseCommand):
                 call_command("loaddata", "-", format="json", verbosity=0)
             finally:
                 sys.stdin = avant
+            JournalAudit.noter(None, "base_remplacee_par_import", octets=len(contenu.encode()))
         cache.clear()
         self.stdout.write("Base remplacée par l'export.")

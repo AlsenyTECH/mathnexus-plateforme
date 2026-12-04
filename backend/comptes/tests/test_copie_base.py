@@ -59,7 +59,10 @@ def test_aller_retour_complet(base_vercel, tmp_path):
 
     importer(tmp_path, export, "--remplacer")
 
-    assert compter() == avant
+    apres = compter()
+    assert apres.pop("comptes.journalaudit") == avant.pop("comptes.journalaudit") + 1
+    assert apres == avant
+    assert JournalAudit.objects.filter(action="base_remplacee_par_import").count() == 1
     assert not Utilisateur.objects.filter(telephone="+221776660000").exists()
     assert Utilisateur.objects.get(pk=base_vercel["eleve"].pk).telephone == "+221779990011"
     assert bytes(Photo.objects.get(rendu_id=base_vercel["rendu"].pk).donnees) == PHOTO

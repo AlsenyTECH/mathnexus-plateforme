@@ -87,7 +87,8 @@ cd backend && python manage.py importer_paquet ../nc.zip --publier
 Commandes de gestion : `initialiser_plateforme` (lancée au déploiement Vercel de production), `importer_paquet`,
 `preparer_demo`, `paquet_exemple`, `sortir_fichiers_de_la_base [--essai]` (photos et sujets restés en base →
 dossier privé ; lancée par `demarrer.sh`, rejouable), `verifier_fichiers` (lecture seule : chaque photo et sujet
-retrouve son fichier ; lancée par l'essai de restauration).
+retrouve son fichier ; lancée par l'essai de restauration), `bilan_base [--comptes]`, `exporter_base`,
+`importer_base --remplacer`, `preparer_essai_v1 [--effacer]` (lot 1f, utilisées par `deploiement/serveur/bascule.sh`).
 
 ## Organisation
 
@@ -261,7 +262,9 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     fusion suivante). **Au lot 1f** : changer `URL_SITE` et `SERVEUR_KNOWN_HOSTS` si l'adresse change.
 - PR #12 : CI verte (86 tests de déploiement sans saut, dont le vrai sshd ; actionlint 1.7.7 ; API « Healthy »
   dans la pile démarrée ; tâche `deployer` sautée sur une PR, comme prévu).
-- [~] **Lot 1e (sauvegarde, branche `lot-1e-sauvegarde`, PR #13)** : codé et testé, **pas encore en service**.
+- [x] **Lot 1e (sauvegarde, branche `lot-1e-sauvegarde`, PR #13)** : **en service** d'après Alseny (04/12/2026 :
+  sauvegarde B2 active, essai de restauration réel réussi ; PR #13 encore ouverte à ce moment-là, fusionnée avec la
+  PR du lot 1f).
   - `deploiement/serveur/sauvegarder.sh` → `/usr/local/sbin/mathnexus-sauvegarder` (root), lancé par
     `mathnexus-sauvegarde.timer` (03 h 30, `Persistent=true`) : `pg_dump` + `tar` du volume `fichiers` (dans le
     conteneur `api`), **chiffrés au vol** par age pour la clé publique d'Alseny (clé privée sur son PC seulement),
@@ -293,6 +296,33 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     par les faux : `--exit-on-error` de `pg_restore` (couvert par l'essai de la CI) ; `read -s` (pas de terminal).
   - Reste à Alseny : `deploiement/README.md` sections 7.1 à 7.5 (clé age sur le PC, compartiment B2, `07`,
     première sauvegarde, **essai de restauration réel**), puis remplir `deploiement/ESSAIS_RESTAURATION.md`.
+- [~] **Lot 1f (bascule, branche `lot-1f-bascule`)** — partie 1, les outils (PR A) :
+  - `comptes/bilan.py` + `manage.py bilan_base [--comptes]` : lignes par modèle, verdict « données réelles » (tout
+    ce que l'installation ne pose pas : autre compte, inscription, étape ouverte, progression même de l'admin,
+    tentative, devoir, classe ou parcours ajoutés). Lecture seule, rien que des nombres.
+  - `exporter_base` / `importer_base --remplacer` : copie par `dumpdata` / `loaddata` (identifiants gardés ; types
+    de contenus et permissions par leur nom ; sessions non copiées), **indépendante des versions de PostgreSQL**
+    (Neon de Vercel plus récent que le PostgreSQL 16 du serveur) ; import en une seule transaction, cache vidé,
+    entrée `base_remplacee_par_import` au journal d'audit.
+  - `preparer_essai_v1 [--effacer]` (`contenus/demo.py` partagé avec `preparer_demo`) : comptes d'essai de
+    `e2e/v1.mjs`, mots de passe au hasard ; en production seulement avec `--production-avant-bascule` sur une base
+    sans données réelles ; jamais le compte `ADMIN_TELEPHONE` ; `--effacer` retire comptes, devoirs, photos
+    (fichiers compris), classe et parcours de démo ; journal d'audit.
+  - `e2e/v1.mjs` : mots de passe par l'environnement ; lien « Parcours prépa » (le lot 0 avait renommé la classe,
+    le scénario cherchait encore « Prépa ECG1 »). **Passé de bout en bout en local**, puis `--effacer` ramène la
+    base à « installation seule ».
+  - `deploiement/serveur/bascule.sh` : `domaine <nom>` (DNS = IP du serveur et pas d'IPv6, `.env` changé ligne à
+    ligne avec copie 600, HTTPS vérifié, sinon ancien `.env` remis), `essai-v1` (navigateur dans un conteneur
+    Playwright de la version du dépôt, `--network host`, comptes effacés même en cas d'échec), `bilan` et
+    `copier` (adresse de Neon lue sans écho ou par l'entrée standard, jamais en ligne de commande ; copie de
+    sécurité base + fichiers, export, site arrêté, import, fichiers d'avant retirés, `sortir_fichiers_de_la_base`,
+    « rien à reprendre », `verifier_fichiers`, mêmes nombres de lignes que Neon, redémarrage). Même verrou que
+    `deployer.sh`. `deploiement/README.md` section 8.
+  - Tests : 264 serveur (SQLite et PostgreSQL 16, +19), 184 de déploiement (+28) ; mutations vérifiées (import
+    hors transaction, `trap` d'effacement retiré, échec d'import ignoré, IPv6 non contrôlée).
+  - Partie 2 (PR B, après la copie) : retrait de `vercel.json` ×2, `vercel_build.py`, `SANS_SERVEUR`,
+    `FICHIERS_EN_BASE`, de la colonne `donnees` et de `sortir_fichiers_de_la_base` ; mise en pause des projets
+    Vercel `mathnexus` et `mathnexus-api` (accord d'Alseny). Ni le projet Vercel ni la base Neon ne sont supprimés.
 - Non vérifié ici : la version en ligne sur Vercel ; la sauvegarde vers le vrai B2 et l'essai sur le vrai serveur
   (Docker Hub refusé dans la session : pile démarrée par la CI seulement).
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
@@ -452,3 +482,18 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   `verifier_serveur.sh` → 5 README section 7. Vérifié dans la session avec les vrais `age` et `rclone` (alias local) :
   envoi, `mensuel/` le 1er, refus d'écraser une copie, liste, téléchargement. `essai` sans sudo : le compte ubuntu
   est dans le groupe docker, et la clé B2 (root) ne sert qu'à `liste` et `telecharger`.
+
+- 2026-12-04 (nuit) — Lot 1f (bascule), **carte blanche** d'Alseny : options recommandées prises sans QCM, notées ici.
+  Constats : la PR #13 (1e) était encore ouverte → branche partie de `lot-1e-sauvegarde` ; la base de Vercel est
+  un projet Neon géré par l'intégration Vercel (`tiny-base-…`, organisation de Vercel) : le connecteur Neon ne la
+  voit pas, et l'adresse est « sensitive » → bilan fait **sur le serveur** (`bascule.sh bilan`), l'adresse ne passe
+  jamais par le chat. Vercel et le serveur tournent le même commit de `main` (mêmes migrations). Décisions :
+  1) copie par `dumpdata`/`loaddata` plutôt que `pg_dump`/`pg_restore` (versions de PostgreSQL différentes) ;
+  2) scénario V1 joué sur le domaine **avant** la copie, comptes d'essai effacés juste après (des comptes à mot de
+  passe connu ne restent jamais en production ; la copie remplace de toute façon la base) ; navigateur dans un
+  conteneur Playwright sur le serveur (la session Claude n'atteint ni le serveur ni Vercel) ; 3) GitHub joint le
+  serveur par son IP : `SERVEUR_KNOWN_HOSTS` et `SERVEUR_HOTE` inchangés, seule `URL_SITE` change ; 4) seul
+  `app.<domaine>` est servi (l'adresse sslip.io s'arrête), sans enregistrement AAAA ; 5) deux PR : les outils
+  d'abord (la colonne `donnees` sert encore à la copie), le retrait de Vercel ensuite ; 6) projets Vercel mis en
+  pause, jamais supprimés ; base Neon gardée. Vérifié : la CSP de Caddy (`img-src 'self' data:`) suffit aux
+  parcours préchargés (aucune image externe, seulement des vidéos GitHub Pages, permises par `media-src https:`).
