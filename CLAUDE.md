@@ -112,8 +112,10 @@ frontend/src/
   partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
 outils/            convertir_parcours.py (pages cahier → paquet ; à retirer après la migration de Terminale et de la prépa)
-deploiement/       README.md (mise en service), serveur/ (01_ssh, 02_pare_feu, 03_swap, 04_docker, 05_env, verifier_serveur),
-                   tests/ (règles du compose, configuration SSH passée au vrai sshd -T, fabrication du .env)
+deploiement/       README.md (mise en service, section 6 = déploiement automatique), serveur/ (01_ssh, 02_pare_feu,
+                   03_swap, 04_docker, 05_env, 06_deploiement, deployer = commande forcée de GitHub, verifier_serveur),
+                   tests/ (compose, SSH par le vrai sshd, .env, deployer.sh, clé limitée avec un vrai sshd, workflows)
+.github/workflows/ tests.yml (CI ; tâche « deployer » après une CI verte sur main), deployer.yml (déployer / revenir)
 ```
 
 Le découpage cible du skill projet-dev (`comptes`, `scolarite`, `contenus`, `progression`, `evaluations`, `systeme`,
@@ -221,7 +223,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   écoute 22/80/443 seulement, swap 2 Go, `.env` en 600, 4 conteneurs, Redis AOF, `check --deploy`, certificat
   Let's Encrypt, redirection HTTPS, en-têtes). Accès : `ssh mathnexus` (raccourci dans `~/.ssh/config` du PC, clé
   `id_ed25519_mathnexus`) ; code par clé de déploiement GitHub en lecture seule ; dépôt dans `~/mathnexus-plateforme`.
-- [~] **Lot 1c (fichiers hors de la base, branche `lot-1c-fichiers`, PR #11)** : photos de copies et sujets
+- [x] **Lot 1c (fichiers hors de la base, PR #11 fusionnée, en service sur le serveur le 04/12/2026)** : photos de copies et sujets
   joints dans un dossier privé (`devoirs/stockage.py` : `FileSystemStorage` sans URL, 600/700, noms UUID ; volume
   `fichiers` monté dans `api` seulement), servis par `FileResponse` **après** les droits (inchangés) ;
   métadonnées retirées sans dépendance (`metadonnees.py` : EXIF/XMP/IPTC/commentaires de JPEG, PNG, WebP ;
@@ -230,11 +232,32 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   `donnees` facultatif, `FICHIERS_EN_BASE` (vrai sur Vercel) garde les envois en base ; la lecture prend le
   disque, sinon la base. `sortir_fichiers_de_la_base` (lancée par `demarrer.sh`) : métadonnées retirées, fichier
   relu et comparé (SHA-256) avant de vider `donnees`, jamais d'échec au démarrage, entrée au journal d'audit.
-  238 tests serveur (SQLite et PostgreSQL 16), 33 de déploiement. **PR #11, CI verte** (dont le démarrage réel de
-  la pile et les contrôles du volume). Reste à Alseny : fusionner, mettre le serveur à jour, `verifier_serveur.sh`.
+  238 tests serveur (SQLite et PostgreSQL 16), 33 de déploiement. PR #11 fusionnée (CI verte, dont le démarrage
+  réel de la pile et les contrôles du volume), serveur mis à jour par Alseny.
   **Au lot 1f** : après la restauration, vérifier « rien à reprendre », puis supprimer la colonne `donnees` et
   `FICHIERS_EN_BASE` avec le reste du code propre à Vercel. **Au lot 1e** : sauvegarder aussi le volume `fichiers`.
-- Non vérifié ici : la version en ligne sur Vercel, les résultats CI sur GitHub.
+- [~] **Lot 1d (déploiement automatique, branche `lot-1d-deploiement`)** : codé et testé, **pas encore en service**.
+  - `deploiement/serveur/deployer.sh`, installé par `06_deploiement.sh` dans `/usr/local/sbin/mathnexus-deployer`
+    (root, 755 ; jamais mis à jour par un déploiement, `verifier_serveur.sh` signale un écart avec le dépôt) :
+    commande forcée de la clé de GitHub (`restrict,command=…` sur le compte ubuntu). N'accepte que
+    `deployer <sha>`, `revenir`, `etat`. Commit exigé dans `origin/main` ; refus si le dépôt du serveur a été
+    retouché ; verrou ; `pg_dump` avant tout changement (`~/.mathnexus-deploiement/sauvegardes`, 600/700, 5
+    gardées) ; `git checkout --detach` + `docker compose up -d --build --wait` ; `/api/auth/session/` et `/` en
+    HTTPS ; échec → retour automatique au commit d'avant (code seulement, la base jamais restaurée seule) ;
+    journal `~/.mathnexus-deploiement/journal.log` + `journalctl -t mathnexus-deploiement`.
+  - Compose : contrôle de santé de l'API (Python, Host autorisé + `X-Forwarded-Proto`), `start_period` 180 s.
+  - `tests.yml` : `permissions: contents: read`, actionlint 1.7.7 (image Docker) dans la tâche `deploiement`,
+    tâche `deployer` (`needs` les 3 tâches ; push sur `main` ; `vars.DEPLOIEMENT_ACTIF == 'oui'`) qui appelle
+    `deployer.yml` (aussi lançable à la main : `deployer` / `revenir`) : environnement `production` (secrets
+    `SERVEUR_CLE_SSH`, `SERVEUR_KNOWN_HOSTS` ; variables `SERVEUR_HOTE`, `URL_SITE`), concurrence sans
+    annulation, empreinte épinglée, vérification vue d'Internet, clé effacée du runner.
+  - 86 tests de déploiement (53 nouveaux), mutations vérifiées. Reste à Alseny : `deploiement/README.md`
+    section 6 (clé, GitHub, premier déploiement manuel, `DEPLOIEMENT_ACTIF=oui`, essai de `revenir` après la
+    fusion suivante). **Au lot 1f** : changer `URL_SITE` et `SERVEUR_KNOWN_HOSTS` si l'adresse change.
+- Non vérifié ici : la version en ligne sur Vercel ; le démarrage réel de la pile (Docker Hub refusé par le
+  proxy de la session) et actionlint par son image Docker : confiés à la CI.
+- Dans la session, `shellcheck` 0.9.0 signale SC2015 (info) dans `01_ssh.sh` (non modifié), alors que la CI
+  passe : à regarder si la CI change d'image.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
   **M4-b** côté moteur (recopier `paquet.py`, mettre à jour le contrat, sortir les QCM au format 2, copier `src/partages/`).
 
@@ -262,7 +285,9 @@ le parcours prépa. La migration des parcours prépa et Terminale passe avant le
    - déploiement par GitHub Actions après les tests ;
    - **1b fait** (04/12/2026) : compose de production, scripts du serveur, `deploiement/README.md`, serveur vérifié ;
      le serveur démarre avec une base neuve : à la bascule (1f), restaurer dans une base vidée ;
-   - **1c codé** (04/12/2026) : photos et sujets sur le volume `fichiers`, reprise automatique des fichiers en base ;
+   - **1c fait** (04/12/2026) : photos et sujets sur le volume `fichiers`, reprise automatique des fichiers en base ;
+   - **1d codé** (04/12/2026) : déploiement par GitHub Actions après une CI verte, clé à commande forcée, retour
+     automatique ; mise en service par Alseny (`deploiement/README.md`, section 6) ;
    - sauvegarde quotidienne chiffrée de la base vers un stockage externe, et **un essai de restauration** ;
    - bascule : copie de la base de production actuelle (`pg_dump` / `pg_restore`) si elle contient des données
      réelles, vérification, changement de DNS, puis retrait de `vercel.json`, `vercel_build.py` et du mode
@@ -364,3 +389,13 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   photo des anciens tests (200 zéros) est maintenant refusée : remplacée par une vraie structure JPEG. Démarrage
   réel de la pile impossible dans la session (Docker Hub refusé par le proxy) : confié à la CI, verte sur la PR #11.
   Prochaine conversation : lot 1d (déploiement automatique).
+- 2026-12-04 (soir) — Lot 1d (déploiement automatique), branche `lot-1d-deploiement`. Plan en QCM (toutes options
+  recommandées) : commit exact testé (`git checkout --detach`, refusé hors de `main`) plutôt que `git pull` ; clé
+  du compte ubuntu en `restrict,command=` (un compte dédié n'ajoutait presque rien : piloter Docker vaut root) ;
+  retour automatique + `pg_dump` avant chaque déploiement, base jamais restaurée seule ; actionlint en CI. Par
+  défaut : workflow réutilisable (CI + lancement manuel), environnement `production` limité à `main`, empreinte
+  épinglée, activation par `DEPLOIEMENT_ACTIF`. Étapes : 1 `deployer.sh` (26 tests, rouges d'abord ; mutation
+  « sans contrôle de main » d'abord ratée car le commit n'était pas connu du serveur → test corrigé) → 2 santé
+  de l'API → 3 `06_deploiement.sh` (13 tests dont un vrai sshd lancé en simple utilisateur ; mutations sans
+  `restrict` et sans `command=` détectées) → 4 workflows (9 tests + actionlint). Prochaine conversation : lot 1e
+  (sauvegarde), après la mise en service du 1d.
