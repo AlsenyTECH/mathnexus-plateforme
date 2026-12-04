@@ -1,0 +1,22 @@
+# Sauvegarde chiffrée de la plateforme vers B2 (lot 1e). Installée par 07_sauvegarde.sh, lancée par
+# mathnexus-sauvegarde.timer. À la main : sudo systemctl start mathnexus-sauvegarde
+# Journal : journalctl -u mathnexus-sauvegarde
+[Unit]
+Description=Sauvegarde chiffrée de MathNexus vers B2
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mathnexus-sauvegarder
+# Le script pilote Docker, ce qui vaut root : l'isolement ci-dessous limite les maladresses, pas un intrus.
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+StateDirectory=mathnexus-sauvegarde
+StateDirectoryMode=0700
+# Priorité basse : la copie ne doit pas ralentir le site.
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h

@@ -1,0 +1,13 @@
+# Chaque nuit à 03 h 30 (heure du serveur, UTC = heure de Dakar). Lot 1e.
+# Prochain passage : systemctl list-timers mathnexus-sauvegarde
+[Unit]
+Description=Sauvegarde nocturne de MathNexus
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+# Serveur éteint à l'heure prévue : la sauvegarde part dès le redémarrage.
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
