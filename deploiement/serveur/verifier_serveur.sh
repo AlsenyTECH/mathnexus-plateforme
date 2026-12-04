@@ -102,5 +102,31 @@ verifier "clé de GitHub limitée (restrict + commande forcée)" \
 verifier "dépôt sans modification faite à la main" \
     "[ -z \"\$(sudo -u $UTILISATEUR git status --porcelain --untracked-files=no)\" ]"
 
+echo "Sauvegarde chiffrée vers B2 (lot 1e)"
+for nom in sauvegarder restaurer; do
+    installe="/usr/local/sbin/mathnexus-$nom"
+    verifier "$installe à root, identique au dépôt (sinon : sudo bash deploiement/serveur/07_sauvegarde.sh <clé>)" \
+        "[ \"\$(stat -c %U:%G:%a $installe)\" = root:root:755 ] && cmp -s $installe deploiement/serveur/$nom.sh"
+done
+REGLAGES=/etc/mathnexus-sauvegarde
+verifier "réglages lisibles par root seul ($REGLAGES en 700, fichiers en 600)" \
+    "[ \"\$(stat -c %U:%a $REGLAGES)\" = root:700 ] && [ -z \"\$(find $REGLAGES -type f ! -perm 600)\" ]"
+verifier "clé publique age présente" "grep -qE '^age1[02-9ac-hj-np-z]{58}\$' $REGLAGES/destinataire.txt"
+# La clé privée ne doit exister que sur le PC d'Alseny : on en cherche une trace dans les endroits habituels.
+TRACES="$(find /etc /root /home /tmp -xdev -type f -size -16k -exec grep -lE 'AGE-SECRET-KEY-1[0-9A-Z]{58}' {} + 2>/dev/null || true)"
+if [ -z "$TRACES" ]; then ok "aucune clé privée age sur le serveur"; else echec "clé privée age trouvée (à effacer avec shred -u) : $TRACES"; fi
+verifier "minuterie active (chaque nuit)" \
+    "systemctl is-enabled -q mathnexus-sauvegarde.timer && systemctl is-active -q mathnexus-sauvegarde.timer"
+verifier "dernier passage sans erreur (sinon : journalctl -u mathnexus-sauvegarde -n 50)" \
+    "! systemctl is-failed -q mathnexus-sauvegarde.service"
+DERNIERE="$(cat /var/lib/mathnexus-sauvegarde/derniere_reussite 2>/dev/null || true)"
+# 2026-12-05T033000Z → 2026-12-05T03:30:00Z, que date sait lire.
+DERNIERE_LISIBLE="$(sed -E 's/T([0-9]{2})([0-9]{2})([0-9]{2})Z$/T\1:\2:\3Z/' <<<"$DERNIERE")"
+if [ -n "$DERNIERE" ] && [ $(( $(date +%s) - $(date -d "$DERNIERE_LISIBLE" +%s 2>/dev/null || echo 0) )) -lt $((26 * 3600)) ]; then
+    ok "dernière sauvegarde réussie il y a moins de 26 h ($DERNIERE)"
+else
+    echec "dernière sauvegarde réussie : ${DERNIERE:-aucune} (plus de 26 h, ou jamais)"
+fi
+
 echo
 if [ "$ECHECS" -eq 0 ]; then echo "Tout est bon."; else echo "$ECHECS vérification(s) en échec."; exit 1; fi

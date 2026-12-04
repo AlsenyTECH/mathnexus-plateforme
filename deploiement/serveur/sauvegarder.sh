@@ -14,8 +14,8 @@
 #   5. note la réussite (derniere_reussite, lue par verifier_serveur.sh) ; tout échec sort en erreur.
 #
 # La rotation n'est PAS faite ici : ce sont les règles de cycle de vie du compartiment B2 qui effacent les vieilles
-# copies, et la clé B2 du serveur n'a pas le droit de supprimer. Object Lock empêche en plus toute suppression
-# avant 14 jours. Voir deploiement/README.md, section 7.
+# copies (le script n'utilise que « copy » et « check », jamais de suppression). Object Lock en mode compliance
+# empêche toute suppression avant 14 jours, quelle que soit la clé. Voir deploiement/README.md, section 7.
 set -euo pipefail
 umask 077
 
