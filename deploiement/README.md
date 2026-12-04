@@ -128,13 +128,19 @@ docker compose exec api python manage.py <commande>
 docker compose down                          # arrêter SANS effacer les données
 ```
 
-`docker compose down -v` **efface les volumes** (base, Redis, certificats) : jamais en production.
+`docker compose down -v` **efface les volumes** (base, Redis, fichiers des devoirs, certificats) : jamais en production.
+
+Les photos de copies et les sujets joints sont dans le volume `fichiers` (`/app/fichiers` dans le conteneur
+`api`, seul à le monter). Au démarrage, `sortir_fichiers_de_la_base` y range ce qui serait encore en base (cas de
+la base de Vercel restaurée au lot 1f) ; elle écrit « rien à reprendre » sinon. Place prise :
+`docker compose exec api du -sh /app/fichiers`.
 
 ## Ce que garantissent les tests (`deploiement/tests/`)
 
 - `test_compose.py` lit la configuration résolue par `docker compose config` : seul Caddy publie des ports
   (80, 443) — Docker ouvre les ports publiés **avant** UFW, le pare-feu ne protégerait pas un port publié par
-  erreur ; volumes pour PostgreSQL, Redis (AOF) et les certificats de Caddy ; `restart: unless-stopped` ;
+  erreur ; volumes pour PostgreSQL, Redis (AOF), les fichiers des devoirs (montés dans l'API seulement, jamais
+  dans Caddy) et les certificats de Caddy ; `restart: unless-stopped` ;
   journaux limités ; refus de démarrer sans `POSTGRES_PASSWORD` ni `DOMAINE`.
 - `test_serveur.py` passe la configuration SSH au vrai `sshd -T`, avec un `50-cloud-init.conf` qui remet les
   mots de passe : notre fichier, lu en premier (`00-`), doit l'emporter. Il vérifie aussi les scripts
@@ -143,7 +149,8 @@ docker compose down                          # arrêter SANS effacer les donnée
   refus d'écraser un `.env`, refus des réponses invalides, et valeurs lues intactes par Docker Compose
   (un `$Essai` dans le mot de passe disparaîtrait sans guillemets simples).
 - En CI (tâche `deploiement`) : ces tests, la validité du `Caddyfile`, puis un démarrage réel de la pile en HTTP
-  sur le port 8080, `check --deploy` dans le conteneur et Redis persistant.
+  sur le port 8080, `check --deploy` dans le conteneur, Redis persistant, et le volume des fichiers (à `mathnexus`
+  en 700, fichier écrit en 600 et toujours là après un redémarrage, invisible pour Caddy).
 
 Lancer en local (Docker et `sshd` facultatifs : les tests qui en ont besoin sont sautés sans eux) :
 `python -m pytest deploiement/tests`.
