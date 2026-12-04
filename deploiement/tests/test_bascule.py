@@ -1,15 +1,12 @@
-"""Bascule de Vercel vers le serveur (deploiement/serveur/bascule.sh, lot 1f).
+"""Adresse du site et scénario V1 (deploiement/serveur/bascule.sh, lot 1f).
 
     bash deploiement/serveur/bascule.sh domaine app.<domaine>   DNS vérifié, .env changé (copie gardée), HTTPS vérifié
     bash deploiement/serveur/bascule.sh essai-v1                scénario V1 sur le domaine, comptes d'essai effacés après
-    bash deploiement/serveur/bascule.sh bilan  < neon.txt       ce que contient la base de Vercel (lecture seule)
-    bash deploiement/serveur/bascule.sh copier < neon.txt       base de Vercel → serveur, avec copie de sécurité
 
-docker, curl et getent sont faux : chaque appel est noté, et l'on vérifie l'ordre des étapes, ce qui n'arrive jamais
-(site arrêté avant la copie de sécurité, fichiers effacés après un import raté), et que les secrets (adresse de la
-base, mots de passe d'essai) ne passent ni par la ligne de commande ni par l'écran.
+docker, curl et getent sont faux : chaque appel est noté, et l'on vérifie l'ordre des étapes et que les mots de
+passe d'essai ne passent ni par la ligne de commande ni par l'écran. (« bilan » et « copier », qui lisaient la base de
+Vercel, ont été retirés avec le reste du code propre à Vercel.)
 """
-import json
 import os
 import shutil
 import stat
@@ -22,7 +19,6 @@ RACINE = Path(__file__).resolve().parents[2]
 SCRIPT = RACINE / "deploiement" / "serveur" / "bascule.sh"
 IP = "203.0.113.10"
 NOM = "app.exemple.com"
-NEON = "postgresql://neondb_owner:Secret-Neon-123@ep-calme-1234-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require"
 MDP = "MotDePasseEssai42"
 
 pytestmark = pytest.mark.skipif(
@@ -30,11 +26,8 @@ pytestmark = pytest.mark.skipif(
     reason="bash et flock (Linux) nécessaires",
 )
 
-COMPTES_NEON = "comptes.utilisateur|12\ncomptes.journalaudit|40\ndevoirs.photo|3\n"
-
 FAUX_DOCKER = r"""#!/bin/bash
 echo "docker $*" >> "$JOURNAL_FAUX"
-[ -z "${DATABASE_URL:-}" ] || echo "$DATABASE_URL" >> "$FAUX_RECU/adresses"
 panne() { [ -n "${FAUX_PANNE:-}" ] && [[ " $* " == *"$FAUX_PANNE"* ]]; }
 if panne "$@"; then cat >/dev/null 2>&1 || true; exit 1; fi
 case " $* " in
@@ -44,15 +37,6 @@ case " $* " in
     *" run --rm --network host "*)
         precedent=""; for a in "$@"; do [ "$precedent" != --env-file ] || cp "$a" "$FAUX_RECU/essai.env"; precedent="$a"; done
         echo "Scénario V1 : tout est passé."; exit "${FAUX_E2E:-0}" ;;
-    *" bilan_base --comptes"*)
-        if [ -n "${DATABASE_URL:-}" ]; then printf "$FAUX_NEON_COMPTES"; else printf "${FAUX_SERVEUR_COMPTES:-$FAUX_NEON_COMPTES}"; fi ;;
-    *" bilan_base"*) echo "Données réelles : oui (3 compte(s) autre(s) que l'admin)" ;;
-    *" pg_dump "*) echo "COPIE-PG" ;;
-    *" tar -C /app/fichiers -cf "*) echo "COPIE-TAR" ;;
-    *" exporter_base"*) echo '[{"model": "comptes.utilisateur", "pk": 1, "fields": {}}]' ;;
-    *" importer_base --remplacer"*) cat > "$FAUX_RECU/import" ;;
-    *" sortir_fichiers_de_la_base --essai"*)
-        if [ -n "${FAUX_RESTE:-}" ]; then echo "Essai : 2 fichier(s) à sortir"; else echo "Fichiers : rien à reprendre, tout est déjà sur le disque."; fi ;;
 esac
 exit 0
 """
@@ -105,7 +89,6 @@ class Serveur:
             "JOURNAL_FAUX": str(self.journal_faux),
             "FAUX_RECU": str(self.recu),
             "FAUX_MDP": MDP,
-            "FAUX_NEON_COMPTES": COMPTES_NEON,
             "FAUX_V4": IP,
             "IP_SERVEUR": IP,
             "MATHNEXUS_DEPOT": str(self.depot),
@@ -136,7 +119,7 @@ def mode(chemin):
 # --- Demandes refusées ------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("args", [(), ("domaine",), ("domaine", "app_exemple.com"), ("domaine", "77-1-2-3.sslip.io"),
-                                  ("domaine", "app.exemple.com; rm -rf /"), ("copier", "en-plus"), ("supprimer",)])
+                                  ("domaine", "app.exemple.com; rm -rf /"), ("bilan",), ("copier",), ("supprimer",)])
 def test_demandes_refusees(serveur, args):
     r = serveur.lancer(*args)
     assert r.returncode == 64, r.stderr
@@ -144,7 +127,7 @@ def test_demandes_refusees(serveur, args):
 
 
 def test_refuse_sudo(serveur):
-    r = serveur.lancer("bilan", entree=NEON, SUDO_USER="ubuntu")
+    r = serveur.lancer("essai-v1", SUDO_USER="ubuntu")
     assert r.returncode == 64 and "sans sudo" in r.stderr
 
 
@@ -233,75 +216,3 @@ def test_essai_v1_refuse_si_la_plateforme_ne_tourne_pas(serveur):
     avec_domaine(serveur)
     r = serveur.lancer("essai-v1", FAUX_ARRETE="1")
     assert r.returncode == 1 and "ne tourne pas" in r.stderr
-
-
-# --- bilan ------------------------------------------------------------------------------------------------------
-
-def test_bilan_lit_neon_sans_rien_ecrire(serveur):
-    r = serveur.lancer("bilan", entree=f"DATABASE_URL_UNPOOLED={NEON}\r\n")
-    assert r.returncode == 0, r.stderr
-    assert "Données réelles : oui" in r.stdout
-    assert (serveur.recu / "adresses").read_text().split() == [NEON]   # par l'environnement
-    appels = serveur.appels()
-    assert not any(NEON in l or "Secret-Neon" in l for l in appels)   # jamais sur la ligne de commande
-    assert "Secret-Neon" not in r.stdout + r.stderr
-    assert any("-e DATABASE_URL -e DB_POOLER=1 api python manage.py bilan_base" in l for l in appels)
-    assert not any(m in l for l in appels for m in ("stop", "importer_base", "pg_dump", " up "))
-
-
-@pytest.mark.parametrize("adresse", ["", "postgres://mathnexus:secret@db:5432/mathnexus",
-                                     "postgresql://u:p@exemple.com/neondb", "postgresql://u:p@x.neon.tech/neondb; id"])
-def test_bilan_refuse_une_adresse_qui_n_est_pas_neon(serveur, adresse):
-    r = serveur.lancer("bilan", entree=adresse)
-    assert r.returncode == 1 and "Adresse refusée" in r.stderr
-    assert serveur.appels() == [] or all("ps --status" in l for l in serveur.appels())
-
-
-# --- copier -----------------------------------------------------------------------------------------------------
-
-def test_copier_dans_l_ordre_avec_copie_de_securite(serveur):
-    r = serveur.lancer("copier", entree=NEON)
-    assert r.returncode == 0, r.stderr
-    assert "COPIE RÉUSSIE" in r.stdout
-    i = serveur.indice
-    assert i("pg_dump") < i("tar -C /app/fichiers -cf") < i("exporter_base") < i("stop web api") \
-        < i("importer_base --remplacer") < i("find /app/fichiers -mindepth 1 -delete") \
-        < i("sortir_fichiers_de_la_base") < i("verifier_fichiers") < i("up -d --wait")
-    securite = next(serveur.travail.glob("avant-copie-*"))
-    assert (securite / "base.dump").read_text() == "COPIE-PG\n" and (securite / "fichiers.tar").read_text() == "COPIE-TAR\n"
-    assert mode(securite / "base.dump") == 0o600 and mode(securite) == 0o700
-    assert json.loads((serveur.recu / "import").read_text())[0]["model"] == "comptes.utilisateur"
-    assert not list(serveur.travail.glob("neon-*.json"))           # export effacé (empreintes de mots de passe)
-    # l'import et les contrôles visent la base du serveur, pas Neon
-    assert "-e DATABASE_URL" not in serveur.appels()[i("importer_base")]
-    assert "copier réussi" in (serveur.travail / "journal.log").read_text()
-
-
-def test_import_rate_ne_touche_pas_aux_fichiers_et_redemarre(serveur):
-    r = serveur.lancer("copier", entree=NEON, FAUX_PANNE="importer_base")
-    assert r.returncode == 1 and "base du serveur inchangée" in r.stderr
-    assert not any("-delete" in l for l in serveur.appels())
-    assert serveur.appels()[-1] == "docker compose up -d"
-
-
-def test_copie_de_securite_ratee_n_arrete_pas_le_site(serveur):
-    r = serveur.lancer("copier", entree=NEON, FAUX_PANNE="pg_dump")
-    assert r.returncode == 1 and "rien n'est fait" in r.stderr
-    assert not any("stop" in l or "exporter_base" in l for l in serveur.appels())
-
-
-def test_fichiers_restes_en_base_font_echouer(serveur):
-    r = serveur.lancer("copier", entree=NEON, FAUX_RESTE="1")
-    assert r.returncode == 1 and "restés en base" in r.stderr
-    assert not any("verifier_fichiers" in l for l in serveur.appels())
-
-
-def test_nombres_de_lignes_differents_font_echouer(serveur):
-    r = serveur.lancer("copier", entree=NEON, FAUX_SERVEUR_COMPTES="comptes.utilisateur|11\ncomptes.journalaudit|41\ndevoirs.photo|3\n")
-    assert r.returncode == 1 and "différents" in r.stderr
-    assert "≠" in r.stdout
-
-
-def test_le_journal_d_audit_peut_gagner_des_lignes(serveur):
-    r = serveur.lancer("copier", entree=NEON, FAUX_SERVEUR_COMPTES="comptes.utilisateur|12\ncomptes.journalaudit|41\ndevoirs.photo|3\n")
-    assert r.returncode == 0, r.stderr

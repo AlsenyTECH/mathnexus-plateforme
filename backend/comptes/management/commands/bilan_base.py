@@ -3,8 +3,8 @@
     python manage.py bilan_base             tableau lisible + verdict
     python manage.py bilan_base --comptes   une ligne « app.modele|nombre » par modèle (comparaison de deux bases)
 
-Lecture seule. Lancée par deploiement/serveur/bascule.sh contre la base de Vercel (Neon), puis contre la base du
-serveur après la copie : les deux listes doivent être identiques. Rien que des nombres (voir comptes/bilan.py).
+Lecture seule. Au lot 1f : lancée contre la base de Vercel (Neon), puis contre la base du serveur après la copie
+(les deux listes devaient être identiques). Resservira pour un changement de serveur. Rien que des nombres.
 """
 from django.core.management.base import BaseCommand
 
