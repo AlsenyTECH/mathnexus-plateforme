@@ -55,8 +55,8 @@ case " $* " in
 esac
 """.replace("MARQUE_BASE", MARQUE_BASE)
 
-# Faux rclone : « b2:compartiment/chemin » devient « $FAUX_B2/compartiment/chemin ». Il n'accepte que copy et check
-# (jamais delete, purge, sync…) et refuse d'écraser un fichier existant (comme --immutable).
+# Faux rclone : « b2:compartiment/chemin » devient « $FAUX_B2/compartiment/chemin ». Il n'accepte que copy, check
+# et lsf (jamais delete, purge, sync…) et refuse d'écraser un fichier existant (comme --immutable).
 FAUX_RCLONE = r"""#!/bin/bash
 echo "rclone $*" >> "$JOURNAL_FAUX"
 action="$1"; shift
@@ -69,11 +69,12 @@ while [ $# -gt 0 ]; do
     esac
 done
 [ -n "$config" ] && [ -f "$config" ] || { echo "config rclone absente" >&2; exit 3; }
-local_de() { echo "$FAUX_B2/${1#b2:}"; }
+chemin() { case "$1" in b2:*) echo "$FAUX_B2/${1#b2:}" ;; *) echo "$1" ;; esac; }
 case "$action" in
     copy)
         [ -z "${FAUX_ECHEC_ENVOI:-}" ] || exit 1
-        src="${args[0]}"; dst="$(local_de "${args[1]}")"
+        src="$(chemin "${args[0]}")"; dst="$(chemin "${args[1]}")"
+        [ -d "$src" ] || { echo "introuvable : ${args[0]}" >&2; exit 3; }
         if grep -rqa -e "MARQUE_BASE" -e "MARQUE_PHOTO" "$src"; then echo "EN-CLAIR" >> "$JOURNAL_FAUX"; fi
         mkdir -p "$dst"
         for f in "$src"/*; do
@@ -82,7 +83,10 @@ case "$action" in
         done ;;
     check)
         [ -z "${FAUX_ECHEC_CHECK:-}" ] || exit 1
-        diff -r "${args[0]}" "$(local_de "${args[1]}")" >/dev/null ;;
+        diff -r "$(chemin "${args[0]}")" "$(chemin "${args[1]}")" >/dev/null ;;
+    lsf)
+        d="$(chemin "${args[0]}")"; [ -d "$d" ] || exit 0
+        for f in "$d"/*; do [ -e "$f" ] && echo "$(basename "$f")/"; done ;;
     *) echo "action rclone interdite : $action" >&2; exit 98 ;;
 esac
 """.replace("MARQUE_BASE", MARQUE_BASE).replace("MARQUE_PHOTO", MARQUE_PHOTO.decode())

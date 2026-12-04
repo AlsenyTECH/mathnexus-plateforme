@@ -3,11 +3,12 @@
 # Usage, depuis le dossier du dépôt : sudo bash deploiement/serveur/07_sauvegarde.sh ~/cle_age.pub
 #   (cle_age.pub : la clé PUBLIQUE age fabriquée sur ton PC par age-keygen, envoyée par scp ;
 #    voir deploiement/README.md, section 7)
-# Rejouable : à relancer après chaque changement de sauvegarder.sh (verifier_serveur.sh le signale). Les réglages
+# Rejouable : à relancer après chaque changement de sauvegarder.sh ou restaurer.sh (verifier_serveur.sh le signale). Les réglages
 # déjà écrits (clé B2 comprise) sont gardés ; pour les refaire : sudo rm /etc/mathnexus-sauvegarde/rclone.conf
 #
 # 1. installe age et rclone (paquets d'Ubuntu) ;
-# 2. copie sauvegarder.sh dans /usr/local/sbin/mathnexus-sauvegarder (root : le compte ubuntu ne peut pas le modifier) ;
+# 2. copie sauvegarder.sh et restaurer.sh dans /usr/local/sbin/mathnexus-sauvegarder et mathnexus-restaurer
+#    (root : le compte ubuntu peut les lancer, pas les modifier) ;
 # 3. écrit /etc/mathnexus-sauvegarde (700, root) : destinataire.txt, sauvegarde.conf, rclone.conf (600) ;
 # 4. installe et active la minuterie systemd (chaque nuit à 03 h 30).
 #
@@ -41,12 +42,15 @@ if [ "$ESSAI" != 1 ]; then
     apt-get install -y -q age rclone >/dev/null
 fi
 
-# --- 2. Le script, hors du dépôt -------------------------------------------------------------------------------------
+# --- 2. Les scripts, hors du dépôt -----------------------------------------------------------------------------------
+RESTAURER="$(dirname "$COMMANDE")/mathnexus-restaurer"
 install -d -m 0755 "$(dirname "$COMMANDE")"
 if [ "$ESSAI" = 1 ]; then
     install -m 0755 "$DOSSIER/sauvegarder.sh" "$COMMANDE"
+    install -m 0755 "$DOSSIER/restaurer.sh" "$RESTAURER"
 else
     install -o root -g root -m 0755 "$DOSSIER/sauvegarder.sh" "$COMMANDE"
+    install -o root -g root -m 0755 "$DOSSIER/restaurer.sh" "$RESTAURER"
 fi
 
 # --- 3. Réglages -------------------------------------------------------------------------------------------------------
@@ -86,7 +90,7 @@ if [ "$ESSAI" != 1 ]; then
 fi
 
 echo
-echo "Installé : $COMMANDE"
+echo "Installés : $COMMANDE, $RESTAURER"
 echo "Réglages : $CONFIG (destinataire : ${DESTINATAIRE:0:12}…)"
 echo "Première sauvegarde, tout de suite : sudo systemctl start mathnexus-sauvegarde"
 echo "Puis son journal :                   journalctl -u mathnexus-sauvegarde -n 30 --no-pager"

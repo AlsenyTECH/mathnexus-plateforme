@@ -2,7 +2,7 @@
 
 07_sauvegarde.sh, lancé une fois avec sudo depuis le dépôt du serveur :
   - installe age et rclone (paquets d'Ubuntu) ;
-  - copie sauvegarder.sh dans /usr/local/sbin/mathnexus-sauvegarder (root) ;
+  - copie sauvegarder.sh et restaurer.sh dans /usr/local/sbin (mathnexus-sauvegarder, mathnexus-restaurer) ;
   - écrit /etc/mathnexus-sauvegarde (700) : destinataire.txt (la clé PUBLIQUE age reçue en argument),
     sauvegarde.conf (compartiment, dépôt) et rclone.conf (clé B2, 600), à partir de trois questions ;
   - installe et active mathnexus-sauvegarde.timer (chaque nuit à 03 h 30).
@@ -82,7 +82,9 @@ def test_installe_tout_avec_les_bons_droits(lieu):
     for nom in ("destinataire.txt", "sauvegarde.conf", "rclone.conf"):
         assert stat.S_IMODE((config / nom).stat().st_mode) == 0o600, nom
     assert lieu["commande"].read_bytes() == (SERVEUR / "sauvegarder.sh").read_bytes()
-    assert os.access(lieu["commande"], os.X_OK)
+    restaurer = lieu["commande"].parent / "mathnexus-restaurer"
+    assert restaurer.read_bytes() == (SERVEUR / "restaurer.sh").read_bytes()
+    assert os.access(lieu["commande"], os.X_OK) and os.access(restaurer, os.X_OK)
     for unite in (SERVICE, MINUTERIE):
         assert (lieu["systemd"] / unite.name).read_text() == unite.read_text()
 
