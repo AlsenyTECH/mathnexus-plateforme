@@ -19,7 +19,15 @@ SSHD = shutil.which("sshd") or ("/usr/sbin/sshd" if Path("/usr/sbin/sshd").exist
 
 def test_les_scripts_attendus_existent():
     noms = {s.name for s in SERVEUR.glob("*.sh")}
-    assert {"01_ssh.sh", "02_pare_feu.sh", "03_swap.sh", "04_docker.sh", "05_env.sh", "verifier_serveur.sh"} <= noms
+    assert {"01_ssh.sh", "02_pare_feu.sh", "03_swap.sh", "04_docker.sh", "05_env.sh", "06_deploiement.sh",
+            "deployer.sh", "verifier_serveur.sh"} <= noms
+
+
+def test_la_verification_du_serveur_controle_le_deploiement_automatique():
+    texte = (SERVEUR / "verifier_serveur.sh").read_text(encoding="utf-8")
+    assert "/usr/local/sbin/mathnexus-deployer" in texte
+    assert "cmp -s" in texte, "le script installé doit être celui du dépôt"
+    assert "restrict,command=" in texte
 
 
 @pytest.mark.parametrize("script", SCRIPTS, ids=lambda s: s.name)
