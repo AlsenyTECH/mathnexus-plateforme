@@ -15,6 +15,14 @@ def _cache_vide():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def _fichiers_temporaires(settings, tmp_path):
+    """Lot 1c : chaque test range ses fichiers dans son propre dossier, sur disque (comme le serveur)."""
+    settings.FICHIERS_RACINE = str(tmp_path / "fichiers")
+    settings.FICHIERS_EN_BASE = False
+    return tmp_path / "fichiers"
+
+
 @pytest.fixture
 def client_api():
     return APIClient()
