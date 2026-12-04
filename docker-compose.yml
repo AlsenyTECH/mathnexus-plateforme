@@ -1,8 +1,25 @@
-# Environnement complet en local : PostgreSQL, Redis et l'API.
-#   cp .env.example .env   (puis remplir les valeurs)
-#   docker compose up --build      → http://localhost:8080
+# Production de la plateforme : PostgreSQL, Redis, l'API Django et Caddy (front + HTTPS automatique).
+#   cp .env.example .env   puis remplir (chmod 600 .env sur le serveur)
+#   docker compose up -d --build
+# Règles vérifiées par deploiement/tests/test_compose.py :
+#   - seul « web » (Caddy) publie des ports, et seulement 80 et 443 : Docker ouvre les ports publiés
+#     en passant avant le pare-feu UFW, donc un port publié par erreur serait ouvert sur Internet ;
+#   - chaque donnée qui doit survivre vit dans un volume nommé (base, Redis, certificats de Caddy) ;
+#   - tout redémarre seul après un redémarrage du serveur ; les journaux ont une taille limitée.
+# Essai local : DOMAINE=:80, PORT_HTTP=8080 dans .env → http://localhost:8080
+
+# Bloc réutilisé par chaque service (« ancre » YAML) : 3 fichiers de 10 Mo au plus par conteneur.
+x-commun: &commun
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   db:
+    <<: *commun
     image: postgres:16
     environment:
       POSTGRES_DB: mathnexus
@@ -16,10 +33,20 @@ services:
       retries: 10
 
   redis:
+    <<: *commun
     image: redis:7
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # AOF : chaque écriture est ajoutée à un journal sur disque, synchronisé chaque seconde.
+    # Au pire, une seconde perdue en cas de coupure (cache, limites de connexion, plus tard la file Celery).
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - donnees_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
 
   api:
+    <<: *commun
     build: ./backend
     env_file: .env
     environment:
@@ -31,19 +58,27 @@ services:
       db:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
 
   web:
+    <<: *commun
     build: ./frontend
     environment:
-      DOMAINE: ${DOMAINE:-:80}
+      DOMAINE: ${DOMAINE:?à définir dans .env (nom de domaine, ou :80 pour un essai local)}
     ports:
-      - "8080:80"
+      - "${PORT_HTTP:-80}:80"
+      - "${PORT_HTTPS:-443}:443"
+      - "${PORT_HTTPS:-443}:443/udp" # HTTP/3
     volumes:
       - statiques:/statiques:ro
+      - caddy_donnees:/data # certificats et clés TLS
+      - caddy_config:/config
     depends_on:
       - api
 
 volumes:
   donnees_pg:
+  donnees_redis:
   statiques:
+  caddy_donnees:
+  caddy_config:

@@ -10,8 +10,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Le serveur ne tourne jamais en root.
-RUN useradd --create-home --uid 10001 mathnexus && chown -R mathnexus /app
+# staticfiles existe dans l'image avec le bon propriétaire : Docker recopie ce propriétaire dans le volume
+# « statiques » à sa création (sinon le dossier monté appartient à root et collectstatic échoue).
+RUN useradd --create-home --uid 10001 mathnexus && mkdir -p /app/staticfiles && chown -R mathnexus /app
 USER mathnexus
 
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3"]
+# Migrations, fichiers statiques, préparation de la plateforme, puis gunicorn (voir demarrer.sh).
+CMD ["sh", "demarrer.sh"]

@@ -1,0 +1,9 @@
+# Ce qui n'entre jamais dans l'image de l'API (secrets locaux, environnement, base de développement).
+.env
+.env.*
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3
+staticfiles/
+.pytest_cache/

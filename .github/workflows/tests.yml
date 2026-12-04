@@ -40,6 +40,54 @@ jobs:
           DJANGO_SECRET_KEY: ci-uniquement-une-longue-valeur-aleatoire-0123456789abcdefghijklmnop
         run: python manage.py check --deploy --fail-level WARNING
 
+  # La pile de production (docker-compose.yml) : règles, scripts du serveur, puis démarrage réel.
+  deploiement:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Outils des tests (pytest ; sshd pour vérifier la configuration SSH)
+        run: |
+          pip install pytest
+          sudo apt-get install -y openssh-server
+          sudo mkdir -p /run/sshd
+      - name: Règles du compose et scripts du serveur
+        run: python -m pytest deploiement/tests
+      - name: Scripts du serveur (shellcheck)
+        run: shellcheck backend/demarrer.sh deploiement/serveur/*.sh
+      - name: Caddyfile valide
+        run: >
+          docker run --rm -e DOMAINE=:80 -v "$PWD/frontend/Caddyfile:/etc/caddy/Caddyfile:ro"
+          caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Démarrage de la pile (essai local en HTTP, port 8080)
+        run: |
+          cat > .env <<'EOF'
+          DOMAINE=:80
+          PORT_HTTP=8080
+          PORT_HTTPS=8443
+          DJANGO_DEBUG=0
+          DJANGO_SECRET_KEY=ci-uniquement-une-longue-valeur-aleatoire-0123456789abcdefghijklmnop
+          DJANGO_ALLOWED_HOSTS=localhost
+          DJANGO_SSL_REDIRECT=0
+          POSTGRES_PASSWORD=ci-uniquement
+          EOF
+          docker compose up -d --build --wait
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/api/auth/session/
+          curl -fsS -o /dev/null http://localhost:8080/
+          curl -fsS -o /dev/null http://localhost:8080/static/admin/css/base.css
+      - name: Contrôles de déploiement Django dans le conteneur
+        run: docker compose exec -T -e DJANGO_SSL_REDIRECT=1 api python manage.py check --deploy --fail-level WARNING
+      - name: Redis persistant
+        run: test "$(docker compose exec -T redis redis-cli CONFIG GET appendonly | tail -1)" = "yes"
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Arrêt
+        if: always()
+        run: docker compose down -v
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

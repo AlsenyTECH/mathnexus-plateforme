@@ -1,0 +1,3 @@
+# Scripts lancés sur le serveur Linux : fins de ligne LF même s'ils sont modifiés sous Windows.
+*.sh text eol=lf
+Caddyfile text eol=lf
