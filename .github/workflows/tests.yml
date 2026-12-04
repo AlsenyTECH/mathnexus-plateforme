@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -55,6 +58,8 @@ jobs:
           sudo mkdir -p /run/sshd
       - name: Règles du compose et scripts du serveur
         run: python -m pytest deploiement/tests
+      - name: Workflows GitHub Actions (actionlint)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
       - name: Scripts du serveur (shellcheck)
         run: shellcheck backend/demarrer.sh deploiement/serveur/*.sh
       - name: Caddyfile valide
@@ -116,3 +121,11 @@ jobs:
         run: npx vitest run
       - name: Construction
         run: npm run build
+
+  # Lot 1d : après une CI entièrement verte sur main (fusion d'une PR), mise à jour du serveur.
+  # Inactif tant que la variable du dépôt DEPLOIEMENT_ACTIF ne vaut pas « oui » (serveur pas encore préparé).
+  deployer:
+    needs: [backend, deploiement, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOIEMENT_ACTIF == 'oui'
+    uses: ./.github/workflows/deployer.yml
+    secrets: inherit
