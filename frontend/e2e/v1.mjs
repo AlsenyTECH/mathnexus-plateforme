@@ -3,15 +3,20 @@
  * séance du jour, copie avec photo, correction au stylo, commentaires réutilisables, copie suivante,
  * tableau de classe, fiche élève, bilan parent, mot de passe réinitialisé, carnet d'erreurs.
  *
- *   BASE=http://127.0.0.1:5173 GROUPE_DEMO=<id> MDP_DEMO=<mdp> node e2e/v1.mjs
+ *   BASE=http://127.0.0.1:5173 MDP_ADMIN=… MDP_ELEVE=… MDP_AWA=… MDP_DEMO=… GROUPE_DEMO=<id> node e2e/v1.mjs
  *
- * Données : initialiser_plateforme + preparer_pilote + preparer_demo ; admin 771000000 ;
- * dans « Parcours prépa » : Élève Prépa 772223344 (parent renseigné) et Awa 773334455 (comptes d'essai).
+ * Données : initialiser_plateforme + preparer_pilote, puis « manage.py preparer_essai_v1 », qui crée les comptes
+ * d'essai (prof 771000000, Élève Prépa 772223344 avec parent, Awa 773334455, élève de démo 770000001) et écrit
+ * la ligne MDP_…=… GROUPE_DEMO=… à mettre devant cette commande. Sur le serveur (lot 1f, sur le domaine) :
+ * « bash deploiement/serveur/bascule.sh essai-v1 » fait tout, puis efface les comptes d'essai.
  */
 import { chromium } from 'playwright-core'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:5173'
+const MDP_ADMIN = process.env.MDP_ADMIN ?? 'Cahier-quadrille-2026'
+const MDP_ELEVE = process.env.MDP_ELEVE ?? 'Prepa-Essai-2026'
+const MDP_AWA = process.env.MDP_AWA ?? 'Awa-Prepa-2026'
 const C = process.env.CAPTURES ?? 'e2e/captures'
 mkdirSync(C, { recursive: true })
 const navigateur = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] })
@@ -48,9 +53,9 @@ await image('Exercice : calculer A² pour A = (1 2 ; 3 4)', `${C}/sujet.jpg`)
 await image('Copie : A² = (7 10 ; 15 22)', `${C}/copie.jpg`)
 
 // 1. Le prof donne l'évaluation du jour, chronométrée, sujet en photo
-const prof = await connecter('771000000', 'Cahier-quadrille-2026', 1200)
+const prof = await connecter('771000000', MDP_ADMIN, 1200)
 await prof.getByRole('link', { name: 'Espace prof' }).click()
-await prof.getByRole('link', { name: /Prépa ECG1/ }).click()
+await prof.getByRole('link', { name: /Parcours prépa/ }).click()
 await prof.getByRole('button', { name: /Donner du travail/ }).click()
 await prof.getByLabel('Titre', { exact: true }).fill('Évaluation du jour — puissances de matrices')
 await prof.locator('textarea[name=consigne]').fill('Calcule \\(A^2\\), puis \\(A^3\\).')
@@ -63,7 +68,7 @@ attendre(wa.startsWith('https://wa.me/?text=') && decodeURIComponent(wa).include
 etape('Évaluation chronométrée donnée, avec sujet en photo et lien WhatsApp')
 
 // 2. L'élève : séance du jour, commencer, chronomètre, copie avec photo
-const eleve = await connecter('772223344', 'Prepa-Essai-2026')
+const eleve = await connecter('772223344', MDP_ELEVE)
 await eleve.locator('.seance').getByText('puissances de matrices').waitFor()
 await eleve.screenshot({ path: `${C}/v1-1-seance.png`, fullPage: true })
 await eleve.locator('.seance').getByText('puissances de matrices').click()
@@ -82,7 +87,7 @@ await eleve.getByText('Ta copie est envoyée').waitFor()
 etape('Élève : séance du jour → commencer → chronomètre → sujet → copie envoyée')
 
 // 3. Awa rend aussi (pour « copie suivante »)
-const awa = await connecter('773334455', 'Awa-Prepa-2026')
+const awa = await connecter('773334455', MDP_AWA)
 await awa.locator('.seance').getByText('puissances de matrices').click()
 await awa.getByRole('button', { name: 'Commencer' }).click()
 await awa.getByPlaceholder(/Écris ta réponse/).fill('Je trouve (7 10 ; 15 22).')
