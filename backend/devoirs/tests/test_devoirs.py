@@ -10,7 +10,9 @@ from contenus.models import Rattachement
 
 pytestmark = pytest.mark.django_db
 
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 200
+from devoirs.tests.test_fichiers import DQT, JFIF, jpeg
+
+JPEG = jpeg(JFIF, DQT)  # une vraie structure JPEG (les envois abîmés sont refusés depuis le lot 1c)
 
 
 @pytest.fixture

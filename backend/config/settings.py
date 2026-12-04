@@ -169,6 +169,12 @@ MAX_SESSIONS_PAR_COMPTE = int(os.environ.get("MAX_SESSIONS_PAR_COMPTE", "2"))
 # Générer : python3 -c "import secrets,hashlib; k=secrets.token_urlsafe(40); print(k); print(hashlib.sha256(k.encode()).hexdigest())"
 CLE_DEPLOIEMENT_SHA256 = os.environ.get("CLE_DEPLOIEMENT_SHA256", "")
 
+# Photos de copies et sujets joints (lot 1c) : dossier privé, jamais servi directement (voir devoirs/stockage.py).
+# Production : volume Docker « fichiers » monté sur /app/fichiers. Local : backend/fichiers (ignoré par git).
+FICHIERS_RACINE = os.environ.get("FICHIERS_RACINE", str(BASE_DIR / "fichiers"))
+# Sans disque durable (Vercel, jusqu'à la bascule du lot 1f) : les fichiers restent en base.
+FICHIERS_EN_BASE = env_bool("FICHIERS_EN_BASE", SANS_SERVEUR)
+
 # Paquets de parcours : 25 Mo au plus (vérifié aussi par contenus.paquet).
 DATA_UPLOAD_MAX_MEMORY_SIZE = 26 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 26 * 1024 * 1024
