@@ -58,6 +58,23 @@ services:
     volumes:
       - statiques:/app/staticfiles
       - fichiers:/app/fichiers # photos de copies et sujets joints (lot 1c), sauvegardés au lot 1e
+    # « healthy » seulement quand Django répond vraiment (lot 1d : le déploiement attend cet état avec --wait).
+    # Pas de curl dans l'image : Python fait la requête, en se présentant comme Caddy (nom autorisé, HTTPS),
+    # sinon Django répondrait 400 (nom inconnu) ou 301 (redirection vers HTTPS).
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os, urllib.request as u;
+          h = os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')[0].strip() or 'localhost';
+          u.urlopen(u.Request('http://127.0.0.1:8000/api/auth/session/',
+          headers={'Host': h, 'X-Forwarded-Proto': 'https'}), timeout=5)
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 180s # migrations, reprise des fichiers, import des parcours au premier démarrage
     depends_on:
       db:
         condition: service_healthy

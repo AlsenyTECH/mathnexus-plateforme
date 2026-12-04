@@ -91,6 +91,18 @@ def test_l_api_attend_une_base_et_un_redis_prets(services):
     assert "REDIS_URL" in services["api"]["environment"]
 
 
+def test_l_api_dit_quand_elle_est_vraiment_prete(services):
+    # Lot 1d : « docker compose up --wait » attend les conteneurs « healthy ». Sans contrôle de santé, l'API serait
+    # « prête » dès le lancement du conteneur, avant les migrations et gunicorn, et un déploiement cassé passerait.
+    sante = services["api"]["healthcheck"]
+    commande = " ".join(sante["test"])
+    assert "/api/auth/session/" in commande
+    # Django refuse un Host inconnu (DisallowedHost) et redirige le HTTP vers HTTPS : le contrôle doit se présenter
+    # comme Caddy le fait (premier nom autorisé, X-Forwarded-Proto: https), sinon l'API ne serait jamais « healthy ».
+    assert "DJANGO_ALLOWED_HOSTS" in commande and "X-Forwarded-Proto" in commande
+    assert sante.get("start_period"), "laisser le temps aux migrations et à l'import des parcours au démarrage"
+
+
 def test_caddy_recoit_le_domaine(services):
     assert services["web"]["environment"]["DOMAINE"] == "203-0-113-10.sslip.io"
 
