@@ -1,8 +1,8 @@
-"""Lot 1f : copie de la base de Vercel vers le serveur par exporter_base | importer_base --remplacer.
+"""Lot 1f : copie d'une base par exporter_base | importer_base --remplacer (de Vercel vers le serveur au lot 1f ;
+utile aussi pour un futur changement de serveur).
 
-Aller-retour complet : mêmes lignes, mêmes identifiants, mêmes octets pour les photos restées en base ; la base
-d'arrivée est entièrement remplacée ; une erreur pendant l'import ne change rien (une seule transaction).
-Les photos copiées sortent ensuite de la base vers le disque (sortir_fichiers_de_la_base), puis verifier_fichiers.
+Aller-retour complet : mêmes lignes, mêmes identifiants ; la base d'arrivée est entièrement remplacée ; une erreur
+pendant l'import ne change rien (une seule transaction). Les fichiers (volume) voyagent à part : verifier_fichiers.
 """
 import io
 import json
@@ -12,9 +12,12 @@ from django.contrib.auth.models import Group, Permission
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from django.core.files.base import ContentFile
+
 from comptes.bilan import compter
 from comptes.models import JournalAudit, Utilisateur
 from devoirs.models import Devoir, PieceJointe, Photo, Rendu
+from devoirs.stockage import stockage_prive
 from organisations.models import Groupe
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -24,15 +27,17 @@ PHOTO = b"\xff\xd8\xff\xe0" + b"\x00\x10JFIF\x00" + b"z" * 200 + b"\xff\xd9"
 
 @pytest.fixture
 def base_vercel(organisation, annee, admin, creer_eleve, settings):
-    """Une base comme celle de Vercel : pilote, un élève, un devoir rendu avec une photo gardée EN BASE."""
+    """Une base en service : pilote, un élève, un devoir rendu avec une photo et un sujet sur le disque."""
     call_command("preparer_pilote", stdout=io.StringIO())
     prepa = Groupe.objects.get(nom="Parcours prépa")
     eleve = creer_eleve(prepa, telephone="779990011")
     devoir = Devoir.objects.create(groupe=prepa, cree_par=admin, titre="Devoir 1")
     rendu = Rendu.objects.create(devoir=devoir, eleve=eleve, texte="Ma réponse")
-    Photo.objects.create(rendu=rendu, type_mime="image/jpeg", taille=len(PHOTO), donnees=PHOTO)
+    stockage = stockage_prive()
+    Photo.objects.create(rendu=rendu, type_mime="image/jpeg", taille=len(PHOTO),
+                         fichier=stockage.save("copies/a", ContentFile(PHOTO)))
     PieceJointe.objects.create(devoir=devoir, nom="td.pdf", type_mime="application/pdf", taille=9,
-                               donnees=b"%PDF-1.4\n")
+                               fichier=stockage.save("sujets/b", ContentFile(b"%PDF-1.4\n")))
     JournalAudit.noter(None, "connexion", cible=eleve.pk)
     profs = Group.objects.create(name="Profs")
     profs.permissions.add(Permission.objects.get(codename="view_devoir"))
@@ -65,7 +70,7 @@ def test_aller_retour_complet(base_vercel, tmp_path):
     assert JournalAudit.objects.filter(action="base_remplacee_par_import").count() == 1
     assert not Utilisateur.objects.filter(telephone="+221776660000").exists()
     assert Utilisateur.objects.get(pk=base_vercel["eleve"].pk).telephone == "+221779990011"
-    assert bytes(Photo.objects.get(rendu_id=base_vercel["rendu"].pk).donnees) == PHOTO
+    assert Photo.objects.get(rendu_id=base_vercel["rendu"].pk).fichier.read() == PHOTO
     assert Group.objects.get(name="Profs").permissions.filter(codename="view_devoir").exists()
     assert Utilisateur.objects.get(pk=base_vercel["eleve"].pk).check_password("Cahier-quadrille-2026")
 
@@ -92,15 +97,8 @@ def test_une_erreur_pendant_l_import_ne_change_rien(base_vercel, tmp_path):
     assert compter() == avant
 
 
-def test_apres_la_copie_les_fichiers_sortent_de_la_base(base_vercel, tmp_path):
-    export = exporter()
-    importer(tmp_path, export, "--remplacer")
-    sortie = io.StringIO()
-    call_command("sortir_fichiers_de_la_base", stdout=sortie)
-    assert "2 fichier(s) sorti(s)" in sortie.getvalue()
-    sortie = io.StringIO()
-    call_command("sortir_fichiers_de_la_base", "--essai", stdout=sortie)
-    assert "rien à reprendre" in sortie.getvalue()
+def test_apres_la_copie_chaque_ligne_retrouve_son_fichier(base_vercel, tmp_path):
+    importer(tmp_path, exporter(), "--remplacer")
     sortie = io.StringIO()
     call_command("verifier_fichiers", stdout=sortie)
-    assert "2 fichier(s) vérifié(s), 0 encore en base." in sortie.getvalue()
+    assert "2 fichier(s) vérifié(s)." in sortie.getvalue()

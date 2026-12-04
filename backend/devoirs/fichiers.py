@@ -3,9 +3,7 @@
 Les vues ne touchent jamais au disque elles-mêmes : elles vérifient les droits, puis appellent ces fonctions.
 
 - ``creer`` : écrit le fichier, puis la ligne en base ; si la base refuse, le fichier est effacé (pas d'orphelin).
-  Sur Vercel (``FICHIERS_EN_BASE``), le contenu reste dans la colonne ``donnees``, comme avant le lot 1c.
-- ``reponse`` : renvoie le contenu. Disque d'abord (``FileResponse`` lit par morceaux), sinon ``donnees``
-  (photo d'avant le lot 1c, pas encore reprise : c'est la « double lecture »).
+- ``reponse`` : renvoie le contenu, lu sur le disque par morceaux (``FileResponse``).
 - la suppression d'une ligne efface son fichier, une fois la transaction validée (signal en bas de ce fichier).
 """
 import logging
@@ -17,7 +15,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404
 from rest_framework.exceptions import APIException
 
 from .models import PieceJointe, Photo
@@ -47,10 +45,6 @@ def place_libre() -> int:
 def creer(modele, donnees: bytes, **champs):
     """Crée une Photo ou une PieceJointe avec son contenu ; lève DisquePlein si le serveur manque de place."""
     objet = modele(taille=len(donnees), **champs)
-    if settings.FICHIERS_EN_BASE:
-        objet.donnees = donnees
-        objet.save()
-        return objet
     if place_libre() - len(donnees) < getattr(settings, "FICHIERS_ESPACE_MINIMUM", ESPACE_MINIMUM):
         journal.error("Disque presque plein : envoi de fichier refusé")
         raise DisquePlein()
@@ -65,17 +59,14 @@ def creer(modele, donnees: bytes, **champs):
 
 def reponse(objet):
     """Le contenu d'une Photo ou d'une PieceJointe, à n'appeler qu'après vérification des droits."""
-    if objet.fichier:
-        try:
-            flux = objet.fichier.open("rb")
-        except FileNotFoundError:
-            journal.error("Fichier absent du disque : %s %s", type(objet).__name__, objet.pk)
-            raise Http404 from None
-        r = FileResponse(flux, content_type=objet.type_mime)
-    elif objet.donnees is not None:
-        r = HttpResponse(bytes(objet.donnees), content_type=objet.type_mime)
-    else:
+    if not objet.fichier:
         raise Http404
+    try:
+        flux = objet.fichier.open("rb")
+    except FileNotFoundError:
+        journal.error("Fichier absent du disque : %s %s", type(objet).__name__, objet.pk)
+        raise Http404 from None
+    r = FileResponse(flux, content_type=objet.type_mime)
     r["Cache-Control"] = "private, max-age=3600"  # jamais dans un cache partagé
     r["X-Content-Type-Options"] = "nosniff"  # le navigateur ne devine pas un autre type
     r["Content-Disposition"] = "inline"  # sans nom de fichier

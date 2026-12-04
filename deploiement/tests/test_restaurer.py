@@ -41,7 +41,7 @@ case " $* " in
     *" psql "*) printf 'comptes_utilisateur|3\ndevoirs_photo|2\n' ;;
     *" ps "*) [ -z "${FAUX_PROD_EXISTE:-}" ] || echo "abc123" ;;
     *" volume ls "*) [ -z "${FAUX_VOLUME_EXISTE:-}" ] || echo "mathnexus-plateforme_donnees_pg" ;;
-    *" verifier_fichiers"*) echo "2 fichier(s) vérifié(s), 0 encore en base." ;;
+    *" verifier_fichiers"*) echo "2 fichier(s) vérifié(s)." ;;
 esac
 exit 0
 """

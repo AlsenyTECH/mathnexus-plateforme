@@ -79,10 +79,8 @@ class Rendu(models.Model):
         return f"{self.eleve} · {self.devoir}"
 
 
-# Lot 1c : le contenu vit dans « fichier » (dossier privé du serveur). « donnees » ne sert plus que sur Vercel et
-# pour les photos d'avant le lot 1c, jusqu'à leur reprise par « manage.py sortir_fichiers_de_la_base » ;
-# la colonne sera supprimée au lot 1f, avec le reste du code propre à Vercel.
-ANCIEN_STOCKAGE = "Ancien stockage en base (Vercel) ; vide une fois le fichier sur le disque"
+# Le contenu vit dans « fichier », un dossier privé du serveur (lot 1c) ; l'ancienne colonne « donnees » (Vercel)
+# a été retirée au lot 1f, après la copie de la base de Vercel et la sortie de ses fichiers vers le disque.
 
 
 class Photo(models.Model):
@@ -96,7 +94,6 @@ class Photo(models.Model):
     type_mime = models.CharField(max_length=20)
     taille = models.PositiveIntegerField()
     fichier = models.FileField(storage=stockage_prive, upload_to=chemin_copie, max_length=200, blank=True)
-    donnees = models.BinaryField(null=True, blank=True, help_text=ANCIEN_STOCKAGE)
     cree_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -112,7 +109,6 @@ class PieceJointe(models.Model):
     type_mime = models.CharField(max_length=40)
     taille = models.PositiveIntegerField()
     fichier = models.FileField(storage=stockage_prive, upload_to=chemin_sujet, max_length=200, blank=True)
-    donnees = models.BinaryField(null=True, blank=True, help_text=ANCIEN_STOCKAGE)
     cree_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:

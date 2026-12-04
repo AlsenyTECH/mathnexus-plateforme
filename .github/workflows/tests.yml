@@ -89,7 +89,7 @@ jobs:
       - name: Fichiers des devoirs (lot 1c) — volume privé, écrit par l'API, conservé au redémarrage
         run: |
           test "$(docker compose exec -T api stat -c %U:%a /app/fichiers)" = "mathnexus:700"
-          docker compose exec -T api python manage.py sortir_fichiers_de_la_base | grep -q "rien à reprendre"
+          docker compose exec -T api python manage.py verifier_fichiers
           docker compose exec -T api python manage.py shell -c "from django.core.files.base import ContentFile; from devoirs.stockage import stockage_prive; stockage_prive().save('copies/essai-ci', ContentFile(b'essai'))"
           test "$(docker compose exec -T api stat -c %U:%a /app/fichiers/copies/essai-ci)" = "mathnexus:600"
           docker compose restart api
