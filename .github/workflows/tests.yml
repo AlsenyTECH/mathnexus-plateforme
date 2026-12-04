@@ -48,7 +48,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install pytest
+      - name: Outils des tests (pytest ; sshd pour vérifier la configuration SSH)
+        run: |
+          pip install pytest
+          sudo apt-get install -y openssh-server
+          sudo mkdir -p /run/sshd
       - name: Règles du compose et scripts du serveur
         run: python -m pytest deploiement/tests
       - name: Scripts du serveur (shellcheck)

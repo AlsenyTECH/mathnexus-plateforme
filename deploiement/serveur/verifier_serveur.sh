@@ -1,0 +1,86 @@
+#!/bin/bash
+# Vérifie le serveur de production, point par point. Ne modifie rien.
+# Usage (depuis le dossier du dépôt sur le serveur) : sudo bash deploiement/serveur/verifier_serveur.sh
+# Code de sortie 0 si tout est bon ; sinon la liste des ÉCHEC.
+set -eu
+export LC_ALL=C   # tri et comparaisons identiques quelle que soit la langue du système
+
+DEPOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$DEPOT"
+ECHECS=0
+ok()    { printf '  OK      %s\n' "$1"; }
+echec() { printf '  ÉCHEC   %s\n' "$1"; ECHECS=$((ECHECS + 1)); }
+attention() { printf '  ATTENTION %s\n' "$1"; }
+verifier() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else echec "$1"; fi; }
+
+[ "$(id -u)" -eq 0 ] || { echo "À lancer avec sudo." >&2; exit 1; }
+
+echo "SSH"
+SSHD_T="$(sshd -T 2>/dev/null)"
+for attendu in "permitrootlogin no" "passwordauthentication no" "kbdinteractiveauthentication no" \
+               "pubkeyauthentication yes" "authenticationmethods publickey"; do
+    if grep -qx "$attendu" <<<"$SSHD_T"; then ok "$attendu"; else echec "$attendu"; fi
+done
+
+echo "Pare-feu"
+verifier "UFW actif" "ufw status | grep -q '^Status: active'"
+verifier "entrées refusées par défaut" "ufw status verbose | grep -q 'deny (incoming)'"
+OUVERTS="$(ufw status | awk '/ALLOW|LIMIT/ {print $1}' | sort -u | tr '\n' ' ')"
+if [ "$OUVERTS" = "22/tcp 443/tcp 443/udp 80/tcp " ]; then ok "ouverts : 22/tcp 80/tcp 443/tcp 443/udp"
+else echec "ouverts : $OUVERTS(attendu : 22/tcp 80/tcp 443/tcp 443/udp)"; fi
+
+# Docker passe avant UFW : on regarde donc aussi ce qui écoute réellement hors de la machine.
+echo "Ports en écoute sur le réseau (hors 127.0.0.1 et ::1)"
+publics() { ss -H "-${1}ln" | awk '{print $4}' | grep -vE '^(127\.|\[::1\]|\[::ffff:127\.)' | sed -E 's/.*:([0-9]+)$/\1/' | sort -un | tr '\n' ' '; }
+TCP="$(publics t)"
+INCONNUS="$(tr ' ' '\n' <<<"$TCP" | grep -v '^$' | grep -vxE '22|80|443' | tr '\n' ' ' || true)"
+if [ -z "${INCONNUS// /}" ]; then ok "TCP : $TCP"; else echec "TCP inattendus : $INCONNUS"; fi
+UDP="$(publics u)"
+AUTRES="$(tr ' ' '\n' <<<"$UDP" | grep -v '^$' | grep -vx '443' | tr '\n' ' ' || true)"
+[ -z "${AUTRES// /}" ] || attention "UDP hors 443 : $AUTRES(bloqués par UFW ; à identifier avec : sudo ss -ulnp)"
+
+echo "Mémoire"
+verifier "swap /swapfile actif" "swapon --show=NAME --noheadings | grep -qx /swapfile"
+verifier "swap d'au moins 2 Go" "[ \"\$(swapon --show=SIZE --bytes --noheadings | head -1)\" -ge 2000000000 ]"
+verifier "swappiness = 10" "[ \"\$(sysctl -n vm.swappiness)\" = 10 ]"
+verifier "swap réactivé au démarrage (fstab)" "grep -qE '^/swapfile[[:space:]]' /etc/fstab"
+
+echo "Fichier .env"
+if [ -f .env ]; then
+    verifier ".env en 600 (lisible par son seul propriétaire)" "[ \"\$(stat -c %a .env)\" = 600 ]"
+    verifier ".env n'appartient pas à root" "[ \"\$(stat -c %U .env)\" != root ]"
+    verifier "DJANGO_DEBUG=0" "grep -qx 'DJANGO_DEBUG=0' .env"
+    DOMAINE="$(grep -E '^DOMAINE=' .env | tail -1 | cut -d= -f2-)"
+else
+    echec ".env absent"; DOMAINE=""
+fi
+
+echo "Conteneurs"
+for s in db redis api web; do
+    verifier "$s en marche" "[ -n \"\$(docker compose ps --status running -q $s)\" ]"
+done
+verifier "Redis persistant (appendonly yes)" \
+    "docker compose exec -T redis redis-cli CONFIG GET appendonly | tail -1 | grep -qx yes"
+if docker compose exec -T api python manage.py check --deploy --fail-level WARNING >/tmp/check_deploy.txt 2>&1; then
+    ok "manage.py check --deploy sans avertissement"
+else
+    echec "manage.py check --deploy (détail : /tmp/check_deploy.txt)"
+fi
+
+echo "HTTPS ($DOMAINE)"
+if [ -n "$DOMAINE" ] && [ "${DOMAINE#:}" = "$DOMAINE" ]; then
+    # curl vérifie le certificat : s'il répond, le certificat est valide pour ce nom.
+    verifier "page d'accueil en HTTPS (certificat valide)" "curl -fsS -o /dev/null https://$DOMAINE/"
+    verifier "API en HTTPS" "curl -fsS -o /dev/null https://$DOMAINE/api/auth/session/"
+    verifier "HTTP redirigé vers HTTPS" \
+        "curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://$DOMAINE/ | grep -qE '^30[18] https://'"
+    ENTETES="$(curl -sSI "https://$DOMAINE/" || true)"
+    for e in strict-transport-security content-security-policy x-content-type-options; do
+        if grep -qi "^$e:" <<<"$ENTETES"; then ok "en-tête $e"; else echec "en-tête $e"; fi
+    done
+else
+    echec "DOMAINE n'est pas un nom (valeur : « $DOMAINE »)"
+fi
+
+echo
+if [ "$ECHECS" -eq 0 ]; then echo "Tout est bon."; else echo "$ECHECS vérification(s) en échec."; exit 1; fi
