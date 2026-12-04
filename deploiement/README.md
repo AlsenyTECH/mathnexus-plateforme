@@ -32,7 +32,6 @@ EOF
 chmod 600 ~/.ssh/config
 git clone git@github.com:AlsenyTECH/mathnexus-plateforme.git ~/mathnexus-plateforme
 cd ~/mathnexus-plateforme
-git switch lot-1b-production      # tant que la PR du lot 1b n'est pas fusionnée
 ```
 
 À la première connexion, ssh affiche l'empreinte de GitHub : elle doit être
@@ -72,28 +71,16 @@ exit                                            # se reconnecter pour entrer dan
 
 ```bash
 cd ~/mathnexus-plateforme
-cp .env.example .env
-chmod 600 .env
-python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # une fois pour DJANGO_SECRET_KEY
-python3 -c "import secrets; print(secrets.token_urlsafe(32))"   # une fois pour POSTGRES_PASSWORD
-nano .env
+bash deploiement/serveur/05_env.sh
 ```
 
-À remplir :
+Le script calcule l'adresse `<ip-tirets>.sslip.io`, tire au hasard la clé Django et le mot de passe de
+PostgreSQL, et ne pose que trois questions : ton téléphone, ton prénom et ton nom, le mot de passe provisoire
+de l'admin (tapé deux fois, rien ne s'affiche pendant la frappe : c'est normal). Le fichier naît lisible par
+toi seul (600). Il refuse de remplacer un `.env` existant : `POSTGRES_PASSWORD` ne doit plus changer une fois la
+base créée (PostgreSQL ne le lit qu'à la création du volume). Pour corriger une valeur ensuite : `nano .env`.
 
-| Variable | Valeur |
-| --- | --- |
-| `DOMAINE` | `<ip-tirets>.sslip.io` |
-| `DJANGO_ALLOWED_HOSTS` | `<ip-tirets>.sslip.io` |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://<ip-tirets>.sslip.io` |
-| `DJANGO_DEBUG` | `0` |
-| `DJANGO_SSL_REDIRECT` | `1` |
-| `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD` | les deux valeurs générées |
-| `ADMIN_TELEPHONE`, `ADMIN_PRENOM`, `ADMIN_NOM` | ton compte admin |
-| `ADMIN_MOT_DE_PASSE_PROVISOIRE` | un mot de passe provisoire long, changé à la première connexion |
-
-Ne jamais copier ce fichier ailleurs (ni dans le dépôt, ni dans un chat). `POSTGRES_PASSWORD` ne doit plus
-changer une fois la base créée : PostgreSQL ne le lit qu'à la création du volume.
+Ne jamais copier ce fichier ailleurs (ni dans le dépôt, ni dans un chat).
 
 ## 4. Démarrer
 
@@ -149,6 +136,9 @@ docker compose down                          # arrêter SANS effacer les donnée
 - `test_serveur.py` passe la configuration SSH au vrai `sshd -T`, avec un `50-cloud-init.conf` qui remet les
   mots de passe : notre fichier, lu en premier (`00-`), doit l'emporter. Il vérifie aussi les scripts
   (`bash -n`, `set -eu`, shellcheck) et les ports ouverts par le pare-feu.
+- `test_env.py` lance `05_env.sh` avec des réponses d'essai : fichier en 600, secrets différents à chaque fois,
+  refus d'écraser un `.env`, refus des réponses invalides, et valeurs lues intactes par Docker Compose
+  (un `$Essai` dans le mot de passe disparaîtrait sans guillemets simples).
 - En CI (tâche `deploiement`) : ces tests, la validité du `Caddyfile`, puis un démarrage réel de la pile en HTTP
   sur le port 8080, `check --deploy` dans le conteneur et Redis persistant.
 

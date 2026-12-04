@@ -108,7 +108,7 @@ frontend/src/
   partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
 outils/            convertir_parcours.py (pages cahier → paquet ; à retirer après la migration de Terminale et de la prépa)
-deploiement/       README.md (mise en service), serveur/ (01_ssh, 02_pare_feu, 03_swap, 04_docker, verifier_serveur),
+deploiement/       README.md (mise en service), serveur/ (01_ssh, 02_pare_feu, 03_swap, 04_docker, 05_env, verifier_serveur),
                    tests/ (règles du compose, configuration SSH passée au vrai sshd -T)
 ```
 
@@ -322,3 +322,7 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   test échoue. 203 tests serveur, `check --deploy` sans avertissement. La CI (démarrage réel) a trouvé le
   bug de propriétaire de `/app/staticfiles` (502), corrigé dans le Dockerfile. PR #7 verte. Reste à Alseny : dérouler
   `deploiement/README.md` sur le serveur, lancer `verifier_serveur.sh`, voir la CI verte, fusionner la PR.
+- 2026-12-04 (après-midi) — PR #7 fusionnée. Alseny ne peut pas coller dans le terminal : ajout de
+  `deploiement/serveur/05_env.sh` (adresse sslip.io depuis l'IP, secrets tirés au hasard, trois questions,
+  fichier en 600, jamais d'écrasement) et de `test_env.py` (8 tests, écrits avant ; mutation vérifiée : sans
+  guillemets simples, `$Essai` disparaît du mot de passe lu par Docker Compose). 30 tests de déploiement.

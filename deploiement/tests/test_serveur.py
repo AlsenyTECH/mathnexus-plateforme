@@ -19,7 +19,7 @@ SSHD = shutil.which("sshd") or ("/usr/sbin/sshd" if Path("/usr/sbin/sshd").exist
 
 def test_les_scripts_attendus_existent():
     noms = {s.name for s in SERVEUR.glob("*.sh")}
-    assert {"01_ssh.sh", "02_pare_feu.sh", "03_swap.sh", "04_docker.sh", "verifier_serveur.sh"} <= noms
+    assert {"01_ssh.sh", "02_pare_feu.sh", "03_swap.sh", "04_docker.sh", "05_env.sh", "verifier_serveur.sh"} <= noms
 
 
 @pytest.mark.parametrize("script", SCRIPTS, ids=lambda s: s.name)
