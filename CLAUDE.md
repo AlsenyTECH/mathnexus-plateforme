@@ -86,7 +86,8 @@ cd backend && python manage.py importer_paquet ../nc.zip --publier
 
 Commandes de gestion : `initialiser_plateforme` (lancée au déploiement Vercel de production), `importer_paquet`,
 `preparer_demo`, `paquet_exemple`, `sortir_fichiers_de_la_base [--essai]` (photos et sujets restés en base →
-dossier privé ; lancée par `demarrer.sh`, rejouable).
+dossier privé ; lancée par `demarrer.sh`, rejouable), `verifier_fichiers` (lecture seule : chaque photo et sujet
+retrouve son fichier ; lancée par l'essai de restauration).
 
 ## Organisation
 
@@ -113,8 +114,11 @@ frontend/src/
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
 outils/            convertir_parcours.py (pages cahier → paquet ; à retirer après la migration de Terminale et de la prépa)
 deploiement/       README.md (mise en service, section 6 = déploiement automatique), serveur/ (01_ssh, 02_pare_feu,
-                   03_swap, 04_docker, 05_env, 06_deploiement, deployer = commande forcée de GitHub, verifier_serveur),
-                   tests/ (compose, SSH par le vrai sshd, .env, deployer.sh, clé limitée avec un vrai sshd, workflows)
+                   03_swap, 04_docker, 05_env, 06_deploiement, 07_sauvegarde, deployer = commande forcée de GitHub,
+                   sauvegarder et restaurer (lot 1e), unités systemd de la sauvegarde, verifier_serveur),
+                   ESSAIS_RESTAURATION.md (journal des essais de restauration),
+                   tests/ (compose, SSH par le vrai sshd, .env, deployer.sh, clé limitée avec un vrai sshd, workflows,
+                   sauvegarde, installation de la sauvegarde, restauration)
 .github/workflows/ tests.yml (CI ; tâche « deployer » après une CI verte sur main), deployer.yml (déployer / revenir)
 ```
 
@@ -236,8 +240,8 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   réel de la pile et les contrôles du volume), serveur mis à jour par Alseny.
   **Au lot 1f** : après la restauration, vérifier « rien à reprendre », puis supprimer la colonne `donnees` et
   `FICHIERS_EN_BASE` avec le reste du code propre à Vercel. **Au lot 1e** : sauvegarder aussi le volume `fichiers`.
-- [~] **Lot 1d (déploiement automatique, branche `lot-1d-deploiement`, PR #12, CI verte)** : codé et testé,
-  **pas encore en service**.
+- [x] **Lot 1d (déploiement automatique, PR #12 fusionnée)** : **en service** (Alseny, 04/12/2026 : déploiement
+  automatique actif, essai de `revenir` réussi).
   - `deploiement/serveur/deployer.sh`, installé par `06_deploiement.sh` dans `/usr/local/sbin/mathnexus-deployer`
     (root, 755 ; jamais mis à jour par un déploiement, `verifier_serveur.sh` signale un écart avec le dépôt) :
     commande forcée de la clé de GitHub (`restrict,command=…` sur le compte ubuntu). N'accepte que
@@ -257,9 +261,42 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     fusion suivante). **Au lot 1f** : changer `URL_SITE` et `SERVEUR_KNOWN_HOSTS` si l'adresse change.
 - PR #12 : CI verte (86 tests de déploiement sans saut, dont le vrai sshd ; actionlint 1.7.7 ; API « Healthy »
   dans la pile démarrée ; tâche `deployer` sautée sur une PR, comme prévu).
-- Non vérifié ici : la version en ligne sur Vercel ; le premier vrai déploiement sur le serveur (section 6).
-- Dans la session, `shellcheck` 0.9.0 signale SC2015 (info) dans `01_ssh.sh` (non modifié), alors que la CI
-  passe : à regarder si la CI change d'image.
+- [~] **Lot 1e (sauvegarde, branche `lot-1e-sauvegarde`, PR #13)** : codé et testé, **pas encore en service**.
+  - `deploiement/serveur/sauvegarder.sh` → `/usr/local/sbin/mathnexus-sauvegarder` (root), lancé par
+    `mathnexus-sauvegarde.timer` (03 h 30, `Persistent=true`) : `pg_dump` + `tar` du volume `fichiers` (dans le
+    conteneur `api`), **chiffrés au vol** par age pour la clé publique d'Alseny (clé privée sur son PC seulement),
+    manifeste (version du code, tailles, SHA-256), `rclone copy --immutable` vers `b2:<compartiment>/quotidien/<date>/`
+    (+ `mensuel/` le 1er), `rclone check`. Refuse : clé privée dans `/etc/mathnexus-sauvegarde`, moins de place
+    que base + fichiers + 2 Gio. État : `/var/lib/mathnexus-sauvegarde` (`derniere_reussite`, `journal.log`),
+    `journalctl -u mathnexus-sauvegarde`.
+  - Rotation et protection **par B2** : règles de cycle de vie (`quotidien/` 14 j, `mensuel/` 365 j), Object Lock
+    **compliance** 14 j (le site de B2 ne permet sans doute pas de retirer `deleteFiles` d'une clé : la clé du
+    serveur est « Read and Write » limitée au compartiment, le verrou empêche toute suppression avant 14 j).
+  - `07_sauvegarde.sh <cle_age.pub>` : apt `age` et `rclone`, scripts dans `/usr/local/sbin`, réglages
+    `/etc/mathnexus-sauvegarde` (700/600 : `destinataire.txt`, `sauvegarde.conf`, `rclone.conf`), minuterie.
+    Rejouable, garde les réglages B2.
+  - `restaurer.sh` → `mathnexus-restaurer` : `liste` / `telecharger <copie>` (sudo ; empreintes vérifiées,
+    fichiers toujours chiffrés dans `~/restauration/<date>`) ; `essai <date>` / `reprise <date>` (sans sudo, clé
+    privée sur l'entrée standard depuis le PC, jamais écrite). Essai : pile `mathnexus-essai` (db, redis, api ;
+    jamais `web`), base vide → `pg_restore` → `tar` → API → `migrate --check` → `verifier_fichiers` → lignes par
+    table comparées à la production → `down -v` (toujours). `reprise` : serveur neuf seulement (refus si la pile
+    ou le volume `donnees_pg` de production existe).
+  - `backend/devoirs/management/commands/verifier_fichiers.py` (lecture seule) : fichier présent et de la bonne taille
+    pour chaque `Photo`/`PieceJointe` ; compte les fichiers encore en base et les orphelins.
+  - `verifier_serveur.sh` : section « Sauvegarde » (scripts identiques au dépôt, 700/600, clé publique, aucune clé
+    privée `AGE-SECRET-KEY-1…` dans /etc, /root, /home, /tmp, minuterie active, dernier passage sans erreur,
+    réussite < 26 h).
+  - CI (tâche `deploiement`) : vraie sauvegarde et vrai essai de bout en bout (faux B2 = alias rclone local).
+  - Tests : 245 serveur (+7), 155 de déploiement (+69) ; mutations vérifiées (sans `pipefail`, sans contrôle de clé
+    privée / de place / de `rclone check`, `umask`, autre clé acceptée, Caddy démarré en essai, garde de `reprise`,
+    pas d'effacement, empreintes non revérifiées, clé écrite sur disque, sans `verifier_fichiers`). Non détectable
+    par les faux : `--exit-on-error` de `pg_restore` (couvert par l'essai de la CI) ; `read -s` (pas de terminal).
+  - Reste à Alseny : `deploiement/README.md` sections 7.1 à 7.5 (clé age sur le PC, compartiment B2, `07`,
+    première sauvegarde, **essai de restauration réel**), puis remplir `deploiement/ESSAIS_RESTAURATION.md`.
+- Non vérifié ici : la version en ligne sur Vercel ; la sauvegarde vers le vrai B2 et l'essai sur le vrai serveur
+  (Docker Hub refusé dans la session : pile démarrée par la CI seulement).
+- `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
+  passe : `test_shellcheck` échoue en local pour cette seule raison.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
   **M4-b** côté moteur (recopier `paquet.py`, mettre à jour le contrat, sortir les QCM au format 2, copier `src/partages/`).
 
@@ -288,9 +325,11 @@ le parcours prépa. La migration des parcours prépa et Terminale passe avant le
    - **1b fait** (04/12/2026) : compose de production, scripts du serveur, `deploiement/README.md`, serveur vérifié ;
      le serveur démarre avec une base neuve : à la bascule (1f), restaurer dans une base vidée ;
    - **1c fait** (04/12/2026) : photos et sujets sur le volume `fichiers`, reprise automatique des fichiers en base ;
-   - **1d codé** (04/12/2026) : déploiement par GitHub Actions après une CI verte, clé à commande forcée, retour
-     automatique ; mise en service par Alseny (`deploiement/README.md`, section 6) ;
-   - sauvegarde quotidienne chiffrée de la base vers un stockage externe, et **un essai de restauration** ;
+   - **1d fait** (04/12/2026) : déploiement par GitHub Actions après une CI verte, clé à commande forcée, retour
+     automatique ; en service, `revenir` essayé ;
+   - **1e codé** (04/12/2026) : sauvegarde quotidienne chiffrée (age) de la base et des fichiers vers B2, rotation et
+     verrou par B2, `mathnexus-restaurer` (essai jetable, reprise sur serveur neuf) ; reste la mise en service et
+     **l'essai de restauration réel** (`deploiement/README.md`, section 7) ;
    - bascule : copie de la base de production actuelle (`pg_dump` / `pg_restore`) si elle contient des données
      réelles, vérification, changement de DNS, puis retrait de `vercel.json`, `vercel_build.py` et du mode
      `SANS_SERVEUR`, et désactivation des projets Vercel (avec l'accord explicite d'Alseny).
@@ -401,3 +440,15 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   de l'API → 3 `06_deploiement.sh` (13 tests dont un vrai sshd lancé en simple utilisateur ; mutations sans
   `restrict` et sans `command=` détectées) → 4 workflows (9 tests + actionlint). Prochaine conversation : lot 1e
   (sauvegarde), après la mise en service du 1d.
+
+- 2026-12-04 (nuit) — Lot 1e (sauvegarde), branche `lot-1e-sauvegarde`, PR #13. Alseny confirme 1d en service
+  (`revenir` essayé). Plan en QCM (toutes options recommandées) : age (clé publique sur le serveur, privée sur le
+  PC) + rclone ; rotation par les règles de cycle de vie de B2 + Object Lock ; base + volume `fichiers` (pas le
+  `.env`, refait par `05_env.sh`) ; essai sur le serveur dans une pile jetable, clé par le tuyau SSH. Par défaut :
+  minuterie systemd 03 h 30. Changement en cours de route : Object Lock en **compliance** plutôt que governance
+  (une clé « Read and Write » du site de B2 garde sans doute `deleteFiles`). Étapes : 1 `sauvegarder.sh` (24 tests,
+  rouges d'abord) → 2 `07_sauvegarde.sh` + unités (13) → 3a `verifier_fichiers` (7 tests Django) → 3b `restaurer.sh`
+  (28 ; vert du premier coup, donc 8 mutations vérifiées) → 3c essai de bout en bout dans la CI → 4
+  `verifier_serveur.sh` → 5 README section 7. Vérifié dans la session avec les vrais `age` et `rclone` (alias local) :
+  envoi, `mensuel/` le 1er, refus d'écraser une copie, liste, téléchargement. `essai` sans sudo : le compte ubuntu
+  est dans le groupe docker, et la clé B2 (root) ne sert qu'à `liste` et `telecharger`.

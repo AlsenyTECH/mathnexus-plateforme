@@ -182,7 +182,10 @@ def test_unites_valides_pour_systemd(tmp_path):
     for unite in (SERVICE, MINUTERIE):
         shutil.copy(unite, tmp_path / unite.name)
     # Le script installé n'existe pas ici : on vérifie la syntaxe, pas la présence du programme.
+    # systemd-analyze signale aussi les défauts des unités du système (xfs_scrub… sur les runners de GitHub) :
+    # on ne garde que ce qui concerne nos deux unités.
     r = subprocess.run(["systemd-analyze", "verify", "--man=no", str(tmp_path / MINUTERIE.name)],
                        capture_output=True, text=True)
-    erreurs = [l for l in r.stderr.splitlines() if "mathnexus-sauvegarder" not in l and l.strip()]
+    erreurs = [l for l in r.stderr.splitlines()
+               if "mathnexus-sauvegarde." in l and "/usr/local/sbin/mathnexus-sauvegarder" not in l]
     assert erreurs == [], r.stderr
