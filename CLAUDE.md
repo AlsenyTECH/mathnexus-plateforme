@@ -71,7 +71,10 @@ Linux : `python3 -m venv .venv && source .venv/bin/activate`, `export DJANGO_DEB
 avec `TEST_DATABASE_URL=postgres://… python -m pytest`.
 Bout en bout des évaluations : `frontend/e2e/evaluation.mjs` avec `GROUPE=<id affiché par preparer_demo>`.
 
-Docker (cible) : `cp .env.example .env`, remplir, puis `docker compose up --build` → http://localhost:8080.
+Docker : `docker-compose.yml` est le fichier de **production** (réglé par `.env`). Mise en service du serveur :
+`deploiement/README.md` ; vérification : `sudo bash deploiement/serveur/verifier_serveur.sh` ; tests :
+`python -m pytest deploiement/tests` (sautés sans Docker ni `sshd`). Essai local : `DOMAINE=:80`, `PORT_HTTP=8080`,
+`DJANGO_SSL_REDIRECT=0` dans `.env`, puis `docker compose up --build` → http://localhost:8080.
 
 Convertir un parcours « cahier » actuel en paquet, puis l'importer (pont provisoire en attendant le moteur) :
 
@@ -105,6 +108,8 @@ frontend/src/
   partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
 outils/            convertir_parcours.py (pages cahier → paquet ; à retirer après la migration de Terminale et de la prépa)
+deploiement/       README.md (mise en service), serveur/ (01_ssh, 02_pare_feu, 03_swap, 04_docker, verifier_serveur),
+                   tests/ (règles du compose, configuration SSH passée au vrai sshd -T)
 ```
 
 Le découpage cible du skill projet-dev (`comptes`, `scolarite`, `contenus`, `progression`, `evaluations`, `systeme`,
@@ -197,6 +202,15 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
 - [x] **Lot 1a (choix du serveur, 04/12/2026)** : Contabo Cloud VPS 4 (4 vCPU, 8 Go, 100 Go SSD), région UE,
   Ubuntu 24.04, Auto Backup quotidien, sans engagement ; domaine .com chez OVH ; total ≈ 10,3 $/mois.
   Sauvegarde externe prévue sur Backblaze B2 (lot 1e). Détails au Journal.
+- **Lot 1b (production Docker Compose, branche `lot-1b-production`)** : code prêt, à dérouler sur le serveur par
+  Alseny (`deploiement/README.md`). `docker-compose.yml` de production : Redis persistant (AOF), volumes de Caddy,
+  `restart: unless-stopped`, journaux limités, seuls 80/443 publiés, `DOMAINE` obligatoire ; `backend/demarrer.sh`
+  (migrate, collectstatic, `initialiser_plateforme`, `preparer_pilote`, gunicorn) ; Caddy met les corps de requête
+  en mémoire (`request_buffers 26MB`) ; `.dockerignore`. Scripts du serveur rejouables : SSH par clé seule sans
+  root (`00-mathnexus.conf`, lu avant `50-cloud-init.conf`), UFW 22 (limité)/80/443, swap 2 Go, Docker officiel
+  (empreinte de la clé vérifiée). Adresse provisoire `<ip-tirets>.sslip.io` en attendant le domaine.
+  22 tests de déploiement + tâche CI `deploiement` (Caddyfile validé, pile démarrée, `check --deploy` dans le conteneur).
+  Non vérifié ici (pas de démon Docker dans la session) : la construction des images et la tâche CI elle-même.
 - Non vérifié ici : la version en ligne sur Vercel, les résultats CI sur GitHub.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
   **M4-b** côté moteur (recopier `paquet.py`, mettre à jour le contrat, sortir les QCM au format 2, copier `src/partages/`).
@@ -223,6 +237,8 @@ le parcours prépa. La migration des parcours prépa et Terminale passe avant le
    - `docker-compose.yml` a déjà `db` (PostgreSQL 16), `redis`, `api` (gunicorn) et `web` (Caddy, qui sert le front) ;
      rendre Redis persistant ; secrets dans `.env` sur le serveur, jamais dans le dépôt ;
    - déploiement par GitHub Actions après les tests ;
+   - **1b fait côté code** (04/12/2026) : compose de production, scripts du serveur, `deploiement/README.md` ;
+     le serveur démarre avec une base neuve : à la bascule (1f), restaurer dans une base vidée ;
    - sauvegarde quotidienne chiffrée de la base vers un stockage externe, et **un essai de restauration** ;
    - bascule : copie de la base de production actuelle (`pg_dump` / `pg_restore`) si elle contient des données
      réelles, vérification, changement de DNS, puis retrait de `vercel.json`, `vercel_build.py` et du mode
@@ -295,3 +311,10 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   du Nord le 03/12/2026. Domaine .com chez OVH (≈ 1,65 $/mois). Total ≈ 10,3 $/mois. Sauvegarde externe prévue sur
   Backblaze B2 (lot 1e). Devis demandé à Stellarix (Diamniadio) pour une migration possible avant la V3 (données au
   Sénégal, CDP).
+- 2026-12-04 — Lot 1b (production Docker Compose), branche `lot-1b-production`. Plan en QCM (toutes options
+  recommandées) : adresse provisoire sslip.io, un seul `docker-compose.yml` réglé par `.env`, scripts du serveur
+  rejouables dans le dépôt, `git clone` par clé de déploiement en lecture seule + construction sur place. Par défaut :
+  SSH sur 22, pas de fail2ban, Redis en AOF `everysec`, Docker depuis le dépôt officiel. Tests écrits avant le code
+  (11 puis 22, rouges d'abord) ; mutation vérifiée : sans `PasswordAuthentication no`, `sshd -T` donne `yes` et le
+  test échoue. 203 tests serveur, `check --deploy` sans avertissement. Reste à Alseny : dérouler
+  `deploiement/README.md` sur le serveur, lancer `verifier_serveur.sh`, voir la CI verte, fusionner la PR.

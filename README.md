@@ -31,7 +31,7 @@ Docker Compose est le lot 1 du document de conception.
 | Carnet d'erreurs | Questions ratées des évaluations format 2 ; révisions à 1, 3 et 7 jours, maîtrisée après 3 réussites (synchronisé à la lecture, sans tâche planifiée) |
 | Suivi | Tableau de classe, fiche élève, bilan parent prêt à envoyer par WhatsApp (calculés, rien de stocké) ; mot de passe provisoire donné par l'admin |
 | Classes du pilote | `preparer_pilote` (lancée au déploiement) crée « Parcours prépa », « Terminale S2 » et « M1 MCS — Alseny » (privée) et y rattache les 14 parcours préchargés (`backend/contenus_initiaux/`) |
-| Tests | 203 tests serveur + 1 pour l'outil (SQLite, relancés le 3 décembre 2026 ; la CI les passe aussi sur PostgreSQL 16) ; chaque règle d'accès cassée volontairement fait échouer au moins un test |
+| Tests | 203 tests serveur + 1 pour l'outil + 22 pour le déploiement (relancés le 4 décembre 2026 ; la CI passe aussi les tests serveur sur PostgreSQL 16 et démarre la pile Docker) ; chaque règle d'accès cassée volontairement fait échouer au moins un test |
 
 | Application | React + TypeScript (Vite) : connexion, inscription avec code de classe, attente, redirection ; tableau de bord de classe, sommaire, lecteur d'étape au style cahier (formules KaTeX, graphiques interactifs et évaluations chronométrées repris des parcours d'origine) ; espace prof (progression, ouverture des étapes) ; admin (comptes en attente, classes et codes, import de listes, contenus et publication) |
 | Front | Pages prof, admin et lecteur chargées à la demande (88 Ko compressés pour entrer) ; contenu nettoyé par DOMPurify en plus du contrôle serveur ; composant évaluation partagé avec le moteur (`src/partages/`) ; style des blocs du moteur (`style/blocs.css`) ; 34 tests Vitest |
@@ -76,8 +76,15 @@ npm test           # tests Vitest
 ```
 
 Avec Docker (PostgreSQL, Redis, API et Caddy qui sert l'application) : `cp .env.example .env`, remplir les
-valeurs, puis `docker compose up --build`, et ouvrir http://localhost:8080. En production, `DOMAINE` reçoit
-le nom de domaine et Caddy obtient le certificat HTTPS tout seul.
+valeurs avec `DOMAINE=:80`, `PORT_HTTP=8080`, `DJANGO_SSL_REDIRECT=0`, `DJANGO_ALLOWED_HOSTS=localhost`, puis
+`docker compose up --build`, et ouvrir http://localhost:8080.
+
+## Production
+
+`docker-compose.yml` est le fichier de production (PostgreSQL 16, Redis persistant, API, Caddy avec HTTPS
+automatique). Mise en service du serveur, pas à pas : [deploiement/README.md](deploiement/README.md) (SSH par
+clé seule, pare-feu 22/80/443, swap, Docker, `.env`, vérification complète par
+`deploiement/serveur/verifier_serveur.sh`). Tests : `python -m pytest deploiement/tests`.
 
 ## API
 
