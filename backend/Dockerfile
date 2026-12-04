@@ -14,4 +14,5 @@ RUN useradd --create-home --uid 10001 mathnexus && chown -R mathnexus /app
 USER mathnexus
 
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3"]
+# Migrations, fichiers statiques, préparation de la plateforme, puis gunicorn (voir demarrer.sh).
+CMD ["sh", "demarrer.sh"]

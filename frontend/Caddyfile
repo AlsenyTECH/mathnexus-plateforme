@@ -1,5 +1,5 @@
-# {$DOMAINE} : « :80 » en local, le nom de domaine en production (HTTPS automatique).
-{$DOMAINE::80} {
+# {$DOMAINE} : le nom de domaine en production (HTTPS automatique), « :80 » pour un essai local.
+{$DOMAINE} {
 	encode zstd gzip
 
 	# En-têtes de sécurité de l'application
@@ -14,7 +14,11 @@
 
 	# L'API et l'administration Django
 	handle /api/* {
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			# Le corps de la requête (photo, paquet : 26 Mo au plus) est reçu en entier par Caddy
+			# avant d'aller à Django : un téléphone lent n'immobilise pas un worker gunicorn.
+			request_buffers 26MB
+		}
 	}
 	handle /gestion/* {
 		reverse_proxy api:8000

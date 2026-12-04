@@ -1,0 +1,6 @@
+# Ce qui n'entre jamais dans l'image du front : les modules sont réinstallés par npm ci.
+.env
+.env.*
+node_modules/
+dist/
+e2e/captures/
