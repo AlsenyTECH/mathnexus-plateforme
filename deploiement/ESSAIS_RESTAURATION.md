@@ -6,4 +6,5 @@ Une ligne par essai, recopiée de la sortie de `mathnexus-restaurer essai` (aucu
 
 | Date de l'essai | Sauvegarde restaurée | Version du code (sauvegarde / en service) | Durée | Résultat | Écarts de lignes production / essai | Remarques |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-05 (CI) | `quotidien/2026-12-05T033000Z`, base et fichiers de la pile de la CI | identiques | — | réussi à chaque CI (faux B2 local) | aucun | essai automatique de la tâche `deploiement` |
+| 2026-12-04 (CI, PR #13) | `quotidien/2026-12-05T033000Z` (date imposée), pile de la CI, faux B2 local | identiques | 19 s | réussi | aucun (toutes les tables égales) | essai automatique de la tâche `deploiement`, refait à chaque CI ; autre clé refusée |
+| à faire | première sauvegarde réelle du serveur, dans le vrai B2 | | | | | Alseny, `deploiement/README.md` 7.5 |
