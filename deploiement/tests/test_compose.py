@@ -109,3 +109,21 @@ def test_les_ports_peuvent_changer_pour_un_essai_local(tmp_path):
     assert r.returncode == 0, r.stderr
     web = json.loads(r.stdout)["services"]["web"]
     assert ports_publies(web) == {(8080, "tcp"), (8443, "tcp"), (8443, "udp")}
+
+
+def test_les_fichiers_des_devoirs_vivent_dans_un_volume_de_l_api(services):
+    # Lot 1c : photos de copies et sujets joints. Sans volume nommé, ils disparaîtraient à chaque reconstruction.
+    api = services["api"]
+    assert any(v["target"] == "/app/fichiers" and v["type"] == "volume" for v in api.get("volumes", []))
+    assert api["environment"]["FICHIERS_RACINE"] == "/app/fichiers"
+
+
+def test_caddy_n_a_jamais_acces_aux_fichiers_des_devoirs(services):
+    # Les fichiers ne sont servis que par l'API, après vérification des droits : Caddy ne doit pas pouvoir les lire.
+    assert all(v["target"] != "/app/fichiers" and v.get("source") != "fichiers" for v in services["web"].get("volumes", []))
+
+
+def test_les_fichiers_d_un_poste_de_developpement_n_entrent_pas_dans_l_image():
+    # backend/fichiers peut contenir des photos d'essai (ou réelles) : jamais dans l'image Docker.
+    lignes = (RACINE / "backend" / ".dockerignore").read_text(encoding="utf-8").split()
+    assert "fichiers/" in lignes

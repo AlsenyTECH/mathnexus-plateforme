@@ -6,4 +6,5 @@ __pycache__/
 *.pyc
 *.sqlite3
 staticfiles/
+fichiers/
 .pytest_cache/

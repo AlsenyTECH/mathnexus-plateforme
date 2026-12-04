@@ -85,7 +85,8 @@ cd backend && python manage.py importer_paquet ../nc.zip --publier
 ```
 
 Commandes de gestion : `initialiser_plateforme` (lancée au déploiement Vercel de production), `importer_paquet`,
-`preparer_demo`, `paquet_exemple`.
+`preparer_demo`, `paquet_exemple`, `sortir_fichiers_de_la_base [--essai]` (photos et sujets restés en base →
+dossier privé ; lancée par `demarrer.sh`, rejouable).
 
 ## Organisation
 
@@ -100,6 +101,9 @@ backend/
   progression/     étapes ouvertes et validées par élève (clés stables)
   evaluations/     Evaluation, Question (importées), Tentative, Reponse (temps par question) ;
                    tentatives.py = les règles (échéance, temps plafonné, correction) ; vues.py = l'API
+  devoirs/         Devoir, Rendu, Photo, PieceJointe ; regles.py = qui voit quoi ; stockage.py = dossier privé
+                   (FICHIERS_RACINE) ; fichiers.py = écrire / servir / effacer (seul endroit qui touche au disque) ;
+                   metadonnees.py = photos sans EXIF/XMP ; photos.py = types et tailles
 frontend/src/
   api/             client (cookie + CSRF ; GET, POST, PUT, PATCH, DELETE) et types
   pages/           Entree (connexion, inscription…), Eleve (lecteur), Prof, Admin
@@ -174,7 +178,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     une entrée `classe_renommee` au journal d'audit, sans l'ancien nom.
   - Module `devoirs` : le prof donne un travail (libre, étape ou évaluation, à la classe ou à un élève, date limite) ;
     l'élève répond (texte + photos) ; le prof corrige (note, mot, correction, photos) et rend ; liste « À corriger ».
-    Photos en base pour l'instant (Vercel n'a pas de disque) : à passer en stockage objet avec le serveur.
+    Photos : sur le disque du serveur depuis le lot 1c (en base sur Vercel, faute de disque).
   - Espace prof / Espace élève dans le menu ; page Contenus expliquée (rien à importer pour commencer).
   - Preuve : `frontend/e2e/devoirs.mjs` passé de bout en bout (donner → rendre avec photo → corriger → lire).
   - Limite connue : les QCM et autocorrections écrits en JavaScript dans les pages physique et Fondements
@@ -217,6 +221,19 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   écoute 22/80/443 seulement, swap 2 Go, `.env` en 600, 4 conteneurs, Redis AOF, `check --deploy`, certificat
   Let's Encrypt, redirection HTTPS, en-têtes). Accès : `ssh mathnexus` (raccourci dans `~/.ssh/config` du PC, clé
   `id_ed25519_mathnexus`) ; code par clé de déploiement GitHub en lecture seule ; dépôt dans `~/mathnexus-plateforme`.
+- [~] **Lot 1c (fichiers hors de la base, branche `lot-1c-fichiers`, PR #11)** : photos de copies et sujets
+  joints dans un dossier privé (`devoirs/stockage.py` : `FileSystemStorage` sans URL, 600/700, noms UUID ; volume
+  `fichiers` monté dans `api` seulement), servis par `FileResponse` **après** les droits (inchangés) ;
+  métadonnées retirées sans dépendance (`metadonnees.py` : EXIF/XMP/IPTC/commentaires de JPEG, PNG, WebP ;
+  orientation JPEG gardée ; structure abîmée refusée) ; refus 507 si moins de 1 Go libre ; fichier effacé avec
+  sa ligne (cascades comprises, après validation de la transaction). **Double lecture** jusqu'au lot 1f :
+  `donnees` facultatif, `FICHIERS_EN_BASE` (vrai sur Vercel) garde les envois en base ; la lecture prend le
+  disque, sinon la base. `sortir_fichiers_de_la_base` (lancée par `demarrer.sh`) : métadonnées retirées, fichier
+  relu et comparé (SHA-256) avant de vider `donnees`, jamais d'échec au démarrage, entrée au journal d'audit.
+  238 tests serveur (SQLite et PostgreSQL 16), 33 de déploiement. **PR #11, CI verte** (dont le démarrage réel de
+  la pile et les contrôles du volume). Reste à Alseny : fusionner, mettre le serveur à jour, `verifier_serveur.sh`.
+  **Au lot 1f** : après la restauration, vérifier « rien à reprendre », puis supprimer la colonne `donnees` et
+  `FICHIERS_EN_BASE` avec le reste du code propre à Vercel. **Au lot 1e** : sauvegarder aussi le volume `fichiers`.
 - Non vérifié ici : la version en ligne sur Vercel, les résultats CI sur GitHub.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
   **M4-b** côté moteur (recopier `paquet.py`, mettre à jour le contrat, sortir les QCM au format 2, copier `src/partages/`).
@@ -245,6 +262,7 @@ le parcours prépa. La migration des parcours prépa et Terminale passe avant le
    - déploiement par GitHub Actions après les tests ;
    - **1b fait** (04/12/2026) : compose de production, scripts du serveur, `deploiement/README.md`, serveur vérifié ;
      le serveur démarre avec une base neuve : à la bascule (1f), restaurer dans une base vidée ;
+   - **1c codé** (04/12/2026) : photos et sujets sur le volume `fichiers`, reprise automatique des fichiers en base ;
    - sauvegarde quotidienne chiffrée de la base vers un stockage externe, et **un essai de restauration** ;
    - bascule : copie de la base de production actuelle (`pg_dump` / `pg_restore`) si elle contient des données
      réelles, vérification, changement de DNS, puis retrait de `vercel.json`, `vercel_build.py` et du mode
@@ -335,3 +353,14 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   `.env` à root illisible par docker compose (→ `chown`, puis refus de sudo dans le script, PR #9, test écrit avant) ;
   `03_swap.sh` sauté puis relancé. Résultat : `verifier_serveur.sh` « Tout est bon. », certificat Let's Encrypt obtenu.
   Prochaine conversation : lot 1c (fichiers hors de la base).
+- 2026-12-04 (nuit) — Lot 1c (fichiers hors de la base), branche `lot-1c-fichiers`. Plan en QCM (toutes options
+  recommandées) : double lecture jusqu'au 1f (disque sur le serveur, base sur Vercel), Django sert le fichier en
+  flux après les droits (pas de X-Accel-Redirect), métadonnées retirées côté serveur sans dépendance, stockage
+  Django privé (`FileField` + `FileSystemStorage`, prêt pour un stockage objet). Par défaut : volume monté dans
+  l'API seule, noms UUID, refus 507 sous 1 Go libre, `fichiers/` hors de l'image. Étapes : 1 stockage et
+  métadonnées (16 tests, rouges d'abord) → 2 disque et double lecture (11 tests) → 3 reprise (8 tests) →
+  4 volume (3 tests du compose + contrôles CI et `verifier_serveur.sh`). Mutations vérifiées (commentaires JPEG
+  gardés, signal d'effacement, nettoyage après échec de la base, empreinte, métadonnées à la reprise). La fausse
+  photo des anciens tests (200 zéros) est maintenant refusée : remplacée par une vraie structure JPEG. Démarrage
+  réel de la pile impossible dans la session (Docker Hub refusé par le proxy) : confié à la CI, verte sur la PR #11.
+  Prochaine conversation : lot 1d (déploiement automatique).

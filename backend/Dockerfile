@@ -10,9 +10,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Le serveur ne tourne jamais en root.
-# staticfiles existe dans l'image avec le bon propriétaire : Docker recopie ce propriétaire dans le volume
-# « statiques » à sa création (sinon le dossier monté appartient à root et collectstatic échoue).
-RUN useradd --create-home --uid 10001 mathnexus && mkdir -p /app/staticfiles && chown -R mathnexus /app
+# staticfiles et fichiers existent dans l'image avec le bon propriétaire : Docker recopie propriétaire et droits
+# dans un volume neuf à sa création (sinon le dossier monté appartient à root et l'API ne peut pas y écrire).
+# fichiers (photos de copies, sujets) : 700, lisible par le seul utilisateur mathnexus.
+RUN useradd --create-home --uid 10001 mathnexus \
+    && mkdir -p /app/staticfiles /app/fichiers \
+    && chown -R mathnexus /app \
+    && chmod 700 /app/fichiers
 USER mathnexus
 
 EXPOSE 8000

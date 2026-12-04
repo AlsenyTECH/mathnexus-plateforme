@@ -7,7 +7,6 @@ classe ; une copie corrigée ne se modifie plus.
 from datetime import datetime, time
 
 from django.db import transaction
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -20,6 +19,7 @@ from contenus.models import Rattachement
 from evaluations.models import Evaluation
 from organisations.acces import groupes_enseignes
 
+from . import fichiers
 from . import photos as regles_photos
 from .models import Devoir, PieceJointe, Photo, Rendu
 from .regles import devoirs_de_l_eleve, devoirs_du_prof, eleves_concernes, etat, nombre, sujet_visible
@@ -323,7 +323,7 @@ class PhotosDuRendu(APIView):
             devoir, rendu = _rendu_modifiable(request, pk)
             if rendu.photos.filter(cote=Photo.Cote.ELEVE).count() >= regles_photos.NOMBRE_MAX:
                 return Response({"detail": f"Au plus {regles_photos.NOMBRE_MAX} photos."}, status=status.HTTP_400_BAD_REQUEST)
-            Photo.objects.create(rendu=rendu, cote=Photo.Cote.ELEVE, type_mime=mime, taille=len(donnees), donnees=donnees)
+            fichiers.creer(Photo, donnees, rendu=rendu, cote=Photo.Cote.ELEVE, type_mime=mime)
         return Response({"rendu": _rendu(rendu)}, status=status.HTTP_201_CREATED)
 
 
@@ -387,7 +387,7 @@ class PhotosCorrection(APIView):
         rendu, _ = Rendu.objects.get_or_create(devoir=devoir, eleve=eleve)
         if rendu.photos.filter(cote=Photo.Cote.CORRECTION).count() >= regles_photos.NOMBRE_MAX:
             return Response({"detail": f"Au plus {regles_photos.NOMBRE_MAX} photos."}, status=status.HTTP_400_BAD_REQUEST)
-        Photo.objects.create(rendu=rendu, cote=Photo.Cote.CORRECTION, type_mime=mime, taille=len(donnees), donnees=donnees)
+        fichiers.creer(Photo, donnees, rendu=rendu, cote=Photo.Cote.CORRECTION, type_mime=mime)
         return Response({"rendu": _rendu_prof(rendu)}, status=status.HTTP_201_CREATED)
 
 
@@ -426,11 +426,7 @@ class DetailPhoto(APIView):
         photo, _ = self._photo(request, pk)
         if photo is None:
             return Response(status=status.HTTP_404_NOT_FOUND)
-        reponse = HttpResponse(bytes(photo.donnees), content_type=photo.type_mime)
-        reponse["Cache-Control"] = "private, max-age=3600"
-        reponse["X-Content-Type-Options"] = "nosniff"
-        reponse["Content-Disposition"] = "inline"
-        return reponse
+        return fichiers.reponse(photo)
 
     def delete(self, request, pk):
         photo, est_prof = self._photo(request, pk)
@@ -463,7 +459,7 @@ class SujetDuDevoir(APIView):
         if devoir.pieces.count() >= regles_photos.NOMBRE_MAX_SUJET:
             return Response({"detail": f"Au plus {regles_photos.NOMBRE_MAX_SUJET} fichiers."}, status=status.HTTP_400_BAD_REQUEST)
         nom = (getattr(fichier, "name", "") or "")[:120]
-        PieceJointe.objects.create(devoir=devoir, nom=nom, type_mime=mime, taille=len(donnees), donnees=donnees)
+        fichiers.creer(PieceJointe, donnees, devoir=devoir, nom=nom, type_mime=mime)
         return Response(_resume_devoir(devoir), status=status.HTTP_201_CREATED)
 
 
@@ -485,11 +481,7 @@ class DetailPiece(APIView):
         piece, _ = self._piece(request, pk)
         if piece is None:
             return Response(status=status.HTTP_404_NOT_FOUND)
-        reponse = HttpResponse(bytes(piece.donnees), content_type=piece.type_mime)
-        reponse["Cache-Control"] = "private, max-age=3600"
-        reponse["X-Content-Type-Options"] = "nosniff"
-        reponse["Content-Disposition"] = "inline"
-        return reponse
+        return fichiers.reponse(piece)
 
     def delete(self, request, pk):
         piece, est_prof = self._piece(request, pk)

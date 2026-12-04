@@ -9,8 +9,9 @@ Conception et travail restant : document « Dev-app — organisation et travail 
 
 ## État : V1 finie et fusionnée dans `main` ; reste la mise sur serveur
 
-La V1 tourne encore sur Vercel (sans worker Celery, photos des copies stockées en base). La mise sur un serveur
-Docker Compose est le lot 1 du document de conception.
+La V1 tourne encore sur Vercel (sans worker Celery ; photos des copies gardées en base, faute de disque). Le serveur
+Docker Compose (lot 1 du document de conception) est en service en parallèle ; les photos de copies et les sujets
+joints y vivent sur un volume disque privé (lot 1c).
 
 | Fait | Détail |
 | --- | --- |
@@ -31,7 +32,8 @@ Docker Compose est le lot 1 du document de conception.
 | Carnet d'erreurs | Questions ratées des évaluations format 2 ; révisions à 1, 3 et 7 jours, maîtrisée après 3 réussites (synchronisé à la lecture, sans tâche planifiée) |
 | Suivi | Tableau de classe, fiche élève, bilan parent prêt à envoyer par WhatsApp (calculés, rien de stocké) ; mot de passe provisoire donné par l'admin |
 | Classes du pilote | `preparer_pilote` (lancée au déploiement) crée « Parcours prépa », « Terminale S2 » et « M1 MCS — Alseny » (privée) et y rattache les 14 parcours préchargés (`backend/contenus_initiaux/`) |
-| Tests | 203 tests serveur + 1 pour l'outil + 22 pour le déploiement (relancés le 4 décembre 2026 ; la CI passe aussi les tests serveur sur PostgreSQL 16 et démarre la pile Docker) ; chaque règle d'accès cassée volontairement fait échouer au moins un test |
+| Fichiers (lot 1c) | Photos de copies et sujets joints sur le disque du serveur, dans un dossier privé (volume `fichiers`, 700/600, noms tirés au hasard) : jamais servis par Caddy, seulement par l'API après vérification des droits. Type lu dans les octets (JPEG, PNG, WebP ; PDF pour les sujets), tailles limitées, **métadonnées retirées** (GPS, appareil, date ; l'orientation des JPEG est gardée), fichier abîmé refusé, refus net si le disque est presque plein. `manage.py sortir_fichiers_de_la_base` reprend ce qui est encore en base (lancée à chaque démarrage) |
+| Tests | 238 tests serveur + 1 pour l'outil + 33 pour le déploiement (relancés le 4 décembre 2026 sur SQLite et PostgreSQL 16 ; la CI passe aussi les tests serveur sur PostgreSQL 16 et démarre la pile Docker) ; chaque règle d'accès cassée volontairement fait échouer au moins un test |
 
 | Application | React + TypeScript (Vite) : connexion, inscription avec code de classe, attente, redirection ; tableau de bord de classe, sommaire, lecteur d'étape au style cahier (formules KaTeX, graphiques interactifs et évaluations chronométrées repris des parcours d'origine) ; espace prof (progression, ouverture des étapes) ; admin (comptes en attente, classes et codes, import de listes, contenus et publication) |
 | Front | Pages prof, admin et lecteur chargées à la demande (88 Ko compressés pour entrer) ; contenu nettoyé par DOMPurify en plus du contrôle serveur ; composant évaluation partagé avec le moteur (`src/partages/`) ; style des blocs du moteur (`style/blocs.css`) ; 34 tests Vitest |
@@ -136,7 +138,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET/POST devoirs/<id>/eleves/<eleve>/` | prof | La copie ; corriger `{note, commentaire, correction, rendre}` |
 | `POST devoirs/<id>/eleves/<eleve>/photos/` | prof | Photo de correction (visible par l'élève une fois rendue) |
 | `GET a-corriger/` | prof, admin | Toutes les copies rendues pas encore corrigées |
-| `GET/DELETE photos/<id>/` | auteur, prof | Une photo |
+| `GET/DELETE photos/<id>/` | auteur, prof | Une photo (lue sur le disque, en flux ; `Cache-Control: private`) |
 | `POST devoirs/<id>/commencer/` | élève concerné | Devoir chronométré (`duree_min`) : lance le chronomètre, le sujet apparaît |
 | `POST devoirs/<id>/sujet/` | prof | Joindre le sujet (champ `fichier` : photo ou PDF, 5 Mo, 6 au plus) |
 | `GET/DELETE pieces/<id>/` | prof ; élève concerné une fois le sujet découvert | Une pièce jointe du sujet |
@@ -162,7 +164,8 @@ backend/
   contenus/        Parcours, versions, parties, étapes, rattachements ; paquet.py = validation des paquets
   progression/     Progression par élève et par étape
   evaluations/     Évaluations et questions (format 2), tentatives et réponses ; tentatives.py = les règles
-  devoirs/         Devoirs (chronométrés ou non, sujet joint), rendus (texte + photos), corrections ; regles.py = qui voit quoi
+  devoirs/         Devoirs (chronométrés ou non, sujet joint), rendus (texte + photos), corrections ; regles.py = qui voit quoi ;
+                   stockage.py = dossier privé, fichiers.py = écrire / servir / effacer, metadonnees.py = photos sans EXIF
   suivi/           Séance du jour, tableau de classe, fiche élève, bilan parent (calculés, rien de stocké)
 frontend/
   src/api/         client (cookie de session + jeton CSRF) et types des réponses

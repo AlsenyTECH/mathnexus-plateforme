@@ -1,5 +1,7 @@
-"""Photos de copies : vérifiées à l'octet près, gardées petites."""
+"""Photos de copies et sujets : vérifiés à l'octet près, gardés petits, sans métadonnées."""
 from django.conf import settings
+
+from .metadonnees import sans_metadonnees
 
 TAILLE_MAX = getattr(settings, "PHOTO_TAILLE_MAX", 3 * 1024 * 1024)
 NOMBRE_MAX = 8
@@ -29,7 +31,10 @@ def verifier(fichier):
     mime = type_image(donnees)
     if mime is None:
         raise ValueError("Seules les photos JPEG, PNG ou WebP sont acceptées.")
-    return donnees, mime
+    try:
+        return sans_metadonnees(donnees, mime), mime
+    except ValueError:
+        raise ValueError("Photo illisible : reprends-la, ou envoie-la en JPEG.") from None
 
 
 TAILLE_MAX_SUJET = 5 * 1024 * 1024
@@ -46,4 +51,7 @@ def verifier_sujet(fichier):
     mime = type_image(donnees) or ("application/pdf" if donnees.startswith(b"%PDF-") else None)
     if mime is None:
         raise ValueError("Seuls les PDF et les photos JPEG, PNG ou WebP sont acceptés.")
-    return donnees, mime
+    try:
+        return sans_metadonnees(donnees, mime), mime
+    except ValueError:
+        raise ValueError("Fichier illisible : reprends la photo, ou envoie un PDF.") from None

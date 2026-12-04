@@ -8,15 +8,16 @@
 - Une évaluation donnée en devoir se corrige toute seule (score de la tentative) ; le prof peut
   quand même ajouter un commentaire.
 
-Les photos sont gardées dans la base (petites images compressées par le navigateur) : c'est le
-plus simple tant que la plateforme n'a pas de stockage de fichiers. Elles passeront dans un
-stockage d'objets avec le serveur.
+Les photos de copies et les sujets joints vivent sur le disque du serveur, dans un dossier privé
+(lot 1c, voir stockage.py) ; ils ne sont lus que par l'API, après vérification des droits (fichiers.py).
 """
 import uuid
 
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+from .stockage import chemin_copie, chemin_sujet, stockage_prive
 
 
 class Devoir(models.Model):
@@ -78,6 +79,12 @@ class Rendu(models.Model):
         return f"{self.eleve} · {self.devoir}"
 
 
+# Lot 1c : le contenu vit dans « fichier » (dossier privé du serveur). « donnees » ne sert plus que sur Vercel et
+# pour les photos d'avant le lot 1c, jusqu'à leur reprise par « manage.py sortir_fichiers_de_la_base » ;
+# la colonne sera supprimée au lot 1f, avec le reste du code propre à Vercel.
+ANCIEN_STOCKAGE = "Ancien stockage en base (Vercel) ; vide une fois le fichier sur le disque"
+
+
 class Photo(models.Model):
     class Cote(models.TextChoices):
         ELEVE = "eleve", "Copie de l'élève"
@@ -88,7 +95,8 @@ class Photo(models.Model):
     cote = models.CharField(max_length=12, choices=Cote.choices, default=Cote.ELEVE)
     type_mime = models.CharField(max_length=20)
     taille = models.PositiveIntegerField()
-    donnees = models.BinaryField()
+    fichier = models.FileField(storage=stockage_prive, upload_to=chemin_copie, max_length=200, blank=True)
+    donnees = models.BinaryField(null=True, blank=True, help_text=ANCIEN_STOCKAGE)
     cree_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -103,7 +111,8 @@ class PieceJointe(models.Model):
     nom = models.CharField(max_length=120, blank=True)
     type_mime = models.CharField(max_length=40)
     taille = models.PositiveIntegerField()
-    donnees = models.BinaryField()
+    fichier = models.FileField(storage=stockage_prive, upload_to=chemin_sujet, max_length=200, blank=True)
+    donnees = models.BinaryField(null=True, blank=True, help_text=ANCIEN_STOCKAGE)
     cree_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:
