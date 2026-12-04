@@ -81,6 +81,15 @@ jobs:
         run: docker compose exec -T -e DJANGO_SSL_REDIRECT=1 api python manage.py check --deploy --fail-level WARNING
       - name: Redis persistant
         run: test "$(docker compose exec -T redis redis-cli CONFIG GET appendonly | tail -1)" = "yes"
+      - name: Fichiers des devoirs (lot 1c) — volume privé, écrit par l'API, conservé au redémarrage
+        run: |
+          test "$(docker compose exec -T api stat -c %U:%a /app/fichiers)" = "mathnexus:700"
+          docker compose exec -T api python manage.py sortir_fichiers_de_la_base | grep -q "rien à reprendre"
+          docker compose exec -T api python manage.py shell -c "from django.core.files.base import ContentFile; from devoirs.stockage import stockage_prive; stockage_prive().save('copies/essai-ci', ContentFile(b'essai'))"
+          test "$(docker compose exec -T api stat -c %U:%a /app/fichiers/copies/essai-ci)" = "mathnexus:600"
+          docker compose restart api
+          docker compose exec -T api cat /app/fichiers/copies/essai-ci | grep -qx essai
+          if docker compose exec -T web ls /app/fichiers >/dev/null 2>&1; then echo "Caddy voit les fichiers"; exit 1; fi
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --tail 100

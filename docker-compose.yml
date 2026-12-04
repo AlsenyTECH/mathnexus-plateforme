@@ -4,7 +4,9 @@
 # Règles vérifiées par deploiement/tests/test_compose.py :
 #   - seul « web » (Caddy) publie des ports, et seulement 80 et 443 : Docker ouvre les ports publiés
 #     en passant avant le pare-feu UFW, donc un port publié par erreur serait ouvert sur Internet ;
-#   - chaque donnée qui doit survivre vit dans un volume nommé (base, Redis, certificats de Caddy) ;
+#   - chaque donnée qui doit survivre vit dans un volume nommé (base, Redis, fichiers des devoirs, certificats) ;
+#   - les fichiers des devoirs (photos de copies, sujets) ne sont montés que dans « api » : Caddy ne peut pas
+#     les servir, seule l'API les lit, après vérification des droits ;
 #   - tout redémarre seul après un redémarrage du serveur ; les journaux ont une taille limitée.
 # Essai local : DOMAINE=:80, PORT_HTTP=8080 dans .env → http://localhost:8080
 
@@ -52,8 +54,10 @@ services:
     environment:
       DATABASE_URL: postgres://mathnexus:${POSTGRES_PASSWORD}@db:5432/mathnexus
       REDIS_URL: redis://redis:6379/0
+      FICHIERS_RACINE: /app/fichiers
     volumes:
       - statiques:/app/staticfiles
+      - fichiers:/app/fichiers # photos de copies et sujets joints (lot 1c), sauvegardés au lot 1e
     depends_on:
       db:
         condition: service_healthy
@@ -80,5 +84,6 @@ volumes:
   donnees_pg:
   donnees_redis:
   statiques:
+  fichiers:
   caddy_donnees:
   caddy_config:

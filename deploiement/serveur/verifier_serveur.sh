@@ -61,6 +61,10 @@ for s in db redis api web; do
 done
 verifier "Redis persistant (appendonly yes)" \
     "docker compose exec -T redis redis-cli CONFIG GET appendonly | tail -1 | grep -qx yes"
+verifier "fichiers des devoirs : dossier privé (mathnexus, 700)" \
+    "[ \"\$(docker compose exec -T api stat -c %U:%a /app/fichiers)\" = mathnexus:700 ]"
+verifier "fichiers des devoirs : plus rien en base" \
+    "docker compose exec -T api python manage.py sortir_fichiers_de_la_base --essai | grep -q 'rien à reprendre'"
 if docker compose exec -T api python manage.py check --deploy --fail-level WARNING >/tmp/check_deploy.txt 2>&1; then
     ok "manage.py check --deploy sans avertissement"
 else
