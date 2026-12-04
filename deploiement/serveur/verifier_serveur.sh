@@ -86,5 +86,21 @@ else
     echec "DOMAINE n'est pas un nom (valeur : « $DOMAINE »)"
 fi
 
+echo "Déploiement automatique (lot 1d)"
+COMMANDE=/usr/local/sbin/mathnexus-deployer
+UTILISATEUR="${SUDO_USER:-ubuntu}"
+CLES="$(getent passwd "$UTILISATEUR" | cut -d: -f6)/.ssh/authorized_keys"
+verifier "script installé, à root, modifiable par root seul" \
+    "[ \"\$(stat -c %U:%G:%a $COMMANDE)\" = root:root:755 ]"
+verifier "script installé identique à celui du dépôt (sinon : sudo bash deploiement/serveur/06_deploiement.sh <clé>)" \
+    "cmp -s $COMMANDE deploiement/serveur/deployer.sh"
+LIGNES_GITHUB="$(grep -c ' github-actions-deploiement$' "$CLES" 2>/dev/null || true)"
+if [ "${LIGNES_GITHUB:-0}" -eq 1 ]; then ok "une seule clé de GitHub"; else echec "clés de GitHub : ${LIGNES_GITHUB:-0} (1 attendue)"; fi
+verifier "clé de GitHub limitée (restrict + commande forcée)" \
+    "grep ' github-actions-deploiement\$' '$CLES' | grep -q '^restrict,command=\"$COMMANDE\" ssh-ed25519 '"
+# Le dépôt appartient à ubuntu : git refuse de le lire en root (« dubious ownership »), d'où sudo -u.
+verifier "dépôt sans modification faite à la main" \
+    "[ -z \"\$(sudo -u $UTILISATEUR git status --porcelain --untracked-files=no)\" ]"
+
 echo
 if [ "$ECHECS" -eq 0 ]; then echo "Tout est bon."; else echo "$ECHECS vérification(s) en échec."; exit 1; fi

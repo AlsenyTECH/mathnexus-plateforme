@@ -33,13 +33,13 @@ joints y vivent sur un volume disque privé (lot 1c).
 | Suivi | Tableau de classe, fiche élève, bilan parent prêt à envoyer par WhatsApp (calculés, rien de stocké) ; mot de passe provisoire donné par l'admin |
 | Classes du pilote | `preparer_pilote` (lancée au déploiement) crée « Parcours prépa », « Terminale S2 » et « M1 MCS — Alseny » (privée) et y rattache les 14 parcours préchargés (`backend/contenus_initiaux/`) |
 | Fichiers (lot 1c) | Photos de copies et sujets joints sur le disque du serveur, dans un dossier privé (volume `fichiers`, 700/600, noms tirés au hasard) : jamais servis par Caddy, seulement par l'API après vérification des droits. Type lu dans les octets (JPEG, PNG, WebP ; PDF pour les sujets), tailles limitées, **métadonnées retirées** (GPS, appareil, date ; l'orientation des JPEG est gardée), fichier abîmé refusé, refus net si le disque est presque plein. `manage.py sortir_fichiers_de_la_base` reprend ce qui est encore en base (lancée à chaque démarrage) |
-| Tests | 238 tests serveur + 1 pour l'outil + 33 pour le déploiement (relancés le 4 décembre 2026 sur SQLite et PostgreSQL 16 ; la CI passe aussi les tests serveur sur PostgreSQL 16 et démarre la pile Docker) ; chaque règle d'accès cassée volontairement fait échouer au moins un test |
+| Tests | 238 tests serveur + 1 pour l'outil + 86 pour le déploiement (relancés le 4 décembre 2026 sur SQLite et PostgreSQL 16 ; la CI passe aussi les tests serveur sur PostgreSQL 16, démarre la pile Docker et vérifie les workflows avec actionlint) ; chaque règle d'accès cassée volontairement fait échouer au moins un test |
 
 | Application | React + TypeScript (Vite) : connexion, inscription avec code de classe, attente, redirection ; tableau de bord de classe, sommaire, lecteur d'étape au style cahier (formules KaTeX, graphiques interactifs et évaluations chronométrées repris des parcours d'origine) ; espace prof (progression, ouverture des étapes) ; admin (comptes en attente, classes et codes, import de listes, contenus et publication) |
 | Front | Pages prof, admin et lecteur chargées à la demande (88 Ko compressés pour entrer) ; contenu nettoyé par DOMPurify en plus du contrôle serveur ; composant évaluation partagé avec le moteur (`src/partages/`) ; style des blocs du moteur (`style/blocs.css`) ; 34 tests Vitest |
 | Bout en bout | `frontend/e2e/scenario.mjs` déroule dans Chrome le parcours complet élève → admin → prof sur les vrais parcours, y compris sur la version de production avec la CSP de Caddy ; `frontend/e2e/evaluation.mjs` passe une évaluation (reprise, correction, chronomètre) ; `frontend/e2e/devoirs.mjs` et `frontend/e2e/v1.mjs` déroulent les devoirs et la V1 complète (comptes d'essai décrits en tête de chaque script) |
 
-À venir : mise sur serveur (Docker Compose, sauvegardes, déploiement automatique), Celery et Redis, vidéos protégées
+À venir : fin de la mise sur serveur (sauvegardes, bascule du domaine), Celery et Redis, vidéos protégées
 (Bunny Stream), tableau des résultats d'évaluation pour le prof hors de l'admin Django, application installable hors
 ligne. Le détail et l'ordre des lots sont dans le document de conception.
 
@@ -87,6 +87,12 @@ valeurs avec `DOMAINE=:80`, `PORT_HTTP=8080`, `DJANGO_SSL_REDIRECT=0`, `DJANGO_A
 automatique). Mise en service du serveur, pas à pas : [deploiement/README.md](deploiement/README.md) (SSH par
 clé seule, pare-feu 22/80/443, swap, Docker, `.env`, vérification complète par
 `deploiement/serveur/verifier_serveur.sh`). Tests : `python -m pytest deploiement/tests`.
+
+**Déploiement automatique** (lot 1d) : après une CI entièrement verte sur `main`, GitHub Actions
+(`.github/workflows/deployer.yml`) met le serveur sur ce commit exact, par une clé SSH qui ne peut lancer que
+`deploiement/serveur/deployer.sh` (copie de la base, reconstruction, vérification HTTPS, retour automatique à la
+version d'avant en cas d'échec). Retour manuel : onglet Actions → Déploiement → « revenir ». Mise en place :
+[deploiement/README.md](deploiement/README.md#6-déploiement-automatique-lot-1d).
 
 ## API
 

@@ -1,0 +1,82 @@
+# Met le serveur à jour (lot 1d). Deux façons de le lancer :
+#   - automatiquement, par la tâche « deployer » de tests.yml, après une CI verte sur main ;
+#   - à la main : onglet Actions → Déploiement → Run workflow (branche main), action « deployer » ou « revenir ».
+#
+# Le runner GitHub se connecte en SSH avec une clé qui, sur le serveur, ne peut lancer QUE
+# /usr/local/sbin/mathnexus-deployer (commande forcée installée par deploiement/serveur/06_deploiement.sh).
+# Tout le travail (copie de la base, git, docker compose, vérification, retour en arrière) se fait là-bas.
+#
+# Réglages (Settings du dépôt) :
+#   Environments → production : « Deployment branches » = main seulement ;
+#     secrets SERVEUR_CLE_SSH (clé privée) et SERVEUR_KNOWN_HOSTS (ligne donnée par 06_deploiement.sh) ;
+#     variables SERVEUR_HOTE (IP du serveur) et URL_SITE (https://… sans / final).
+#   Variables du dépôt → DEPLOIEMENT_ACTIF = oui (sinon la CI ne déploie pas).
+name: Déploiement
+
+on:
+  workflow_call:
+    inputs:
+      action:
+        type: string
+        default: deployer
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deployer : met en service le dernier commit de main ; revenir : remet la version précédente"
+        type: choice
+        options: [deployer, revenir]
+        default: deployer
+
+permissions:
+  contents: read
+
+jobs:
+  serveur:
+    name: Mise à jour du serveur
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.URL_SITE }}
+    # Deux fusions rapprochées : la seconde attend la fin de la première (jamais coupée au milieu).
+    concurrency:
+      group: deploiement-production
+      cancel-in-progress: false
+    steps:
+      - name: Clé et empreinte du serveur
+        env:
+          CLE: ${{ secrets.SERVEUR_CLE_SSH }}
+          KNOWN_HOSTS: ${{ secrets.SERVEUR_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$CLE" ] || [ -z "$KNOWN_HOSTS" ]; then
+              echo "Secrets de l'environnement production absents."; exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/deploiement
+          chmod 600 ~/.ssh/deploiement
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # Le serveur refuse tout commit qui n'est pas dans main, copie la base, reconstruit, vérifie, et revient
+      # seul à la version d'avant si le site ne répond pas (code de sortie non nul : cette étape échoue).
+      - name: Déployer ou revenir
+        env:
+          HOTE: ${{ vars.SERVEUR_HOTE }}
+          ACTION: ${{ inputs.action }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$ACTION" = revenir ]; then demande=revenir; else demande="deployer $SHA"; fi
+          ssh -i ~/.ssh/deploiement -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+              "ubuntu@$HOTE" "$demande"
+
+      - name: Le site répond, vu d'Internet
+        env:
+          URL: ${{ vars.URL_SITE }}
+        run: |
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null "$URL/api/auth/session/"
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null "$URL/"
+
+      - name: Effacer la clé du runner
+        if: always()
+        run: rm -f ~/.ssh/deploiement
