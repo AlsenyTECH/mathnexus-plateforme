@@ -69,7 +69,9 @@ PY
 if [ "$ACTION" = liste ]; then
     C="$(compartiment)"
     for rangement in quotidien mensuel; do
-        rclone lsf --config "$CONFIG/rclone.conf" --dirs-only "b2:$C/$rangement" | sed "s|^|$rangement/|; s|/\$||"
+        # Un dossier encore vide (mensuel/ avant le 1er du mois) n'existe pas pour B2 : ce n'est pas une erreur.
+        rclone lsf --config "$CONFIG/rclone.conf" --dirs-only "b2:$C/$rangement" 2>/dev/null \
+            | sed "s|^|$rangement/|; s|/\$||" || echo "($rangement : rien, ou B2 injoignable)" >&2
     done
     exit 0
 fi

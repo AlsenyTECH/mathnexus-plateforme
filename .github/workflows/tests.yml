@@ -51,10 +51,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Outils des tests (pytest ; sshd pour vérifier la configuration SSH)
+      - name: Outils des tests (pytest ; sshd pour vérifier la configuration SSH ; age et rclone pour la sauvegarde)
         run: |
           pip install pytest
-          sudo apt-get install -y openssh-server
+          sudo apt-get install -y openssh-server age rclone
           sudo mkdir -p /run/sshd
       - name: Règles du compose et scripts du serveur
         run: python -m pytest deploiement/tests
@@ -95,12 +95,46 @@ jobs:
           docker compose restart api
           docker compose exec -T api cat /app/fichiers/copies/essai-ci | grep -qx essai
           if docker compose exec -T web ls /app/fichiers >/dev/null 2>&1; then echo "Caddy voit les fichiers"; exit 1; fi
+      - name: Sauvegarde chiffrée puis essai de restauration complet (lot 1e), vers un faux B2 local
+        # Tout est vrai (pg_dump, age, rclone, pg_restore, pile Docker d'essai) sauf B2 : un dossier local
+        # (« alias » rclone). La clé privée ne sert qu'à l'essai et passe par l'entrée standard.
+        env:
+          MATHNEXUS_SAUVEGARDE_CONFIG: ${{ runner.temp }}/sauvegarde
+          MATHNEXUS_SAUVEGARDE_ETAT: ${{ runner.temp }}/etat
+          MATHNEXUS_RESTAURATION: ${{ runner.temp }}/restauration
+          MATHNEXUS_MAINTENANT: 2026-12-05T033000Z
+          MATHNEXUS_DEPOT: ${{ github.workspace }}
+        run: |
+          CLE="$RUNNER_TEMP/cle-privee.txt"
+          mkdir -p "$MATHNEXUS_SAUVEGARDE_CONFIG" "$RUNNER_TEMP/faux-b2"
+          age-keygen -o "$CLE" 2>/dev/null
+          age-keygen -y "$CLE" > "$MATHNEXUS_SAUVEGARDE_CONFIG/destinataire.txt"
+          printf 'COMPARTIMENT=mathnexus-ci\nDEPOT=%s\n' "$PWD" > "$MATHNEXUS_SAUVEGARDE_CONFIG/sauvegarde.conf"
+          printf '[b2]\ntype = alias\nremote = %s\n' "$RUNNER_TEMP/faux-b2" > "$MATHNEXUS_SAUVEGARDE_CONFIG/rclone.conf"
+          docker compose exec -T api python manage.py verifier_fichiers
+          bash deploiement/serveur/sauvegarder.sh
+          bash deploiement/serveur/restaurer.sh liste | grep -qx "quotidien/$MATHNEXUS_MAINTENANT"
+          bash deploiement/serveur/restaurer.sh telecharger "quotidien/$MATHNEXUS_MAINTENANT"
+          if bash deploiement/serveur/restaurer.sh essai "$MATHNEXUS_MAINTENANT" < <(age-keygen 2>/dev/null); then
+            echo "une autre clé a été acceptée"; exit 1
+          fi
+          MATHNEXUS_GARDER_ESSAI=1 bash deploiement/serveur/restaurer.sh essai "$MATHNEXUS_MAINTENANT" < "$CLE"
+          # La pile d'essai a bien les données de la production : même fichier, mêmes comptes.
+          docker compose -p mathnexus-essai exec -T api cat /app/fichiers/copies/essai-ci | grep -qx essai
+          compter() { docker compose -p "$1" exec -T db psql -U mathnexus -d mathnexus -tAc "select count(*) from $2"; }
+          for table in organisations_groupe contenus_parcours django_migrations; do
+            test "$(compter mathnexus-plateforme $table)" = "$(compter mathnexus-essai $table)"
+            test "$(compter mathnexus-essai $table)" -ge 1
+          done
+          docker compose -p mathnexus-essai down -v
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --tail 100
       - name: Arrêt
         if: always()
-        run: docker compose down -v
+        run: |
+          docker compose -p mathnexus-essai down -v || true
+          docker compose down -v
 
   frontend:
     runs-on: ubuntu-latest
