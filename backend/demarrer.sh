@@ -4,6 +4,7 @@
 set -eu
 
 python manage.py migrate --noinput
+python manage.py sortir_fichiers_de_la_base   # photos et sujets restés en base → dossier privé (lot 1c)
 python manage.py collectstatic --noinput
 python manage.py initialiser_plateforme   # organisation, année, admin, parcours préchargés
 python manage.py preparer_pilote          # classes du pilote
