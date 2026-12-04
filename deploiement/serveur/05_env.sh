@@ -9,6 +9,9 @@ DEPOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ENV="$DEPOT/.env"
 erreur() { echo "$1" >&2; exit 1; }
 
+# Avec sudo, le fichier appartiendrait à root et, lisible par son seul propriétaire, docker compose
+# lancé depuis ton compte ne pourrait pas l'ouvrir (« open .env: permission denied »).
+[ -z "${SUDO_USER:-}" ] || erreur "Lancer sans sudo : bash deploiement/serveur/05_env.sh"
 [ ! -e "$ENV" ] || erreur ".env existe déjà ($ENV) : rien n'est changé. Pour le modifier : nano .env"
 
 # IPv4 publique : l'adresse d'où part le trafic vers Internet (IP_SERVEUR permet de la donner soi-même).
