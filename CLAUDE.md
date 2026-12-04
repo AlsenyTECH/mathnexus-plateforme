@@ -221,7 +221,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   écoute 22/80/443 seulement, swap 2 Go, `.env` en 600, 4 conteneurs, Redis AOF, `check --deploy`, certificat
   Let's Encrypt, redirection HTTPS, en-têtes). Accès : `ssh mathnexus` (raccourci dans `~/.ssh/config` du PC, clé
   `id_ed25519_mathnexus`) ; code par clé de déploiement GitHub en lecture seule ; dépôt dans `~/mathnexus-plateforme`.
-- [~] **Lot 1c (fichiers hors de la base, branche `lot-1c-fichiers`, PR à fusionner)** : photos de copies et sujets
+- [~] **Lot 1c (fichiers hors de la base, branche `lot-1c-fichiers`, PR #11)** : photos de copies et sujets
   joints dans un dossier privé (`devoirs/stockage.py` : `FileSystemStorage` sans URL, 600/700, noms UUID ; volume
   `fichiers` monté dans `api` seulement), servis par `FileResponse` **après** les droits (inchangés) ;
   métadonnées retirées sans dépendance (`metadonnees.py` : EXIF/XMP/IPTC/commentaires de JPEG, PNG, WebP ;
@@ -230,8 +230,8 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   `donnees` facultatif, `FICHIERS_EN_BASE` (vrai sur Vercel) garde les envois en base ; la lecture prend le
   disque, sinon la base. `sortir_fichiers_de_la_base` (lancée par `demarrer.sh`) : métadonnées retirées, fichier
   relu et comparé (SHA-256) avant de vider `donnees`, jamais d'échec au démarrage, entrée au journal d'audit.
-  238 tests serveur (SQLite et PostgreSQL 16), 33 de déploiement. Reste : CI verte (démarrage réel de la pile,
-  impossible dans la session : Docker Hub bloqué), fusion, mise à jour du serveur, `verifier_serveur.sh`.
+  238 tests serveur (SQLite et PostgreSQL 16), 33 de déploiement. **PR #11, CI verte** (dont le démarrage réel de
+  la pile et les contrôles du volume). Reste à Alseny : fusionner, mettre le serveur à jour, `verifier_serveur.sh`.
   **Au lot 1f** : après la restauration, vérifier « rien à reprendre », puis supprimer la colonne `donnees` et
   `FICHIERS_EN_BASE` avec le reste du code propre à Vercel. **Au lot 1e** : sauvegarder aussi le volume `fichiers`.
 - Non vérifié ici : la version en ligne sur Vercel, les résultats CI sur GitHub.
@@ -362,5 +362,5 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   4 volume (3 tests du compose + contrôles CI et `verifier_serveur.sh`). Mutations vérifiées (commentaires JPEG
   gardés, signal d'effacement, nettoyage après échec de la base, empreinte, métadonnées à la reprise). La fausse
   photo des anciens tests (200 zéros) est maintenant refusée : remplacée par une vraie structure JPEG. Démarrage
-  réel de la pile impossible dans la session (Docker Hub refusé par le proxy) : confié à la CI.
+  réel de la pile impossible dans la session (Docker Hub refusé par le proxy) : confié à la CI, verte sur la PR #11.
   Prochaine conversation : lot 1d (déploiement automatique).
