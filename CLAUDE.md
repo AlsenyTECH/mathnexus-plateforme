@@ -223,8 +223,21 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
 
-La suite est découpée en **lots** dans le document Dev-app (ordre : 0 → 1 → 2 → 10 → 11, puis 5 à 9 ; le moteur,
-lots 3 et 4, en parallèle). La liste ci-dessous garde l'historique des étapes.
+La suite est découpée en **lots** dans le document Dev-app. **Ordre décidé par Alseny le 04/12/2026** (terminer la V1
+et intégrer toute la maquette maintenant ; un message de départ par conversation dans la section « Tout finir,
+conversation par conversation » du document) :
+
+1c → 1d → 1e → 1f → 1g+1h → **12** système de design → **13** catalogue (format de paquet 3 : `theme`, `couverture`)
+→ 2 lancer le pilote → 10 page chapitre et séries → 11 voir comme un élève, présentation → **14** tableaux de bord
+→ **15** séance en direct, « Je ne comprends pas » → 6 Celery et rappels → 7 Bunny Stream → 9 finitions
+→ **16** outils du prof et motivation → 5 sécurité (la double authentification TOTP reste à valider par Alseny).
+Moteur, après le lot 13 : 3 (contrat format 3), 4 (un parcours par conversation), 8 (PDF LaTeX).
+Lots 12 à 16 = maquette « MathNexus — maquettes catalogue et tableaux de bord »
+(https://claude.ai/artifact/Gdy5s6VdE7X93FaCUDy18R : écrans Main, Chapitre, TableauEleve, TableauProf, SeanceProf,
+SeanceEleve) et ajouts V2. Restent pour la V3 : correction par l'IA, accès des parents, paiement.
+La règle « aucune nouvelle fonctionnalité avant trois semaines de retours du pilote » est retirée (04/12/2026).
+
+La liste ci-dessous garde l'historique des étapes.
 
 **Aucune fonctionnalité hors de cette liste sans l'accord d'Alseny.** Les étapes 1 à 5 sont le minimum pour lancer
 le parcours prépa. La migration des parcours prépa et Terminale passe avant le PDF (M5) du moteur.
@@ -335,3 +348,6 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   `.env` à root illisible par docker compose (→ `chown`, puis refus de sudo dans le script, PR #9, test écrit avant) ;
   `03_swap.sh` sauté puis relancé. Résultat : `verifier_serveur.sh` « Tout est bon. », certificat Let's Encrypt obtenu.
   Prochaine conversation : lot 1c (fichiers hors de la base).
+- 2026-12-04 (soir, suite) — Alseny retire la règle des trois semaines et veut tout préparer maintenant : feuille
+  de route complète (V1 + maquette), lots 12 à 16 créés, ordre ci-dessus, messages de départ par conversation
+  écrits dans le document Dev-app. TOTP toujours à valider par Alseny. Prochaine conversation : lot 1c.
