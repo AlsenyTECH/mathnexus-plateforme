@@ -71,7 +71,7 @@ exit                                            # se reconnecter pour entrer dan
 
 ```bash
 cd ~/mathnexus-plateforme
-bash deploiement/serveur/05_env.sh
+bash deploiement/serveur/05_env.sh      # SANS sudo : le fichier doit t'appartenir
 ```
 
 Le script calcule l'adresse `<ip-tirets>.sslip.io`, tire au hasard la clé Django et le mot de passe de
@@ -114,6 +114,9 @@ powershell -c "Test-NetConnection <ip> -Port 5432"
 
 Puis dans le navigateur : `https://<ip-tirets>.sslip.io`, connexion avec l'admin, changement du mot de passe
 provisoire.
+
+En cas de « open .env: permission denied » (fichier créé avec sudo, donc à root) :
+`sudo chown ubuntu:ubuntu .env`.
 
 ## Au quotidien
 

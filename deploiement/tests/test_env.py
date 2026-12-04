@@ -18,13 +18,13 @@ MDP = "Provisoire$Essai#2026!"
 pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="bash absent (Windows)")
 
 
-def lancer(depot, reponses, ip="203.0.113.10"):
+def lancer(depot, reponses, ip="203.0.113.10", sudo_user=None):
     script = depot / "deploiement" / "serveur" / "05_env.sh"
     script.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(SCRIPT, script)
     return subprocess.run(
         ["bash", str(script)], input=reponses, capture_output=True, text=True,
-        env={"PATH": "/usr/bin:/bin:/usr/local/bin", "IP_SERVEUR": ip},
+        env={"PATH": "/usr/bin:/bin:/usr/local/bin", "IP_SERVEUR": ip, **({"SUDO_USER": sudo_user} if sudo_user else {})},
     )
 
 
@@ -96,3 +96,11 @@ def test_docker_compose_lit_les_valeurs_telles_quelles(depot):
     assert api["ADMIN_MOT_DE_PASSE_PROVISOIRE"].replace("$$", "$") == MDP
     assert api["ADMIN_NOM"] == "N'Diaye"
     assert services["web"]["environment"]["DOMAINE"] == "203-0-113-10.sslip.io"
+
+
+def test_refuse_d_etre_lance_avec_sudo(depot):
+    # Avec sudo, le .env appartiendrait à root : en 600, le compte ubuntu (et docker compose) ne pourrait pas le lire.
+    r = lancer(depot, REPONSES, sudo_user="ubuntu")
+    assert r.returncode != 0
+    assert "sudo" in r.stderr
+    assert not (depot / ".env").exists()
