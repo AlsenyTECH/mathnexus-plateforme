@@ -206,14 +206,155 @@ docker compose exec -T db pg_restore -U mathnexus -d mathnexus --clean --if-exis
 docker compose start api web
 ```
 
-Ces copies restent sur le serveur (Auto Backup de Contabo compris) : la sauvegarde externe chiffrée arrive au
-lot 1e.
+Ces copies restent sur le serveur (Auto Backup de Contabo compris) ; la sauvegarde externe chiffrée de chaque
+nuit est en section 7.
 
 ### 6.7 Si `deployer.sh` change
 
 Le script installé n'est **jamais** mis à jour par un déploiement : sinon, un commit pourrait changer ce que
 la clé de GitHub a le droit de faire. Après la fusion d'une PR qui le modifie, `verifier_serveur.sh` le
 signale ; relance alors 6.3 avec la même clé publique (`~/cle_github.pub`).
+
+## 7. Sauvegarde chiffrée vers Backblaze B2 (lot 1e)
+
+Chaque nuit à 03 h 30, `mathnexus-sauvegarder` copie la base (`pg_dump`) et le volume `fichiers` (photos de copies,
+sujets), les **chiffre au vol** avec [age](https://age-encryption.org) pour ta clé **publique**, et les envoie dans
+B2 : `quotidien/<date>/` (gardé 14 jours) et, le 1er du mois, `mensuel/<date>/` (gardé 12 mois). Chaque envoi
+comprend `base.dump.age`, `fichiers.tar.age` et `manifeste.json` (date, version du code, taille et empreinte
+SHA-256 de chaque fichier ; aucune donnée d'élève).
+
+Trois protections, chacune contre un risque différent :
+
+| Risque | Protection |
+| --- | --- |
+| Quelqu'un lit les sauvegardes (B2 ou serveur piraté) | Chiffrées pour ta clé publique ; la clé **privée** n'existe que chez toi |
+| Un intrus sur le serveur efface les sauvegardes | Object Lock en mode *compliance* : aucune clé ne peut effacer une copie avant 14 jours |
+| Les copies s'accumulent | Règles de cycle de vie de B2 : c'est B2 qui efface, pas le serveur |
+
+### 7.1 Ta clé de chiffrement (sur ton PC, invite de commandes)
+
+```bat
+winget install --id FiloSottile.age
+:: fermer et rouvrir l'invite de commandes, puis :
+mkdir "%USERPROFILE%\mathnexus"
+age-keygen -o "%USERPROFILE%\mathnexus\cle-sauvegarde.txt"
+age-keygen -y "%USERPROFILE%\mathnexus\cle-sauvegarde.txt" > "%USERPROFILE%\mathnexus\cle_age.pub"
+scp "%USERPROFILE%\mathnexus\cle_age.pub" mathnexus:
+```
+
+`cle-sauvegarde.txt` est la clé **privée** : **sans elle, aucune sauvegarde ne peut être relue**, par personne.
+Garde-en trois exemplaires : ton PC, une clé USB rangée ailleurs, et la ligne `AGE-SECRET-KEY-1…` recopiée sur
+papier (ou dans un gestionnaire de mots de passe). Jamais sur le serveur, jamais dans git, jamais dans un
+dossier synchronisé avec un cloud. `cle_age.pub` (une ligne `age1…`) est publique : elle ne sert qu'à chiffrer.
+
+### 7.2 Le compartiment B2 (navigateur, site de Backblaze)
+
+Les libellés du site sont en anglais et peuvent changer un peu.
+
+1. **Buckets → Create a Bucket** : nom unique, par exemple `mathnexus-sauvegardes-` suivi de 4 lettres au
+   hasard ; *Files in Bucket* : **Private** ; *Object Lock* : **Enable**.
+2. Dans le compartiment, **Object Lock → Default retention** : mode **Compliance**, **14 jours**.
+   (*Compliance* : même toi, tu ne pourras pas effacer une copie avant 14 jours. C'est voulu.)
+3. **Lifecycle Settings → Use custom lifecycle rules**, deux règles :
+
+   | File path (prefix) | Days till hide | Days till delete |
+   | --- | --- | --- |
+   | `quotidien/` | 14 | 1 |
+   | `mensuel/` | 365 | 1 |
+
+4. **Application Keys → Add a New Application Key** : nom `mathnexus-serveur` ; accès **à ce compartiment
+   seulement** ; *Type of Access* : **Read and Write** ; pas de préfixe. Le site montre une seule fois le `keyID`
+   et l'`applicationKey` : garde la fenêtre ouverte pour 7.3 (inutile de les noter ailleurs).
+
+Coût : les 10 premiers Go sont gratuits ; au-delà, 6,95 $ par To et par mois (prix du 04/12/2026).
+
+### 7.3 Installer sur le serveur
+
+```bash
+ssh mathnexus
+cd ~/mathnexus-plateforme
+sudo bash deploiement/serveur/07_sauvegarde.sh ~/cle_age.pub
+#   nom du compartiment, keyID, applicationKey (rien ne s'affiche pendant la frappe)
+rm ~/cle_age.pub
+```
+
+Le script installe `age` et `rclone`, `mathnexus-sauvegarder` et `mathnexus-restaurer` (root), les réglages dans
+`/etc/mathnexus-sauvegarde` (root, 700 ; fichiers en 600) et la minuterie. Il refuse une clé privée.
+
+### 7.4 Première sauvegarde
+
+```bash
+sudo systemctl start mathnexus-sauvegarde          # attend la fin (quelques secondes à quelques minutes)
+journalctl -u mathnexus-sauvegarde -n 30 --no-pager  # … « Terminé : <date> »
+systemctl list-timers mathnexus-sauvegarde         # prochain passage
+sudo mathnexus-restaurer liste                     # ce qu'il y a dans B2
+```
+
+Ensuite, `sudo bash deploiement/serveur/verifier_serveur.sh` contrôle chaque jour la section « Sauvegarde » :
+scripts à jour, réglages en 600, aucune clé privée sur le serveur, minuterie active, dernière réussite de moins
+de 26 h.
+
+### 7.5 Essai de restauration complet
+
+À faire maintenant, puis à chaque changement de la base ou des scripts, et au moins une fois par trimestre.
+L'essai remonte la sauvegarde dans une pile Docker **à part** (`mathnexus-essai` : base, Redis et API, sans
+Caddy, donc sans aucun port ouvert), contrôle, compare avec la production, puis efface la pile d'essai. La
+production n'est pas touchée.
+
+```bash
+# sur le serveur : télécharger (les fichiers restent chiffrés ; leurs empreintes sont vérifiées)
+sudo mathnexus-restaurer liste
+sudo mathnexus-restaurer telecharger quotidien/<date>
+```
+
+```bat
+:: sur ton PC : la clé privée part par le tuyau SSH, elle n'est jamais écrite sur le serveur
+ssh mathnexus "mathnexus-restaurer essai <date>" < "%USERPROFILE%\mathnexus\cle-sauvegarde.txt"
+```
+
+L'essai réussit si : la clé correspond à la sauvegarde ; `pg_restore` passe sans erreur ; les fichiers sont
+extraits ; l'API démarre et répond (contrôle de santé) ; aucune migration n'est en attente ; chaque photo et
+chaque sujet retrouve son fichier avec la bonne taille (`manage.py verifier_fichiers`). Il affiche le nombre de
+lignes par table, production et essai côte à côte (un écart signale seulement ce qui a été écrit depuis la
+sauvegarde). Il se termine par « ESSAI RÉUSSI » et s'ajoute à `~/restauration/essais.log`. Recopie le résultat
+dans `deploiement/ESSAIS_RESTAURATION.md`.
+
+### 7.6 Si le serveur est perdu (reprise sur un serveur neuf)
+
+1. Nouveau serveur : sections 1 à 3 (clé GitHub, scripts 01 à 04, `05_env.sh`), **sans** la section 4
+   (ne pas démarrer la pile : la base doit rester vide).
+2. `scp` de `cle_age.pub`, puis 7.3 avec le même compartiment et une **nouvelle** clé d'application B2
+   (supprime l'ancienne sur le site de B2 : elle était sur le serveur perdu).
+3. `sudo mathnexus-restaurer telecharger quotidien/<date la plus récente>`.
+4. Depuis ton PC : `ssh mathnexus "mathnexus-restaurer reprise <date>" < "%USERPROFILE%\mathnexus\cle-sauvegarde.txt"`.
+   `reprise` refuse de tourner si la pile de production existe déjà : elle ne peut rien écraser.
+5. Section 5 (vérifier), puis section 6 (déploiement automatique, nouvelle empreinte du serveur dans GitHub).
+
+### 7.7 Si la base de CE serveur est abîmée
+
+D'abord la copie faite avant le dernier déploiement (6.6). Remplacer la base d'un serveur en service par une
+sauvegarde B2 n'est **pas automatisé**, exprès : tout ce qui a été écrit depuis la date choisie est perdu.
+Si c'est vraiment nécessaire, dans cet ordre, en relisant chaque commande :
+
+```bash
+cd ~/mathnexus-plateforme
+# 1. choisir la date : essai complet (7.5) de la sauvegarde visée
+# 2. arrêter la plateforme, SANS -v (les volumes restent)
+docker compose down
+# 3. mettre l'ancienne base et les anciens fichiers de côté, et vérifier que les deux archives ne sont pas vides
+for v in donnees_pg fichiers; do
+  docker run --rm -v mathnexus-plateforme_$v:/v:ro -v "$HOME":/c alpine tar -C /v -cf /c/ancien-$v.tar .
+done
+ls -lh ~/ancien-*.tar
+# 4. seulement alors, effacer ces deux volumes, puis 7.6 étapes 3 et 4 (reprise)
+docker volume rm mathnexus-plateforme_donnees_pg mathnexus-plateforme_fichiers
+```
+
+### 7.8 Si `sauvegarder.sh` ou `restaurer.sh` change
+
+Comme `deployer.sh`, les scripts installés ne sont jamais mis à jour par un déploiement. Après la fusion d'une PR
+qui les modifie, `verifier_serveur.sh` le signale : relance `sudo bash deploiement/serveur/07_sauvegarde.sh
+~/cle_age.pub` (renvoie d'abord `cle_age.pub` par `scp` ; les réglages B2 sont gardés).
 
 ## Au quotidien
 
@@ -224,6 +365,8 @@ docker compose logs --tail 100 api           # journaux (10 Mo × 3 fichiers au 
 docker compose exec api python manage.py <commande>
 docker compose down                          # arrêter SANS effacer les données
 journalctl -t mathnexus-deploiement          # journal des déploiements
+journalctl -u mathnexus-sauvegarde -n 30     # sauvegardes de la nuit (section 7)
+sudo mathnexus-restaurer liste               # sauvegardes présentes dans B2
 ```
 
 Mettre à jour se fait par GitHub Actions (section 6). À la main, sur le serveur :
@@ -261,6 +404,20 @@ la base de Vercel restaurée au lot 1f) ; elle écrit « rien à reprendre » si
 - `test_cle_deploiement.py` lance `06_deploiement.sh`, puis démarre un **vrai sshd** (configuration de production)
   : avec la clé de GitHub, une commande, une session sans commande, un terminal ou une traversée du serveur
   (`-W`) ne mènent qu'au script forcé, ou sont refusés.
+- `test_sauvegarder.py` lance le vrai `sauvegarder.sh` avec le vrai `age` et de faux `docker` et `rclone` : ce
+  qui part dans « B2 » se déchiffre avec la clé privée et redonne la base et les fichiers ; rien en clair n'est
+  envoyé ni laissé sur le disque ; manifeste et empreintes ; `mensuel/` le 1er ; refus d'une clé privée sur le
+  serveur, d'une clé publique invalide, d'un manque de place ; échec net si `pg_dump`, `tar`, l'envoi ou sa
+  vérification échouent ; jamais d'autre action que `copy` et `check` ; verrou.
+- `test_installation_sauvegarde.py` : `07_sauvegarde.sh` (droits 700/600, clé B2 jamais affichée, refus d'une clé
+  privée, rejouable sans écraser les réglages) et les unités systemd (`systemd-analyze verify`).
+- `test_restaurer.py` : `restaurer.sh` télécharge et vérifie les empreintes, refuse une copie abîmée ou une autre
+  clé ; l'essai restaure dans l'ordre (base vide → `pg_restore` → fichiers → API → contrôles), sans jamais
+  démarrer Caddy, et efface la pile d'essai même en cas d'échec ; la clé privée n'est écrite nulle part ;
+  `reprise` refuse si la production existe déjà.
+- En CI, après le démarrage de la pile : vraie sauvegarde (vrais `pg_dump`, `age`, `rclone` vers un dossier local
+  qui joue B2), `liste`, `telecharger`, refus d'une autre clé, puis vrai essai de restauration : la pile d'essai a
+  le même fichier et les mêmes lignes que la production.
 - `test_workflows.py` : déploiement seulement après les trois tâches de la CI, sur un push dans `main`, une fois
   activé ; droits en lecture ; environnement `production` ; empreinte du serveur épinglée ; clé effacée du
   runner. La syntaxe des workflows est vérifiée par actionlint en CI.
