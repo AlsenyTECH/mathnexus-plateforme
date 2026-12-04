@@ -356,6 +356,73 @@ Comme `deployer.sh`, les scripts installés ne sont jamais mis à jour par un d�
 qui les modifie, `verifier_serveur.sh` le signale : relance `sudo bash deploiement/serveur/07_sauvegarde.sh
 ~/cle_age.pub` (renvoie d'abord `cle_age.pub` par `scp` ; les réglages B2 sont gardés).
 
+## 8. Bascule : le domaine, puis la base de Vercel (lot 1f)
+
+Tout se fait sans sudo, depuis le dossier du dépôt, avec `deploiement/serveur/bascule.sh`. Chaque action prend le
+même verrou que le déploiement automatique (jamais les deux en même temps) et s'ajoute à
+`~/.mathnexus-bascule/journal.log`.
+
+### 8.1 Le DNS (site d'OVH)
+
+Zone DNS du domaine : un enregistrement **A** `app` → l'IP du serveur, TTL court (3600 ou moins). **Aucun AAAA**
+pour `app` (Let's Encrypt essaierait d'abord l'IPv6, qui n'est pas ce serveur). Attendre quelques minutes.
+
+### 8.2 Passer au domaine
+
+```bash
+bash deploiement/serveur/bascule.sh domaine app.<domaine>
+```
+
+Le script vérifie que le DNS donne l'IP du serveur (et aucune IPv6), garde l'ancien `.env` dans
+`~/.mathnexus-bascule/`, change `DOMAINE`, `DJANGO_ALLOWED_HOSTS` et `DJANGO_CSRF_TRUSTED_ORIGINS`, redémarre, attend
+le certificat et vérifie le site en HTTPS. Sinon, il remet l'ancien `.env`. L'adresse sslip.io ne sert plus.
+Ensuite, sur GitHub (Settings → Environments → production) : variable `URL_SITE` = `https://app.<domaine>`.
+`SERVEUR_HOTE` et `SERVEUR_KNOWN_HOSTS` ne changent pas : GitHub joint le serveur par son IP.
+
+### 8.3 Le scénario V1 sur le domaine
+
+```bash
+bash deploiement/serveur/bascule.sh essai-v1
+```
+
+Joue `frontend/e2e/v1.mjs` (devoir chronométré, copie avec photo, correction au stylo, suivi, bilan parent, mot de
+passe provisoire, carnet d'erreurs) sur `https://app.<domaine>`, dans un navigateur lancé par un conteneur
+jetable (image Playwright de la version du dépôt). Les comptes d'essai sont créés juste avant (mots de passe au
+hasard, jamais affichés) et **effacés juste après, même en cas d'échec**, avec leurs devoirs et leurs photos.
+Refusé si la base contient des données réelles : à faire **avant** la copie (8.5).
+
+### 8.4 Ce que contient la base de Vercel
+
+L'adresse de la base : Vercel → onglet **Storage** → `mathnexus` → **Open in Neon** → **Connect** → décocher
+« Connection pooling » → copier l'adresse (`postgresql://…neon.tech/neondb?sslmode=require`).
+
+```bash
+bash deploiement/serveur/bascule.sh bilan     # coller l'adresse (clic droit) : rien ne s'affiche
+```
+
+Lecture seule : nombres de lignes et verdict « Données réelles : oui (…) » ou « non ». L'adresse ne passe ni par la
+ligne de commande ni par un fichier du serveur.
+
+### 8.5 Copier la base de Vercel (si « Données réelles : oui »)
+
+```bash
+bash deploiement/serveur/bascule.sh copier    # même adresse
+```
+
+Dans l'ordre : copie de sécurité de la base **et** des fichiers du serveur (`~/.mathnexus-bascule/avant-copie-<date>`),
+export de Neon (`exporter_base`, indépendant des versions de PostgreSQL), site arrêté, import en **une seule
+transaction** (`importer_base --remplacer` : au moindre échec, la base du serveur reste telle quelle), fichiers du
+serveur d'avant retirés, photos et sujets sortis de la base vers le disque, contrôles (« rien à reprendre »,
+`verifier_fichiers`, mêmes nombres de lignes que Neon), redémarrage, site vérifié. Tout le monde se reconnecte une
+fois (les sessions ne sont pas copiées). Puis une sauvegarde et un essai de restauration (7.4 et 7.5).
+
+Si « Données réelles : non », rien à copier ; vérifier seulement que rien n'est resté en base :
+
+```bash
+docker compose exec api python manage.py sortir_fichiers_de_la_base --essai   # « rien à reprendre »
+docker compose exec api python manage.py verifier_fichiers
+```
+
 ## Au quotidien
 
 ```bash
@@ -418,6 +485,12 @@ la base de Vercel restaurée au lot 1f) ; elle écrit « rien à reprendre » si
 - En CI, après le démarrage de la pile : vraie sauvegarde (vrais `pg_dump`, `age`, `rclone` vers un dossier local
   qui joue B2), `liste`, `telecharger`, refus d'une autre clé, puis vrai essai de restauration : la pile d'essai a
   le même fichier et les mêmes lignes que la production.
+- `test_bascule.py` lance le vrai `bascule.sh` avec de faux `docker`, `curl` et `getent` : refus d'un nom invalide,
+  d'un DNS qui ne donne pas l'IP du serveur ou qui a une IPv6 ; `.env` changé ligne à ligne (secrets intacts, 600,
+  copie gardée), remis si le site ne répond pas ; scénario V1 avec des mots de passe jamais affichés ni passés en
+  ligne de commande, comptes effacés même en cas d'échec ; adresse de Neon refusée si ce n'est pas Neon, jamais en
+  ligne de commande ; copie dans l'ordre (copie de sécurité avant d'arrêter le site, fichiers retirés seulement
+  après un import réussi), échec net si des fichiers restent en base ou si les nombres de lignes diffèrent.
 - `test_workflows.py` : déploiement seulement après les trois tâches de la CI, sur un push dans `main`, une fois
   activé ; droits en lecture ; environnement `production` ; empreinte du serveur épinglée ; clé effacée du
   runner. La syntaxe des workflows est vérifiée par actionlint en CI.
