@@ -1,5 +1,6 @@
 #!/bin/bash
-# Bascule de Vercel vers le serveur (lot 1f). Depuis le dossier du dépôt, SANS sudo (compte ubuntu, groupe docker) :
+# Changer l'adresse du site et y jouer le scénario V1 (lot 1f). Depuis le dossier du dépôt, SANS sudo (compte
+# ubuntu, groupe docker) :
 #
 #   bash deploiement/serveur/bascule.sh domaine app.<domaine>
 #       Le DNS de app.<domaine> doit déjà donner l'IP du serveur (et aucune adresse IPv6). Change DOMAINE,
@@ -9,16 +10,10 @@
 #       Scénario de bout en bout de la V1 (frontend/e2e/v1.mjs) sur https://<DOMAINE>, dans un navigateur lancé
 #       dans un conteneur jetable (Playwright). Comptes d'essai créés juste avant (mots de passe au hasard, jamais
 #       affichés), effacés juste après, même en cas d'échec. Refusé si la base contient des données réelles.
-#   bash deploiement/serveur/bascule.sh bilan    (adresse de la base Vercel demandée, rien ne s'affiche)
-#       Ce que contient la base de Vercel (Neon) : nombres de lignes et verdict « données réelles ». Lecture seule.
-#   bash deploiement/serveur/bascule.sh copier   (adresse de la base Vercel demandée, rien ne s'affiche)
-#       Remplace la base du serveur par celle de Vercel : copie de sécurité de la base ET des fichiers du serveur,
-#       export de Neon, site arrêté quelques minutes, import en une transaction, photos sorties de la base vers le
-#       disque, contrôles (« rien à reprendre », verifier_fichiers, mêmes nombres de lignes que Neon), redémarrage.
 #
-# L'adresse de la base (DATABASE_URL_UNPOOLED du projet Vercel mathnexus-api) peut aussi arriver par l'entrée
-# standard, depuis le PC :  ssh mathnexus "cd mathnexus-plateforme && bash deploiement/serveur/bascule.sh bilan" < neon.txt
-# Elle ne passe jamais par la ligne de commande (visible dans la liste des processus) ni par un fichier du serveur.
+# Au lot 1f, ce script savait aussi lire et copier la base de Vercel (« bilan », « copier ») : ces deux actions ont
+# été retirées avec le reste du code propre à Vercel, une fois la copie faite (historique : PR #14). Pour un futur
+# changement de serveur : manage.py exporter_base / importer_base --remplacer, et le volume « fichiers » à part.
 set -euo pipefail
 umask 077
 
@@ -38,8 +33,8 @@ case "$ACTION:$#" in
     domaine:2)
         NOM="${2,,}"
         [[ "$NOM" =~ $NOM_VALIDE && "$NOM" != *.sslip.io ]] || refuser "nom de domaine invalide : « $2 » (par exemple app.exemple.com)" ;;
-    essai-v1:1 | bilan:1 | copier:1) ;;
-    *) refuser "demandes acceptées : domaine <nom> | essai-v1 | bilan | copier" ;;
+    essai-v1:1) ;;
+    *) refuser "demandes acceptées : domaine <nom> | essai-v1" ;;
 esac
 [ -z "${SUDO_USER:-}" ] || refuser "lancer sans sudo (compte ubuntu, qui est dans le groupe docker)."
 cd "$DEPOT"
@@ -146,80 +141,3 @@ if [ "$ACTION" = essai-v1 ]; then
     noter "essai-v1 https://$NOM échec"
     erreur "Le scénario V1 a échoué (étape affichée ci-dessus). Comptes d'essai effacés à la sortie."
 fi
-
-# --- bilan et copier : l'adresse de la base de Vercel -------------------------------------------------------------
-if [ -t 0 ]; then
-    read -r -s -p "Adresse de la base Vercel (DATABASE_URL_UNPOOLED, rien ne s'affiche) : " NEON; echo
-else
-    NEON="$(tr -d '\r' | sed -E 's/^(DATABASE_URL(_UNPOOLED)?=)?"?//' | grep -E '^postgres(ql)?://' | head -n 1 || true)"
-fi
-NEON="${NEON//$'\r'/}"
-NEON="${NEON#DATABASE_URL_UNPOOLED=}"
-NEON="${NEON#\"}"; NEON="${NEON%\"}"
-[[ "$NEON" =~ ^postgres(ql)?://[^@[:space:]]+@[a-z0-9.-]+\.neon\.tech(:[0-9]+)?/[A-Za-z0-9_]+(\?[^[:space:]]*)?$ ]] \
-    || erreur "Adresse refusée : postgresql://…@….neon.tech/… attendue (Vercel → mathnexus-api → Settings →
-Environment Variables → DATABASE_URL_UNPOOLED)."
-# Un conteneur jetable de l'API, branché sur Neon (rien n'est démarré, rien n'est écrit sur Neon) ;
-# -e DATABASE_URL sans valeur : la valeur vient de l'environnement de cette seule commande, jamais de la ligne
-# de commande. Les autres commandes docker compose gardent la base du serveur.
-sur_neon() { DATABASE_URL="$NEON" docker compose run --rm --no-deps -T -e DATABASE_URL -e DB_POOLER=1 api python manage.py "$@"; }
-
-pile_en_marche
-dire "Base de Vercel (Neon), lecture seule :"
-sur_neon bilan_base || erreur "Base de Vercel injoignable ou illisible (adresse ? réseau ?)."
-[ "$ACTION" = bilan ] && { noter "bilan Neon lu"; exit 0; }
-
-# --- copier ----------------------------------------------------------------------------------------------------
-MOMENT="$(date -u +%Y%m%dT%H%M%SZ)"
-SECURITE="$TRAVAIL/avant-copie-$MOMENT"
-EXPORT="$TRAVAIL/neon-$MOMENT.json"
-mkdir -p "$SECURITE"
-nettoyer() { rm -f "$EXPORT" "$TRAVAIL/neon-comptes.txt" "$TRAVAIL/serveur-comptes.txt"; docker compose up -d >/dev/null 2>&1 || true; }
-trap nettoyer EXIT
-
-sur_neon bilan_base --comptes > "$TRAVAIL/neon-comptes.txt" || erreur "Comptes de Neon illisibles."
-dire "Copie de sécurité du serveur : base et fichiers → $SECURITE"
-docker compose exec -T db pg_dump -U mathnexus -Fc mathnexus > "$SECURITE/base.dump" || erreur "pg_dump du serveur a échoué : rien n'est fait."
-docker compose exec -T api tar -C /app/fichiers -cf - . > "$SECURITE/fichiers.tar" || erreur "Copie des fichiers impossible : rien n'est fait."
-dire "Export de la base de Vercel"
-sur_neon exporter_base > "$EXPORT" || erreur "Export de Neon impossible : rien n'est fait."
-python3 -I -c 'import json, sys; assert isinstance(json.load(open(sys.argv[1])), list)' "$EXPORT" \
-    || erreur "Export de Neon illisible : rien n'est fait."
-
-dire "Site arrêté le temps de la copie (quelques minutes)"
-docker compose stop web api
-dire "Import (une seule transaction : au moindre échec, la base du serveur reste telle quelle)"
-docker compose run --rm --no-deps -T api python manage.py importer_base --remplacer < "$EXPORT" \
-    || erreur "Import refusé : base du serveur inchangée. Site redémarré tel qu'avant."
-noter "copier : base du serveur remplacée par Neon (sécurité : $SECURITE)"
-dire "Fichiers : ceux du serveur d'avant (gardés dans $SECURITE) laissent la place à ceux de Vercel"
-docker compose run --rm --no-deps -T api find /app/fichiers -mindepth 1 -delete
-docker compose run --rm --no-deps -T api python manage.py sortir_fichiers_de_la_base
-RESTE="$(docker compose run --rm --no-deps -T api python manage.py sortir_fichiers_de_la_base --essai)"
-echo "$RESTE"
-[[ "$RESTE" == *"rien à reprendre"* ]] || erreur "Des fichiers sont restés en base : relancer « docker compose run --rm api python manage.py sortir_fichiers_de_la_base »."
-docker compose run --rm --no-deps -T api python manage.py verifier_fichiers || erreur "verifier_fichiers a échoué."
-
-docker compose run --rm --no-deps -T api python manage.py bilan_base --comptes > "$TRAVAIL/serveur-comptes.txt"
-dire "Lignes par modèle : Vercel / serveur"
-python3 -I - "$TRAVAIL/neon-comptes.txt" "$TRAVAIL/serveur-comptes.txt" <<'PY' || erreur "Nombres de lignes différents : voir ci-dessus."
-import sys
-lire = lambda chemin: dict(l.split("|", 1) for l in open(chemin).read().split() if "|" in l)
-neon, serveur = lire(sys.argv[1]), lire(sys.argv[2])
-ecarts = 0
-for modele in neon:
-    n, s = int(neon[modele]), int(serveur.get(modele, -1))
-    # Le journal d'audit gagne une ligne quand les photos sortent de la base : jamais moins.
-    juste = s >= n if modele == "comptes.journalaudit" else s == n
-    ecarts += not juste
-    print(f"  {modele:<32} {n:>7} {s:>7}{'' if juste else '   ≠'}")
-sys.exit(1 if ecarts else 0)
-PY
-
-dire "Redémarrage de la plateforme"
-docker compose up -d --wait || erreur "La plateforme ne redémarre pas : docker compose logs api --tail 50"
-NOM="$(reglage DOMAINE)"
-site_repond "$NOM" || erreur "https://$NOM ne répond pas après la copie."
-noter "copier réussi"
-dire "COPIE RÉUSSIE : la base de Vercel tourne sur https://$NOM. Tout le monde se reconnecte une fois."
-dire "Copie de sécurité du serveur d'avant : $SECURITE (à effacer quand tout est vérifié)."

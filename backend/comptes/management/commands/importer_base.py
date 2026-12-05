@@ -1,10 +1,10 @@
-"""Remplacer TOUTE la base par un export d'exporter_base (lot 1f : bascule de Vercel vers le serveur).
+"""Remplacer TOUTE la base par un export d'exporter_base (lot 1f ; resservira pour un changement de serveur).
 
     python manage.py importer_base --remplacer < base.json
 
 Une seule transaction : la base est vidée (flush) puis remplie ; au moindre échec, rien n'a changé. Le cache
-(Redis) est vidé ensuite. Une entrée « base_remplacee_par_import » va au journal d'audit (copié avec le reste). Refuse sans --remplacer. Les fichiers du disque ne sont pas touchés (bascule.sh s'en
-occupe, après une copie de sécurité) ; les fichiers encore en base sortent ensuite par sortir_fichiers_de_la_base.
+(Redis) est vidé ensuite. Une entrée « base_remplacee_par_import » va au journal d'audit (copié avec le reste). Refuse sans --remplacer. Les fichiers du disque (volume « fichiers ») ne sont pas touchés : ils
+voyagent à part (tar), puis verifier_fichiers contrôle que chaque ligne retrouve son fichier.
 """
 import io
 import sys

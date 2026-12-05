@@ -1,10 +1,10 @@
-# Mise en service du serveur de production (lot 1b)
+# Mise en service du serveur de production (lots 1b à 1f)
 
 Serveur : Contabo Cloud VPS 4, Ubuntu 24.04, compte `ubuntu` (connexion par clé ed25519 déjà en place).
 Pile : `docker-compose.yml` à la racine (PostgreSQL 16, Redis, API Django, Caddy qui sert le front et le HTTPS).
 
-Ce serveur est une **installation parallèle** : Vercel reste la production jusqu'à la bascule (lot 1f), qui
-recopiera la base actuelle. N'invite pas d'élèves sur cette adresse en attendant.
+Depuis la bascule (lot 1f, section 8), ce serveur **est la production**, sur `https://app.<domaine>` ; les projets
+Vercel sont en pause.
 
 Dans ce guide, `<ip>` est l'adresse IPv4 du serveur (panneau Contabo, ou `hostname -I` sur le serveur) et
 `<ip-tirets>` la même avec des tirets : `203.0.113.10` → `203-0-113-10`. L'adresse provisoire
@@ -391,37 +391,14 @@ jetable (image Playwright de la version du dépôt). Les comptes d'essai sont cr
 hasard, jamais affichés) et **effacés juste après, même en cas d'échec**, avec leurs devoirs et leurs photos.
 Refusé si la base contient des données réelles : à faire **avant** la copie (8.5).
 
-### 8.4 Ce que contient la base de Vercel
+### 8.4 La base de Vercel (fait une fois, au lot 1f)
 
-L'adresse de la base : Vercel → onglet **Storage** → `mathnexus` → **Open in Neon** → **Connect** → décocher
-« Connection pooling » → copier l'adresse (`postgresql://…neon.tech/neondb?sslmode=require`).
-
-```bash
-bash deploiement/serveur/bascule.sh bilan     # coller l'adresse (clic droit) : rien ne s'affiche
-```
-
-Lecture seule : nombres de lignes et verdict « Données réelles : oui (…) » ou « non ». L'adresse ne passe ni par la
-ligne de commande ni par un fichier du serveur.
-
-### 8.5 Copier la base de Vercel (si « Données réelles : oui »)
-
-```bash
-bash deploiement/serveur/bascule.sh copier    # même adresse
-```
-
-Dans l'ordre : copie de sécurité de la base **et** des fichiers du serveur (`~/.mathnexus-bascule/avant-copie-<date>`),
-export de Neon (`exporter_base`, indépendant des versions de PostgreSQL), site arrêté, import en **une seule
-transaction** (`importer_base --remplacer` : au moindre échec, la base du serveur reste telle quelle), fichiers du
-serveur d'avant retirés, photos et sujets sortis de la base vers le disque, contrôles (« rien à reprendre »,
-`verifier_fichiers`, mêmes nombres de lignes que Neon), redémarrage, site vérifié. Tout le monde se reconnecte une
-fois (les sessions ne sont pas copiées). Puis une sauvegarde et un essai de restauration (7.4 et 7.5).
-
-Si « Données réelles : non », rien à copier ; vérifier seulement que rien n'est resté en base :
-
-```bash
-docker compose exec api python manage.py sortir_fichiers_de_la_base --essai   # « rien à reprendre »
-docker compose exec api python manage.py verifier_fichiers
-```
+Au lot 1f, `bascule.sh` savait aussi lire la base de Vercel (`bilan` : nombres de lignes et verdict « données
+réelles ») et la copier sur le serveur (`copier` : copie de sécurité, `exporter_base` sur Neon, import en une seule
+transaction, photos sorties vers le disque, mêmes nombres de lignes des deux côtés). Ces deux actions, la colonne
+`donnees` et le reste du code propre à Vercel ont été retirés ensuite (PR suivante) ; voir le Journal du
+`CLAUDE.md` pour le résultat. Pour un futur changement de serveur : `manage.py exporter_base` sur l'ancien,
+`manage.py importer_base --remplacer` sur le nouveau, le volume `fichiers` en `tar`, puis `verifier_fichiers`.
 
 ## Au quotidien
 
@@ -443,8 +420,8 @@ sur le commit en service : `git pull` n'y marche plus, et c'est voulu.
 `docker compose down -v` **efface les volumes** (base, Redis, fichiers des devoirs, certificats) : jamais en production.
 
 Les photos de copies et les sujets joints sont dans le volume `fichiers` (`/app/fichiers` dans le conteneur
-`api`, seul à le monter). Au démarrage, `sortir_fichiers_de_la_base` y range ce qui serait encore en base (cas de
-la base de Vercel restaurée au lot 1f) ; elle écrit « rien à reprendre » sinon. Place prise :
+`api`, seul à le monter) ; `docker compose exec api python manage.py verifier_fichiers` contrôle que chaque photo
+et chaque sujet a le sien. Place prise :
 `docker compose exec api du -sh /app/fichiers`.
 
 ## Ce que garantissent les tests (`deploiement/tests/`)
@@ -488,9 +465,7 @@ la base de Vercel restaurée au lot 1f) ; elle écrit « rien à reprendre » si
 - `test_bascule.py` lance le vrai `bascule.sh` avec de faux `docker`, `curl` et `getent` : refus d'un nom invalide,
   d'un DNS qui ne donne pas l'IP du serveur ou qui a une IPv6 ; `.env` changé ligne à ligne (secrets intacts, 600,
   copie gardée), remis si le site ne répond pas ; scénario V1 avec des mots de passe jamais affichés ni passés en
-  ligne de commande, comptes effacés même en cas d'échec ; adresse de Neon refusée si ce n'est pas Neon, jamais en
-  ligne de commande ; copie dans l'ordre (copie de sécurité avant d'arrêter le site, fichiers retirés seulement
-  après un import réussi), échec net si des fichiers restent en base ou si les nombres de lignes diffèrent.
+  ligne de commande, comptes effacés même en cas d'échec.
 - `test_workflows.py` : déploiement seulement après les trois tâches de la CI, sur un push dans `main`, une fois
   activé ; droits en lecture ; environnement `production` ; empreinte du serveur épinglée ; clé effacée du
   runner. La syntaxe des workflows est vérifiée par actionlint en CI.

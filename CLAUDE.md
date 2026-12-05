@@ -29,15 +29,13 @@ en JavaScript et pour Celery.
 | Composants partagés avec le moteur | `frontend/src/partages/` : JavaScript **sans dépendance**, typé par JSDoc (`// @ts-check`, `allowJs` + `checkJs`) |
 | Tests front | Vitest + Testing Library ; bout en bout (Chrome) : `frontend/e2e/scenario.mjs` (parcours complet), `frontend/e2e/evaluation.mjs` (évaluations), `frontend/e2e/devoirs.mjs`, `frontend/e2e/v1.mjs` (V1 complète) |
 | CI | GitHub Actions (`.github/workflows/tests.yml`) : pytest sur SQLite **et** PostgreSQL 16, tests de l'outil de conversion, `manage.py check --deploy`, `tsc -b`, Vitest, build |
-| Hébergement **cible** | Serveur unique ~4 Go : Docker Compose (API, worker Celery, Celery Beat, Redis, PostgreSQL, front statique), Caddy pour le HTTPS automatique, déploiement par GitHub Actions, sauvegarde quotidienne chiffrée de la base vers un stockage externe. `docker-compose.yml` et `frontend/Caddyfile` existent déjà |
-| Hébergement **actuel** (à quitter) | Vercel : API `mathnexus-api.vercel.app` (`backend/vercel.json`, `vercel_build.py`) et front (`frontend/vercel.json`, qui relaie `/api`, `/gestion`, `/static` vers l'API) |
+| Hébergement | Serveur Contabo (UE) : Docker Compose (API gunicorn, PostgreSQL 16, Redis, Caddy qui sert le front et le HTTPS automatique ; worker Celery et Celery Beat au lot 6), `https://app.<domaine>`, déploiement par GitHub Actions (lot 1d), sauvegarde quotidienne chiffrée vers B2 (lot 1e) |
+| Ancien hébergement | Vercel (projets `mathnexus` et `mathnexus-api`, base Neon de l'intégration Vercel) : **en pause** depuis le lot 1f, code retiré ; ni les projets ni la base ne sont supprimés (seulement avec l'accord explicite d'Alseny) |
 
-**Décision (26/11/2026)** : Vercel a été validé par erreur. La cible est le serveur Docker Compose du skill projet-dev.
-Vercel ne peut pas faire tourner de worker Celery ni de tâches planifiées : la migration passe donc **avant** Celery
-et Bunny Stream. **Ne rien ajouter qui dépende de Vercel.** En attendant, les réglages gèrent les deux cas :
-`SANS_SERVEUR` (activé par la variable `VERCEL`) coupe les connexions persistantes et les curseurs côté serveur ;
-sans Redis, le cache de production passe par une table de la base (`createcachetable`). Ce code propre à Vercel
-sera retiré après la bascule. Ne jamais supprimer un projet Vercel sans l'accord explicite d'Alseny.
+**Décision (26/11/2026)** : Vercel avait été validé par erreur ; la cible était le serveur Docker Compose du skill
+projet-dev (Vercel ne fait tourner ni worker Celery ni tâches planifiées). Bascule faite au lot 1f ; le code propre
+à Vercel (`vercel.json`, `vercel_build.py`, `pyproject.toml`, `SANS_SERVEUR`, cache en base, `FICHIERS_EN_BASE`,
+colonne `donnees`, `sortir_fichiers_de_la_base`) a été retiré. **Ne rien ajouter qui dépende de Vercel.**
 
 ## Commandes
 
@@ -84,11 +82,11 @@ python3 outils/convertir_parcours.py chemin/nombres-complexes.html --slug nombre
 cd backend && python manage.py importer_paquet ../nc.zip --publier
 ```
 
-Commandes de gestion : `initialiser_plateforme` (lancée au déploiement Vercel de production), `importer_paquet`,
-`preparer_demo`, `paquet_exemple`, `sortir_fichiers_de_la_base [--essai]` (photos et sujets restés en base →
-dossier privé ; lancée par `demarrer.sh`, rejouable), `verifier_fichiers` (lecture seule : chaque photo et sujet
+Commandes de gestion : `initialiser_plateforme` (lancée par `demarrer.sh` à chaque démarrage), `importer_paquet`,
+`preparer_demo`, `paquet_exemple`, `verifier_fichiers` (lecture seule : chaque photo et sujet
 retrouve son fichier ; lancée par l'essai de restauration), `bilan_base [--comptes]`, `exporter_base`,
-`importer_base --remplacer`, `preparer_essai_v1 [--effacer]` (lot 1f, utilisées par `deploiement/serveur/bascule.sh`).
+`importer_base --remplacer` (copie d'une base, lot 1f ; resserviront pour un changement de serveur),
+`preparer_essai_v1 [--effacer]` (comptes d'essai de `e2e/v1.mjs`, utilisée par `deploiement/serveur/bascule.sh essai-v1`).
 
 ## Organisation
 
@@ -116,7 +114,8 @@ frontend/src/
 outils/            convertir_parcours.py (pages cahier → paquet ; à retirer après la migration de Terminale et de la prépa)
 deploiement/       README.md (mise en service, section 6 = déploiement automatique), serveur/ (01_ssh, 02_pare_feu,
                    03_swap, 04_docker, 05_env, 06_deploiement, 07_sauvegarde, deployer = commande forcée de GitHub,
-                   sauvegarder et restaurer (lot 1e), unités systemd de la sauvegarde, verifier_serveur),
+                   sauvegarder et restaurer (lot 1e), unités systemd de la sauvegarde, bascule (lot 1f : domaine, essai-v1),
+                   verifier_serveur),
                    ESSAIS_RESTAURATION.md (journal des essais de restauration),
                    tests/ (compose, SSH par le vrai sshd, .env, deployer.sh, clé limitée avec un vrai sshd, workflows,
                    sauvegarde, installation de la sauvegarde, restauration)
@@ -152,8 +151,8 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   Changer un de ces fichiers = prévenir le moteur.
 - Évaluations : **jamais** `bonnes`, `explication`, `juste` ni score dans une réponse avant la fin de la tentative
   (`test_rien_de_la_correction_avant_la_fin`). Échéance et score calculés par le serveur.
-- Secrets jamais dans le dépôt : `.env` (ignoré), variables d'environnement du serveur (aujourd'hui : variables
-  Vercel). La clé de déploiement du moteur n'est stockée que par son empreinte (`CLE_DEPLOIEMENT_SHA256`).
+- Secrets jamais dans le dépôt : `.env` du serveur (600, ignoré par git), secrets de l'environnement GitHub
+  `production`. La clé de déploiement du moteur n'est stockée que par son empreinte (`CLE_DEPLOIEMENT_SHA256`).
 - Toute modification de l'API : mettre à jour le tableau des routes du `README.md`.
 - Pas de dépendance ajoutée sans en parler.
 - **Checklist sécurité à chaque fonctionnalité** (skill projet-dev) : droits vérifiés côté serveur avec un test qui

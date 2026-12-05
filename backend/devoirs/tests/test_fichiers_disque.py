@@ -48,7 +48,6 @@ def lire(reponse):
 def test_la_photo_va_sur_le_disque_sans_metadonnees(eleve, devoir, _fichiers_temporaires):
     infos = envoyer_photo(eleve, devoir, JPEG_GPS, nom="Diallo_copie.jpg")
     photo = Photo.objects.get(pk=infos["id"])
-    assert photo.donnees is None, "plus rien dans la base"
     assert photo.fichier.name.startswith("copies/") and "Diallo" not in photo.fichier.name
     sur_disque = (_fichiers_temporaires / photo.fichier.name).read_bytes()
     assert b"TELEPHONE-ESSAI" not in sur_disque and photo.taille == len(sur_disque)
@@ -74,7 +73,6 @@ def test_les_droits_restent_verifies_pour_un_fichier_sur_disque(prof, eleve, dev
 def test_le_sujet_va_dans_sujets(prof, devoir, _fichiers_temporaires):
     prof.post(f"/api/devoirs/{devoir['id']}/sujet/", {"fichier": SimpleUploadedFile("td.pdf", PDF)}, format="multipart")
     piece = PieceJointe.objects.get(devoir_id=devoir["id"])
-    assert piece.donnees is None and piece.fichier.name.startswith("sujets/")
     assert lire(prof.get(f"/api/pieces/{piece.id}/")) == PDF
     assert piece.nom == "td.pdf", "le nom d'origine reste affiché au prof, mais n'est pas le nom sur le disque"
 
@@ -103,21 +101,11 @@ def test_un_fichier_absent_du_disque_donne_404_et_non_500(eleve, devoir, _fichie
     assert eleve.get(infos["url"]).status_code == 404
 
 
-def test_ancienne_photo_en_base_toujours_lisible(eleve, eleve_u, devoir):
-    """Double lecture : une photo d'avant le lot 1c (restaurée depuis Vercel) se lit en attendant la reprise."""
+def test_une_ligne_sans_fichier_donne_404(eleve, devoir):
+    """Depuis le lot 1f, plus de contenu en base : une ligne sans fichier n'a rien à montrer."""
     infos = envoyer_photo(eleve, devoir)
-    Photo.objects.filter(pk=infos["id"]).update(fichier="", donnees=JPEG)
-    r = eleve.get(infos["url"])
-    assert r.status_code == 200 and lire(r) == JPEG
-
-
-def test_sans_disque_durable_les_fichiers_restent_en_base(settings, eleve, devoir, _fichiers_temporaires):
-    settings.FICHIERS_EN_BASE = True  # Vercel, jusqu'à la bascule
-    infos = envoyer_photo(eleve, devoir)
-    photo = Photo.objects.get(pk=infos["id"])
-    assert bytes(photo.donnees) == JPEG and not photo.fichier
-    assert not _fichiers_temporaires.exists() or not any(_fichiers_temporaires.rglob("*.*"))
-    assert lire(eleve.get(infos["url"])) == JPEG
+    Photo.objects.filter(pk=infos["id"]).update(fichier="")
+    assert eleve.get(infos["url"]).status_code == 404
 
 
 def test_disque_presque_plein_refus_net_et_rien_d_ecrit(monkeypatch, settings, eleve, devoir):

@@ -7,11 +7,11 @@ ensuite SANGEL (organisations, groupes, rôles, offres, paiement, médias, progr
 Conception et travail restant : document « Dev-app — organisation et travail restant (MathNexus) » (projet Claude
 *dev-app*), avec le `CLAUDE.md` de ce dépôt.
 
-## État : V1 finie et fusionnée dans `main` ; reste la mise sur serveur
+## État : V1 finie, en service sur son serveur
 
-La V1 tourne encore sur Vercel (sans worker Celery ; photos des copies gardées en base, faute de disque). Le serveur
-Docker Compose (lot 1 du document de conception) est en service en parallèle ; les photos de copies et les sujets
-joints y vivent sur un volume disque privé (lot 1c).
+La V1 tourne sur le serveur Docker Compose (lot 1), à `https://app.<domaine>` depuis la bascule du lot 1f ; Vercel
+n'est plus utilisé (projets en pause, code retiré). Les photos de copies et les sujets joints vivent sur un volume
+disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 
 | Fait | Détail |
 | --- | --- |
@@ -32,9 +32,9 @@ joints y vivent sur un volume disque privé (lot 1c).
 | Carnet d'erreurs | Questions ratées des évaluations format 2 ; révisions à 1, 3 et 7 jours, maîtrisée après 3 réussites (synchronisé à la lecture, sans tâche planifiée) |
 | Suivi | Tableau de classe, fiche élève, bilan parent prêt à envoyer par WhatsApp (calculés, rien de stocké) ; mot de passe provisoire donné par l'admin |
 | Classes du pilote | `preparer_pilote` (lancée au déploiement) crée « Parcours prépa », « Terminale S2 » et « M1 MCS — Alseny » (privée) et y rattache les 14 parcours préchargés (`backend/contenus_initiaux/`) |
-| Fichiers (lot 1c) | Photos de copies et sujets joints sur le disque du serveur, dans un dossier privé (volume `fichiers`, 700/600, noms tirés au hasard) : jamais servis par Caddy, seulement par l'API après vérification des droits. Type lu dans les octets (JPEG, PNG, WebP ; PDF pour les sujets), tailles limitées, **métadonnées retirées** (GPS, appareil, date ; l'orientation des JPEG est gardée), fichier abîmé refusé, refus net si le disque est presque plein. `manage.py sortir_fichiers_de_la_base` reprend ce qui est encore en base (lancée à chaque démarrage) |
+| Fichiers (lot 1c) | Photos de copies et sujets joints sur le disque du serveur, dans un dossier privé (volume `fichiers`, 700/600, noms tirés au hasard) : jamais servis par Caddy, seulement par l'API après vérification des droits. Type lu dans les octets (JPEG, PNG, WebP ; PDF pour les sujets), tailles limitées, **métadonnées retirées** (GPS, appareil, date ; l'orientation des JPEG est gardée), fichier abîmé refusé, refus net si le disque est presque plein. `manage.py verifier_fichiers` contrôle que chaque ligne a son fichier |
 | Sauvegarde (lot 1e) | Chaque nuit, base et volume `fichiers` chiffrés au vol par age pour une clé publique (la clé privée reste hors du serveur), envoyés dans Backblaze B2 (14 jours, et 12 mois pour la copie du 1er), empreintes vérifiées ; rotation par B2, Object Lock en mode compliance. `mathnexus-restaurer` : téléchargement, essai complet dans une pile Docker jetable, reprise sur un serveur neuf ; `manage.py verifier_fichiers` contrôle qu'une base restaurée retrouve ses fichiers. Voir `deploiement/README.md`, section 7 |
-| Bascule (lot 1f) | `deploiement/serveur/bascule.sh` : passage au domaine (DNS vérifié, HTTPS vérifié, retour à l'ancien `.env` sinon), scénario V1 sur le domaine avec des comptes d'essai effacés juste après (`manage.py preparer_essai_v1`), bilan de la base de Vercel (`manage.py bilan_base` : nombres de lignes, verdict « données réelles ») et copie vers le serveur (`exporter_base` / `importer_base --remplacer`, une seule transaction, copie de sécurité avant). Voir `deploiement/README.md`, section 8 |
+| Bascule (lot 1f) | `deploiement/serveur/bascule.sh` : passage au domaine (DNS vérifié, HTTPS vérifié, retour à l'ancien `.env` sinon) et scénario V1 sur le domaine avec des comptes d'essai effacés juste après (`manage.py preparer_essai_v1`). La base de Vercel a été lue (`manage.py bilan_base`) et copiée (`exporter_base` / `importer_base --remplacer`, une seule transaction) ; puis le code propre à Vercel a été retiré. Voir `deploiement/README.md`, section 8 |
 | Tests | 264 tests serveur + 1 pour l'outil + 184 pour le déploiement (relancés le 4 décembre 2026 sur SQLite et PostgreSQL 16 ; la CI passe aussi les tests serveur sur PostgreSQL 16, démarre la pile Docker et vérifie les workflows avec actionlint) ; chaque règle d'accès cassée volontairement fait échouer au moins un test |
 
 | Application | React + TypeScript (Vite) : connexion, inscription avec code de classe, attente, redirection ; tableau de bord de classe, sommaire, lecteur d'étape au style cahier (formules KaTeX, graphiques interactifs et évaluations chronométrées repris des parcours d'origine) ; espace prof (progression, ouverture des étapes) ; admin (comptes en attente, classes et codes, import de listes, contenus et publication) |

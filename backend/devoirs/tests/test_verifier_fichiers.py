@@ -2,7 +2,7 @@
 
 Après une restauration (base et volume « fichiers » remis séparément), chaque photo de copie et chaque sujet joint
 qui pointe vers un fichier doit le trouver, avec la taille enregistrée. Un fichier manquant ou tronqué fait échouer
-la commande (et donc l'essai de restauration). Les fichiers encore en base (Vercel) et ceux du disque qu'aucune ligne
+la commande (et donc l'essai de restauration), comme une ligne sans fichier (lot 1f). Ceux du disque qu'aucune ligne
 ne cite sont seulement comptés.
 """
 import io
@@ -66,9 +66,10 @@ def test_un_fichier_tronque_fait_echouer(donnees):
         verifier()
 
 
-def test_les_fichiers_encore_en_base_sont_comptes_sans_echec(donnees):
-    Photo.objects.create(rendu=donnees["rendu"], type_mime="image/jpeg", taille=len(PHOTO), donnees=PHOTO)
-    assert "1 encore en base" in verifier()
+def test_une_ligne_sans_fichier_fait_echouer(donnees):
+    Photo.objects.filter(pk=donnees["photo"].pk).update(fichier="")
+    with pytest.raises(CommandError, match="1 fichier"):
+        verifier()
 
 
 def test_un_fichier_que_rien_ne_cite_est_compte_sans_echec(donnees):

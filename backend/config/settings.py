@@ -29,8 +29,6 @@ if not SECRET_KEY:
         raise RuntimeError("DJANGO_SECRET_KEY doit être défini hors du mode DEBUG.")
 
 ALLOWED_HOSTS = env_liste("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
-# Sur Vercel, les adresses du déploiement sont connues par des variables du système.
-ALLOWED_HOSTS += [h for h in (os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")) if h]
 CSRF_TRUSTED_ORIGINS = env_liste("DJANGO_CSRF_TRUSTED_ORIGINS", "")
 
 INSTALLED_APPS = [
@@ -79,29 +77,24 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Base de données : PostgreSQL en production (DATABASE_URL), SQLite par défaut en développement.
-# Sur un hébergement sans serveur (Vercel), chaque requête peut arriver sur une nouvelle
-# instance : pas de connexion gardée ouverte, et pas de curseur côté serveur derrière un
-# pooler en mode transaction (Neon, PgBouncer).
-SANS_SERVEUR = env_bool("SANS_SERVEUR", bool(os.environ.get("VERCEL")))
+# Base de données : PostgreSQL en production (DATABASE_URL, conteneur « db »), SQLite par défaut en développement.
+# Connexions gardées 60 s (un serveur qui tourne en continu). DB_POOLER=1 seulement derrière un pooler en mode
+# transaction (PgBouncer) : pas de curseur côté serveur.
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'dev.sqlite3'}",
-        conn_max_age=0 if SANS_SERVEUR else 60,
-        conn_health_checks=not SANS_SERVEUR,
+        conn_max_age=60,
+        conn_health_checks=True,
     )
 }
-if env_bool("DB_POOLER", SANS_SERVEUR):
+if env_bool("DB_POOLER", False):
     DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
-# Cache : Redis s'il existe (REDIS_URL) ; sinon, en production, une table de la base, partagée
-# par toutes les instances (indispensable pour que la limitation des tentatives de connexion
-# tienne sur un hébergement sans serveur) ; mémoire locale en développement.
+# Cache : Redis (REDIS_URL, conteneur « redis » en production), partagé par les workers gunicorn : c'est lui qui
+# tient la limitation des tentatives de connexion. Mémoire locale en développement et dans les tests.
 REDIS_URL = os.environ.get("REDIS_URL")
 if REDIS_URL:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}
-elif not DEBUG:
-    CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "cache_django"}}
 else:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
@@ -172,8 +165,6 @@ CLE_DEPLOIEMENT_SHA256 = os.environ.get("CLE_DEPLOIEMENT_SHA256", "")
 # Photos de copies et sujets joints (lot 1c) : dossier privé, jamais servi directement (voir devoirs/stockage.py).
 # Production : volume Docker « fichiers » monté sur /app/fichiers. Local : backend/fichiers (ignoré par git).
 FICHIERS_RACINE = os.environ.get("FICHIERS_RACINE", str(BASE_DIR / "fichiers"))
-# Sans disque durable (Vercel, jusqu'à la bascule du lot 1f) : les fichiers restent en base.
-FICHIERS_EN_BASE = env_bool("FICHIERS_EN_BASE", SANS_SERVEUR)
 
 # Paquets de parcours : 25 Mo au plus (vérifié aussi par contenus.paquet).
 DATA_UPLOAD_MAX_MEMORY_SIZE = 26 * 1024 * 1024
