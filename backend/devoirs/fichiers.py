@@ -5,7 +5,10 @@ Les vues ne touchent jamais au disque elles-mêmes : elles vérifient les droits
 - ``creer`` : écrit le fichier, puis la ligne en base ; si la base refuse, le fichier est effacé (pas d'orphelin).
 - ``reponse`` : renvoie le contenu, lu sur le disque par morceaux (``FileResponse``).
 - la suppression d'une ligne efface son fichier, une fois la transaction validée (signal en bas de ce fichier).
+- ``ranger_ancien_contenu`` : écrit sur le disque le contenu d'une ligne venue d'une ancienne base (colonne
+  « donnees » de Vercel, copiée au lot 1f par importer_base) et y fait pointer la ligne.
 """
+import hashlib
 import logging
 import os
 import shutil
@@ -18,6 +21,7 @@ from django.dispatch import receiver
 from django.http import FileResponse, Http404
 from rest_framework.exceptions import APIException
 
+from .metadonnees import sans_metadonnees
 from .models import PieceJointe, Photo
 from .stockage import stockage_prive
 
@@ -55,6 +59,35 @@ def creer(modele, donnees: bytes, **champs):
         objet.fichier.delete(save=False)
         raise
     return objet
+
+
+def ranger_ancien_contenu(modele, pk, brut: bytes) -> str:
+    """Contenu d'une ligne venue de l'ancienne base (Vercel) → fichier du dossier privé ; renvoie son nom.
+
+    Métadonnées retirées des photos (une photo illisible est gardée telle quelle plutôt que perdue) ; fichier relu
+    et comparé (SHA-256) avant de faire pointer la ligne. Appelée DANS la transaction de l'import : si elle
+    échoue, l'appelant efface les fichiers déjà écrits (effacer_noms) et la transaction annule tout.
+    """
+    objet = modele.objects.get(pk=pk)
+    try:
+        donnees = sans_metadonnees(brut, objet.type_mime) if modele is Photo else brut
+    except ValueError:
+        donnees = brut
+    if place_libre() - len(donnees) < getattr(settings, "FICHIERS_ESPACE_MINIMUM", ESPACE_MINIMUM):
+        raise DisquePlein()
+    nom = stockage_prive().save(objet.fichier.field.generate_filename(objet, "reprise"), ContentFile(donnees))
+    with stockage_prive().open(nom, "rb") as f:
+        relu = f.read()
+    if hashlib.sha256(relu).digest() != hashlib.sha256(donnees).digest():
+        stockage_prive().delete(nom)
+        raise OSError(f"{modele.__name__} {pk} : le fichier relu ne correspond pas à ce qui a été écrit")
+    modele.objects.filter(pk=pk).update(fichier=nom, taille=len(donnees))
+    return nom
+
+
+def effacer_noms(noms):
+    for nom in noms:
+        stockage_prive().delete(nom)
 
 
 def reponse(objet):

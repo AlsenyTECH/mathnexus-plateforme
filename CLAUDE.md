@@ -295,7 +295,8 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     par les faux : `--exit-on-error` de `pg_restore` (couvert par l'essai de la CI) ; `read -s` (pas de terminal).
   - Reste à Alseny : `deploiement/README.md` sections 7.1 à 7.5 (clé age sur le PC, compartiment B2, `07`,
     première sauvegarde, **essai de restauration réel**), puis remplir `deploiement/ESSAIS_RESTAURATION.md`.
-- [~] **Lot 1f (bascule, branche `lot-1f-bascule`)** — partie 1, les outils (PR A) :
+- [~] **Lot 1f (bascule ; PR #14, #15 et #16 fusionnées, gestes d'Alseny en cours)** — domaine `mathnexus.net`
+  acheté chez OVH le 05/12/2026 (site : `https://app.mathnexus.net`). Partie 1, les outils (PR #14) :
   - `comptes/bilan.py` + `manage.py bilan_base [--comptes]` : lignes par modèle, verdict « données réelles » (tout
     ce que l'installation ne pose pas : autre compte, inscription, étape ouverte, progression même de l'admin,
     tentative, devoir, classe ou parcours ajoutés). Lecture seule, rien que des nombres.
@@ -319,9 +320,19 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     `deployer.sh`. `deploiement/README.md` section 8.
   - Tests : 264 serveur (SQLite et PostgreSQL 16, +19), 184 de déploiement (+28) ; mutations vérifiées (import
     hors transaction, `trap` d'effacement retiré, échec d'import ignoré, IPv6 non contrôlée).
-  - Partie 2 (PR B, après la copie) : retrait de `vercel.json` ×2, `vercel_build.py`, `SANS_SERVEUR`,
-    `FICHIERS_EN_BASE`, de la colonne `donnees` et de `sortir_fichiers_de_la_base` ; mise en pause des projets
-    Vercel `mathnexus` et `mathnexus-api` (accord d'Alseny). Ni le projet Vercel ni la base Neon ne sont supprimés.
+  - Partie 2 (PR #15, fusionnée par Alseny le 05/12 **avant** la copie) : retrait de `vercel.json` ×2,
+    `vercel_build.py`, `pyproject.toml`, `SANS_SERVEUR`, cache en base, `FICHIERS_EN_BASE`, colonne `donnees`
+    (migration 0004 à garde-fou), `sortir_fichiers_de_la_base`. Vercel a redéployé ce code sans migrer Neon (plus de
+    `vercel_build.py`) : la colonne `donnees` de Neon et ses photos sont intactes.
+  - Partie 3 (PR #16) : copie compatible avec ce `main` — `exporter_base` ajoute le contenu de l'ancienne colonne
+    (SQL brut, si elle existe) en `ancien_contenu_base64`, `importer_base` le range sur le disque dans la même
+    transaction (`devoirs.fichiers.ranger_ancien_contenu` : métadonnées retirées, relu et comparé, fichiers effacés
+    si la transaction est annulée) ; `bascule.sh bilan` et `copier` rétablis ; **`bascule.sh tout app.<domaine>`** :
+    domaine → essai-v1 → bilan (→ copier si « oui ») → sauvegarde (`sudo systemctl start`) → téléchargement de la
+    copie → `verifier_serveur.sh` → commande d'essai de restauration pour le PC ; étapes réussies sautées à la
+    relance (journal). 259 tests serveur (SQLite et PostgreSQL 16), 192 de déploiement ; mutations vérifiées.
+  - Reste : mise en pause des projets Vercel `mathnexus` et `mathnexus-api` une fois le site vérifié sur le
+    domaine (accord d'Alseny). Ni les projets Vercel ni la base Neon ne sont supprimés.
 - Non vérifié ici : la version en ligne sur Vercel ; la sauvegarde vers le vrai B2 et l'essai sur le vrai serveur
   (Docker Hub refusé dans la session : pile démarrée par la CI seulement).
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
@@ -496,3 +507,13 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   d'abord (la colonne `donnees` sert encore à la copie), le retrait de Vercel ensuite ; 6) projets Vercel mis en
   pause, jamais supprimés ; base Neon gardée. Vérifié : la CSP de Caddy (`img-src 'self' data:`) suffit aux
   parcours préchargés (aucune image externe, seulement des vidéos GitHub Pages, permises par `media-src https:`).
+
+- 2026-12-05 — Lot 1f, suite (carte blanche). Alseny n'avait pas encore de domaine : `mathnexus.com` pris,
+  `mathnexus.net` acheté chez OVH (8 500 FCFA TTC la 1re année, 11 800/an ensuite ; OVH plutôt que Contabo : moins
+  cher et domaine indépendant du serveur, utile pour une migration vers Stellarix). La PR #15 (retrait de Vercel)
+  a été fusionnée avant la copie ; Vercel l'a déployée sans migrer Neon. Décision : rendre la copie compatible avec
+  ce `main` (contenu de l'ancienne colonne exporté en SQL brut et rangé sur le disque à l'import) plutôt que revenir
+  en arrière, et tout regrouper dans `bascule.sh tout` pour réduire les gestes d'Alseny à : DNS chez OVH, deux
+  variables GitHub (`URL_SITE`, `DEPLOIEMENT_ACTIF`), l'adresse de Neon, une ligne sur le serveur, l'essai de
+  restauration depuis le PC (clé privée). La session ne peut ni joindre le serveur (SSH), ni écrire les variables
+  GitHub (proxy), ni toucher au DNS d'OVH (pas de connecteur).
