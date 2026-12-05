@@ -362,6 +362,17 @@ Tout se fait sans sudo, depuis le dossier du dépôt, avec `deploiement/serveur/
 même verrou que le déploiement automatique (jamais les deux en même temps) et s'ajoute à
 `~/.mathnexus-bascule/journal.log`.
 
+**Le plus court** : le DNS (8.1) et l'adresse de Neon prête (8.4), puis une seule ligne sur le serveur :
+
+```bash
+cd ~/mathnexus-plateforme && git fetch && mathnexus-deployer deployer $(git rev-parse origin/main) \
+  && bash deploiement/serveur/bascule.sh tout app.<domaine>
+```
+
+`tout` enchaîne 8.2, 8.3, 8.4 et 8.5 (la copie seulement si « Données réelles : oui »), lance une sauvegarde,
+télécharge la copie, passe `verifier_serveur.sh`, et affiche la commande d'essai de restauration à lancer depuis le
+PC (7.5). Chaque étape déjà réussie est sautée : après une panne, on relance la même ligne.
+
 ### 8.1 Le DNS (site d'OVH)
 
 Zone DNS du domaine : un enregistrement **A** `app` → l'IP du serveur, TTL court (3600 ou moins). **Aucun AAAA**
@@ -391,14 +402,31 @@ jetable (image Playwright de la version du dépôt). Les comptes d'essai sont cr
 hasard, jamais affichés) et **effacés juste après, même en cas d'échec**, avec leurs devoirs et leurs photos.
 Refusé si la base contient des données réelles : à faire **avant** la copie (8.5).
 
-### 8.4 La base de Vercel (fait une fois, au lot 1f)
+### 8.4 Ce que contient la base de Vercel
 
-Au lot 1f, `bascule.sh` savait aussi lire la base de Vercel (`bilan` : nombres de lignes et verdict « données
-réelles ») et la copier sur le serveur (`copier` : copie de sécurité, `exporter_base` sur Neon, import en une seule
-transaction, photos sorties vers le disque, mêmes nombres de lignes des deux côtés). Ces deux actions, la colonne
-`donnees` et le reste du code propre à Vercel ont été retirés ensuite (PR suivante) ; voir le Journal du
-`CLAUDE.md` pour le résultat. Pour un futur changement de serveur : `manage.py exporter_base` sur l'ancien,
-`manage.py importer_base --remplacer` sur le nouveau, le volume `fichiers` en `tar`, puis `verifier_fichiers`.
+L'adresse de la base : Vercel → onglet **Storage** → `mathnexus` → **Open in Neon** → **Connect** → décocher
+« Connection pooling » → copier l'adresse (`postgresql://…neon.tech/neondb?sslmode=require`).
+
+```bash
+bash deploiement/serveur/bascule.sh bilan     # coller l'adresse (clic droit) : rien ne s'affiche
+```
+
+Lecture seule : nombres de lignes et verdict « Données réelles : oui (…) » ou « non ». L'adresse ne passe ni par la
+ligne de commande ni par un fichier du serveur.
+
+### 8.5 Copier la base de Vercel (si « Données réelles : oui »)
+
+```bash
+bash deploiement/serveur/bascule.sh copier    # même adresse
+```
+
+Dans l'ordre : copie de sécurité de la base **et** des fichiers du serveur (`~/.mathnexus-bascule/avant-copie-<date>`),
+export de Neon (`exporter_base` : indépendant des versions de PostgreSQL ; les photos et sujets de l'ancienne
+colonne `donnees` de Vercel, que le code ne connaît plus, y sont ajoutés en SQL brut), site arrêté, import en
+**une seule transaction** (`importer_base --remplacer`, qui range ces photos et sujets sur le disque ; au moindre
+échec, base et fichiers du serveur sont remis tels quels), `verifier_fichiers`, mêmes nombres de lignes que Neon,
+redémarrage, site vérifié. Tout le monde se reconnecte une fois (les sessions ne sont pas copiées). Puis une
+sauvegarde et un essai de restauration (7.4 et 7.5).
 
 ## Au quotidien
 
@@ -462,10 +490,14 @@ et chaque sujet a le sien. Place prise :
 - En CI, après le démarrage de la pile : vraie sauvegarde (vrais `pg_dump`, `age`, `rclone` vers un dossier local
   qui joue B2), `liste`, `telecharger`, refus d'une autre clé, puis vrai essai de restauration : la pile d'essai a
   le même fichier et les mêmes lignes que la production.
-- `test_bascule.py` lance le vrai `bascule.sh` avec de faux `docker`, `curl` et `getent` : refus d'un nom invalide,
-  d'un DNS qui ne donne pas l'IP du serveur ou qui a une IPv6 ; `.env` changé ligne à ligne (secrets intacts, 600,
-  copie gardée), remis si le site ne répond pas ; scénario V1 avec des mots de passe jamais affichés ni passés en
-  ligne de commande, comptes effacés même en cas d'échec.
+- `test_bascule.py` lance le vrai `bascule.sh` avec de faux `docker`, `curl`, `getent`, `sudo`, `systemctl` et
+  `mathnexus-restaurer` : refus d'un nom invalide, d'un DNS qui ne donne pas l'IP du serveur ou qui a une IPv6 ;
+  `.env` changé ligne à ligne (secrets intacts, 600, copie gardée), remis si le site ne répond pas ; scénario V1
+  avec des mots de passe jamais affichés ni passés en ligne de commande, comptes effacés même en cas d'échec ;
+  adresse de Neon refusée si ce n'est pas Neon, jamais en ligne de commande ; copie dans l'ordre (copie de sécurité
+  avant d'arrêter le site, fichiers d'avant remis si l'import échoue), échec net si `verifier_fichiers` échoue ou
+  si les nombres de lignes diffèrent ; `tout` dans l'ordre, étapes faites sautées à la relance, pas de copie sans
+  données réelles, arrêt au premier échec (scénario, sauvegarde, vérification).
 - `test_workflows.py` : déploiement seulement après les trois tâches de la CI, sur un push dans `main`, une fois
   activé ; droits en lecture ; environnement `production` ; empreinte du serveur épinglée ; clé effacée du
   runner. La syntaxe des workflows est vérifiée par actionlint en CI.

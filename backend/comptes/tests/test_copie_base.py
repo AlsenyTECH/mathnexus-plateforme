@@ -102,3 +102,58 @@ def test_apres_la_copie_chaque_ligne_retrouve_son_fichier(base_vercel, tmp_path)
     sortie = io.StringIO()
     call_command("verifier_fichiers", stdout=sortie)
     assert "2 fichier(s) vérifié(s)." in sortie.getvalue()
+
+
+# --- Ancienne base de Vercel : photos et sujets dans la colonne « donnees », retirée du code au lot 1f ---------
+
+@pytest.fixture
+def colonne_vercel(base_vercel):
+    """Remet la colonne « donnees » (comme dans la base Neon de Vercel) et y range un sujet sans fichier."""
+    from django.db import connection
+
+    type_binaire = "bytea" if connection.vendor == "postgresql" else "BLOB"
+    devoir = Devoir.objects.get()
+    sujet = PieceJointe.objects.create(devoir=devoir, nom="ancien.pdf", type_mime="application/pdf", taille=0)
+    with connection.cursor() as c:
+        for table in ("devoirs_photo", "devoirs_piecejointe"):
+            c.execute(f"ALTER TABLE {table} ADD COLUMN donnees {type_binaire} NULL")
+        c.execute("UPDATE devoirs_piecejointe SET donnees = %s WHERE id = %s", [ANCIEN_PDF, sujet.pk.hex
+                  if connection.vendor == "sqlite" else sujet.pk])
+    yield sujet
+    with connection.cursor() as c:
+        for table in ("devoirs_photo", "devoirs_piecejointe"):
+            c.execute(f"ALTER TABLE {table} DROP COLUMN donnees")
+
+
+ANCIEN_PDF = b"%PDF-1.4\n% sujet range en base sur Vercel\n"
+
+
+def test_le_contenu_de_l_ancienne_colonne_est_exporte(colonne_vercel):
+    objets = json.loads(exporter())
+    sujet = next(o for o in objets if o["model"] == "devoirs.piecejointe" and o["pk"] == str(colonne_vercel.pk))
+    assert sujet["fields"]["ancien_contenu_base64"]
+    assert sum("ancien_contenu_base64" in o["fields"] for o in objets) == 1
+
+
+def test_l_import_range_l_ancien_contenu_sur_le_disque(colonne_vercel, tmp_path):
+    export = exporter()
+    importer(tmp_path, export, "--remplacer")
+    sujet = PieceJointe.objects.get(pk=colonne_vercel.pk)
+    assert sujet.fichier and sujet.fichier.read() == ANCIEN_PDF and sujet.taille == len(ANCIEN_PDF)
+    sortie = io.StringIO()
+    call_command("verifier_fichiers", stdout=sortie)
+    assert "3 fichier(s) vérifié(s)." in sortie.getvalue()
+    entree = JournalAudit.objects.get(action="base_remplacee_par_import")
+    assert entree.details["fichiers_ranges"] == 1
+
+
+def test_disque_plein_pendant_l_import_ne_change_rien(colonne_vercel, tmp_path, settings):
+    from devoirs.stockage import stockage_prive
+
+    export, avant = exporter(), compter()
+    fichiers_avant = sorted(stockage_prive().listdir("sujets")[1])
+    settings.FICHIERS_ESPACE_MINIMUM = 10 ** 18
+    with pytest.raises(Exception):
+        importer(tmp_path, export, "--remplacer")
+    assert compter() == avant
+    assert sorted(stockage_prive().listdir("sujets")[1]) == fichiers_avant
