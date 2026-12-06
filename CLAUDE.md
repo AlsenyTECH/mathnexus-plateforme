@@ -352,8 +352,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     ni la base Neon ne sont supprimés : à faire seulement sur demande explicite d'Alseny.
   - Copie de sécurité du serveur d'avant la copie : `~/.mathnexus-bascule/avant-copie-20261206T023820Z` (données
     d'essai seulement), à effacer quand Alseny le veut.
-- Non vérifié au moment d'écrire : la tâche `deployer` lancée par la CI après une fusion (première fois avec
-  la variable du dépôt : le commit qui ajoute cette ligne).
+- Déploiement automatique vérifié le 06/12/2026 : push de `9c09667` sur `main` → CI verte → tâche `deployer` verte.
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
   passe : `test_shellcheck` échoue en local pour cette seule raison.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
