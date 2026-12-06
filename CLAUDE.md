@@ -361,6 +361,14 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   vérifie `/api/sante/` vu d'Internet. 1h : `compresserImage` vise 300 Ko (1600 → 1280 → 1024 px, qualité
   0,82 → 0,5, original gardé s'il est léger ou illisible, EXIF retiré et orientation appliquée). 269 tests
   serveur, 39 Vitest. Gestes d'Alseny : `deploiement/README.md` section 9.
+- [x] **Lot 12 (système de design, 06/12/2026)** : `frontend/src/style/theme.css` chargé après `cahier.css` et
+  `index.css`, qui redéfinit leurs variables (palette de la maquette, bleu `#1c3bb0`) : tous les écrans prennent
+  l'identité sans être réécrits ; le texte des étapes garde ses titres manuscrits. Inter et Space Grotesk dans
+  `public/fonts` (fichiers OFL tirés de Fontsource, aucune dépendance ; CSP inchangée). Mode sombre (système ou
+  choix) et taille du texte (A− à A++) : `preferences.ts` + `ReglagesAffichage` dans l'en-tête. Composants dans
+  `composants/communs.tsx` : `Chargement` (squelette), `MessageErreur` (« Réessayer »), `Vide`, `BarreProgression`
+  (role progressbar), `Onglets` (motif ARIA, flèches) ; en-tête « Mn MathNexus » à `NavLink`. Contrastes AA testés
+  sur 14 paires en clair et en sombre (`tests/theme.test.ts`) ; sans réseau, message clair.
 - Déploiement automatique vérifié le 06/12/2026 : push de `9c09667` sur `main` → CI verte → tâche `deployer` verte.
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
   passe : `test_shellcheck` échoue en local pour cette seule raison.
@@ -571,3 +579,6 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   d'Alseny) sur `/api/sante/` plutôt qu'un script sur le serveur (un serveur arrêté ne peut pas prévenir) ;
   sécurité seulement dans unattended-upgrades, Docker exclu. Tests écrits avant (10 serveur, 4 Vitest, 5 de
   déploiement, rouges d'abord).
+- 2026-12-06 — Lot 12. Décisions : surcharger les variables existantes plutôt que réécrire chaque écran (aucune
+  fonctionnalité touchée) ; le cahier quadrillé reste pour le texte des étapes (la maquette ne montre pas
+  l'intérieur d'une étape) ; préférences dans `localStorage` (propres à l'appareil, aucune donnée au serveur).

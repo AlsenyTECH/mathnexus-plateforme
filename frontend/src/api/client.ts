@@ -67,12 +67,18 @@ export async function requete<T>(methode: Methode, chemin: string, corps?: unkno
       body = JSON.stringify(corps)
     }
   }
-  const reponse = await fetch('/api/' + chemin.replace(/^\//, ''), {
-    method: methode,
-    headers: entetes,
-    body,
-    credentials: 'same-origin',
-  })
+  let reponse: Response
+  try {
+    reponse = await fetch('/api/' + chemin.replace(/^\//, ''), {
+      method: methode,
+      headers: entetes,
+      body,
+      credentials: 'same-origin',
+    })
+  } catch {
+    // fetch n'échoue (sans réponse) que si le réseau manque : on le dit simplement.
+    throw new ErreurApi(0, { detail: 'Pas de connexion internet. Vérifie ta connexion, puis réessaie.' })
+  }
   if (reponse.status === 204) return undefined as T
   const texte = await reponse.text()
   let donnees: unknown = {}

@@ -14,7 +14,7 @@ import type {
   CopieACorriger, CopieEleve, DevoirEleve, DevoirProf, EtatDevoir, EvaluationResume, Membre, PhotoCopie,
   PieceJointe, Rendu, ResumeParcours, Sommaire, StatutDevoir, SuiviDevoir, TypeDevoir,
 } from '../api/types'
-import { Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
+import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { rendreFormules } from '../lecteur/maths'
 import { adresse, compresserImage, lienWhatsApp } from '../utilitaires'
 import { AnnoterPhoto } from './Annotation'
@@ -203,7 +203,7 @@ export function MesDevoirs({ groupe }: { groupe: string }) {
   return (
     <section className="bloc-devoirs">
       <h2>Mes devoirs</h2>
-      {!donnees?.length && <p className="discret">Aucun devoir pour l'instant.</p>}
+      {!donnees?.length && <Vide titre="Aucun devoir pour l'instant" texte="Quand ton prof donnera un travail, il apparaîtra ici avec sa date limite." />}
       <ul className="liste-devoirs">
         {[...enCours, ...autres.slice(0, 8)].map((d) => (
           <li key={d.id}>
@@ -503,7 +503,7 @@ export function DevoirsDeLaClasse({ groupe, eleves, parcours }: { groupe: string
       )}
       {devoirs.chargement && <Chargement />}
       <MessageErreur erreur={devoirs.erreur} />
-      {devoirs.donnees?.length === 0 && <p className="discret">Aucun devoir donné pour l'instant.</p>}
+      {devoirs.donnees?.length === 0 && <Vide titre="Aucun devoir donné" texte="Donne un premier travail avec le formulaire ci-dessus." />}
       <ul className="liste-devoirs">
         {devoirs.donnees?.map((d) => (
           <li key={d.id}>

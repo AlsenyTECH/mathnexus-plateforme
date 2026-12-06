@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import type { EtapeLue, EtapeSommaire, Groupe, ResumeParcours, Sommaire } from '../api/types'
-import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
+import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { Contenu } from '../lecteur/Contenu'
 import { useSession } from '../session'
 import { etapeAReprendre, numeroterEtapes } from '../utilitaires'
@@ -25,7 +25,7 @@ export function TableauDeBordClasse() {
       <SeanceDuJour groupe={groupe} />
       <MesDevoirs groupe={groupe} />
       <h2>Mes parcours</h2>
-      {parcours.donnees?.length === 0 && <p className="encart">Aucun parcours n'est encore ouvert dans ta classe.</p>}
+      {parcours.donnees?.length === 0 && <Vide titre="Aucun parcours ouvert" texte="Ton prof ouvrira bientôt le premier chapitre de ta classe." />}
       <ul className="liste-cartes">
         {parcours.donnees?.map((p) => (
           <li key={p.slug}>
