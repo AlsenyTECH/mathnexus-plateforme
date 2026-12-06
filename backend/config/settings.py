@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "devoirs",
     "suivi",
     "systeme",
+    "ressources",
 ]
 
 MIDDLEWARE = [

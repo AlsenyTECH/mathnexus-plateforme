@@ -1,3 +1,4 @@
+import { GestionSeries } from './Chapitre'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -117,6 +118,7 @@ export function ProgressionProf() {
           <OuvertureEtapes sommaire={s} ouvertes={ouvertes} basculer={basculer} />
         </section>
       )}
+      <GestionSeries groupe={groupe} slug={slug} />
       {t && (
         <section>
           <h2>Progression des élèves</h2>

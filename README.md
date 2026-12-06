@@ -138,7 +138,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET admin/contenus/versions/<id>/`, `.../etapes/<cle>/` | admin | Aperçu d'une version, brouillon compris |
 | `POST admin/contenus/versions/<id>/publier/` | admin | Publier (la précédente est archivée) |
 | `POST admin/groupes/<id>/parcours/`, `DELETE .../parcours/<slug>/` | admin | Rattacher, détacher un parcours |
-| `GET/POST groupes/<id>/devoirs/` | prof du groupe, admin | Devoirs donnés (avec le suivi : rendus, à corriger) ; donner un travail `{type, titre, consigne, eleve?, parcours?, cle_etape?, cle_evaluation?, date_limite?, note_sur?}` |
+| `GET/POST groupes/<id>/devoirs/` | prof du groupe, admin | Devoirs donnés (avec le suivi : rendus, à corriger) ; donner un travail `{type, titre, consigne, eleve?, parcours?, cle_etape?, cle_evaluation?, serie?, date_limite?, note_sur?}` (`type` : etape, evaluation, libre, serie) |
 | `GET groupes/<id>/parcours/<slug>/evaluations/` | prof du groupe, admin | Évaluations d'un parcours, pour les donner en devoir |
 | `GET/PATCH/DELETE devoirs/<id>/` | élève concerné (GET), prof | Le devoir ; pour le prof, l'état de chaque élève |
 | `GET mes-devoirs/?groupe=<id>` | élève | Ses devoirs et leur statut (`a_faire`, `en_retard`, `rendu`, `fait`, `corrige`) |
@@ -159,6 +159,11 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET groupes/<id>/eleves/<eleve>/` | prof de la classe, admin | Fiche élève : travaux, évaluations, progression, contacts |
 | `GET groupes/<id>/eleves/<eleve>/bilan/?jours=7` | prof de la classe, admin | Bilan pour le parent, prêt à envoyer |
 | `POST admin/comptes/<id>/reinitialiser-mot-de-passe/` | admin | Nouveau mot de passe provisoire (affiché une fois), appareils déconnectés |
+| `GET/POST groupes/<id>/parcours/<slug>/series/` | classe (GET), prof de la classe (POST) | Séries d'exercices du parcours ; déposer `titre`, `description`, `enonce` (PDF 10 Mo), `corrige?`, `corrige_publie_le?` |
+| `PATCH/DELETE series/<id>/` | prof de la classe | Modifier, `publier_corrige: true`, supprimer (fichiers compris) |
+| `GET series/<id>/enonce/` | classe | L'énoncé (PDF, après les droits) |
+| `GET/POST series/<id>/corrige/` | classe une fois publié (GET), prof (POST) | Le corrigé ; 403 avant publication |
+| `GET groupes/<id>/parcours/<slug>/evaluations-chapitre/` | classe | Évaluations du parcours, tentatives et meilleur résultat du compte |
 | `GET sante/` | public (sans cookie) | État : `{etat, base, cache, disque}`, 503 si une partie est en erreur (moniteur de disponibilité) |
 | `POST erreurs-client/` | public, 20/h | Erreur JavaScript du navigateur `{message, source?, ligne?, page?}` (adresse sans paramètres) ; 204 |
 
