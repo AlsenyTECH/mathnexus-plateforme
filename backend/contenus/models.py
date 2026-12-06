@@ -31,6 +31,11 @@ class Parcours(models.Model):
     matiere = models.ForeignKey(Matiere, on_delete=models.PROTECT, related_name="parcours")
     cycle = models.CharField(max_length=12)
     description = models.TextField(blank=True)
+    # Catalogue « Mes cours » (format 3, lot 13) : rangement par thème et tuile de couverture.
+    theme = models.CharField(max_length=80, blank=True)
+    niveau = models.CharField(max_length=40, blank=True)
+    couverture_symbole = models.CharField(max_length=24, blank=True)
+    couverture_couleur = models.CharField(max_length=7, blank=True)
     cree_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:

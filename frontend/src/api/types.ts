@@ -53,6 +53,15 @@ export interface ResumeParcours {
   ouverture: 'tout' | 'progressive'
   version: number
   avancement: Avancement
+  // Catalogue « Mes cours » (format 3, lot 13)
+  theme: string
+  niveau: string
+  couverture: { symbole: string; couleur: string }
+  nb_parties: number
+  nb_etapes: number
+  duree_min: number
+  reprendre: { cle: string; titre: string; partie: string } | null
+  derniere_activite: string | null
 }
 
 export type Acces = 'public' | 'inscrit' | 'premium'

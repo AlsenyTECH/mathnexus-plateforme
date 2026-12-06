@@ -129,7 +129,7 @@ puis `ia` et `offres`) n'est pas appliqué tel quel : `organisations` joue le r�
 ## Contrat avec le moteur de contenu
 
 `backend/contenus/FORMAT_PAQUET.md` et `backend/contenus/paquet.py` (`lire_paquet`) **font autorité** sur le format
-des paquets (format 2 aujourd'hui, `FORMAT_ACTUEL` ; le format 1 reste accepté). Le moteur produit exactement ce
+des paquets (format 3 depuis le lot 13, `FORMAT_ACTUEL` ; les formats 1 et 2 restent acceptés). Le moteur produit exactement ce
 format et vérifie ses paquets avec une copie exacte de `paquet.py` (son `controle.py`, surveillé par empreinte et
 par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spécification, validation, tests,
 `FORMAT_ACTUEL` augmenté, anciens formats toujours acceptés ; puis le moteur recopie `paquet.py`.
@@ -369,6 +369,13 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   `composants/communs.tsx` : `Chargement` (squelette), `MessageErreur` (« Réessayer »), `Vide`, `BarreProgression`
   (role progressbar), `Onglets` (motif ARIA, flèches) ; en-tête « Mn MathNexus » à `NavLink`. Contrastes AA testés
   sur 14 paires en clair et en sombre (`tests/theme.test.ts`) ; sans réseau, message clair.
+- [x] **Lot 13 (catalogue, 06/12/2026)** : **format 3** (`parcours.theme` obligatoire, `niveau`, `couverture`
+  {symbole texte ≤ 24, couleur #rrggbb lisible en blanc ≥ 4,5:1} ; formats 1 et 2 toujours acceptés ; un paquet
+  ancien n'efface pas le thème) ; `Parcours.theme/niveau/couverture_*` (migration 0002) ; `contenus/catalogue.py`
+  (valeurs des 14 parcours préchargés, posées par `preparer_pilote` sur les parcours sans thème ; couverture par
+  défaut) ; `GET groupes/<id>/parcours/` donne la carte et « reprendre » (dernière étape lue non validée, sinon la
+  première accessible). Front : `pages/Catalogue.tsx` (matières, « Reprendre là où tu t'es arrêté », cartes par
+  thème), `catalogue.ts`. 284 tests serveur, 59 Vitest. Le moteur doit recopier `paquet.py` (lot 3).
 - Déploiement automatique vérifié le 06/12/2026 : push de `9c09667` sur `main` → CI verte → tâche `deployer` verte.
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
   passe : `test_shellcheck` échoue en local pour cette seule raison.
@@ -582,3 +589,8 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
 - 2026-12-06 — Lot 12. Décisions : surcharger les variables existantes plutôt que réécrire chaque écran (aucune
   fonctionnalité touchée) ; le cahier quadrillé reste pour le texte des étapes (la maquette ne montre pas
   l'intérieur d'une étape) ; préférences dans `localStorage` (propres à l'appareil, aucune donnée au serveur).
+- 2026-12-06 — Lot 13. Décisions : couverture = tuile couleur + symbole en texte (comme la maquette ; pas d'image,
+  donc rien à téléverser ni à servir, CSP inchangée) ; valeurs des parcours préchargés dans le code plutôt que de
+  reconstruire leurs paquets (le moteur les apportera au lot 4) ; « reprendre » calculé à partir de
+  `derniere_ouverture_le` (déjà enregistré) ; séance du jour et devoirs restent en tête de la classe jusqu'au
+  tableau de bord élève (lot 14).

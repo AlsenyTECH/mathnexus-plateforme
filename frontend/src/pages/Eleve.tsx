@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import type { EtapeLue, EtapeSommaire, Groupe, ResumeParcours, Sommaire } from '../api/types'
-import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
+import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
 import { Contenu } from '../lecteur/Contenu'
 import { useSession } from '../session'
 import { etapeAReprendre, numeroterEtapes } from '../utilitaires'
 import { MesDevoirs } from './Devoirs'
 import { SeanceDuJour } from './Suivi'
+import { Catalogue } from './Catalogue'
 
 const RAISONS: Record<string, string> = {
   premium: 'Offre Premium',
@@ -19,25 +20,13 @@ export function TableauDeBordClasse() {
   const g = useDonnees(() => api.get<Groupe>(`groupes/${groupe}/`), [groupe])
   const parcours = useDonnees(() => api.get<ResumeParcours[]>(`groupes/${groupe}/parcours/`), [groupe])
   return (
-    <Cadre titre={g.donnees ? `${g.donnees.nom} · ${g.donnees.annee_libelle}` : undefined}>
-      {(g.chargement || parcours.chargement) && <Chargement />}
-      <MessageErreur erreur={g.erreur ?? parcours.erreur} />
+    <Cadre>
+      {g.donnees && <p className="fil">{g.donnees.nom} · {g.donnees.annee_libelle}</p>}
       <SeanceDuJour groupe={groupe} />
       <MesDevoirs groupe={groupe} />
-      <h2>Mes parcours</h2>
-      {parcours.donnees?.length === 0 && <Vide titre="Aucun parcours ouvert" texte="Ton prof ouvrira bientôt le premier chapitre de ta classe." />}
-      <ul className="liste-cartes">
-        {parcours.donnees?.map((p) => (
-          <li key={p.slug}>
-            <Link className="carte-parcours" to={`/classe/${groupe}/${p.slug}`}>
-              <span className="carte-matiere">{p.matiere}</span>
-              <strong>{p.titre}</strong>
-              {p.description && <span className="carte-desc">{p.description}</span>}
-              <BarreAvancement {...p.avancement} />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {(g.chargement || parcours.chargement) && <Chargement />}
+      <MessageErreur erreur={g.erreur ?? parcours.erreur} onReessayer={() => { g.recharger(); parcours.recharger() }} />
+      {parcours.donnees && <Catalogue groupe={groupe} parcours={parcours.donnees} />}
     </Cadre>
   )
 }

@@ -1,4 +1,4 @@
-# Format des paquets de parcours (format 2)
+# Format des paquets de parcours (format 3)
 
 Le moteur de parcours produit, pour chaque parcours, une archive ZIP que la plateforme importe.
 
@@ -13,7 +13,8 @@ evaluations/carte-sortie.json      (format 2)
 | Format | Ce qu'il apporte | Accepté |
 | --- | --- | --- |
 | 1 | manifeste + fragments HTML | oui, sans limite de date |
-| 2 | + évaluations en données ([plus bas](#format-2--les-évaluations-en-données)) | oui (`FORMAT_ACTUEL`) |
+| 2 | + évaluations en données ([plus bas](#format-2--les-évaluations-en-données)) | oui |
+| 3 | + catalogue : `theme` (obligatoire), `niveau`, `couverture` ([plus bas](#format-3--le-catalogue)) | oui (`FORMAT_ACTUEL`) |
 
 Un paquet au format 1 reste valable tel quel. Le champ `evaluations` n'existe qu'à partir du format 2.
 
@@ -143,3 +144,28 @@ les fragments ; les formules restent en TeX.
 
 Chaque import crée une nouvelle **version en brouillon**. L'admin la prévisualise, puis la publie :
 la version publiée précédente est archivée. Un paquet identique au dernier importé est refusé.
+
+
+## Format 3 : le catalogue
+
+Trois champs de plus dans `parcours`, pour la page « Mes cours » (chapitres rangés par thème, en cartes) :
+
+```json
+"parcours": {
+  "slug": "nombres-complexes", "titre": "Nombres complexes", "matiere": "Mathématiques", "cycle": "lycee",
+  "theme": "Nombres complexes et géométrie",
+  "niveau": "Terminale",
+  "couverture": {"symbole": "z = a + ib", "couleur": "#0f6e78"}
+}
+```
+
+| Champ | Règle |
+| --- | --- |
+| `theme` | **obligatoire** au format 3, texte de 80 caractères au plus ; les parcours d'un même thème sont rangés ensemble |
+| `niveau` | facultatif, 40 caractères au plus (« Terminale », « ECG1 », « M1 ») ; affiché en étiquette sur la carte |
+| `couverture` | facultatif ; exactement `symbole` (texte de 1 à 24 caractères, sans `<`, `>` ni `&`) et `couleur` (`#rrggbb`) |
+
+Le symbole est écrit en blanc sur la couleur : une couleur trop claire (contraste inférieur à 4,5:1 avec le blanc)
+est refusée. Pas d'image : rien à téléverser ni à servir. Sans couverture, la plateforme en fabrique une (initiales
+du titre, couleur de sa palette). Un paquet au format 1 ou 2 réimporté **n'efface pas** le thème, le niveau ni la
+couverture posés par une version précédente ou par le catalogue des parcours préchargés (`contenus/catalogue.py`).

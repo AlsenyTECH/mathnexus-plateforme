@@ -39,6 +39,11 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, **_):
+        from contenus.catalogue import appliquer_catalogue_initial
+
+        n = appliquer_catalogue_initial()  # lot 13 : thème et couverture des parcours préchargés (une fois)
+        if n:
+            self.stdout.write(f"Catalogue : thème et couverture posés sur {n} parcours.")
         organisation = Organisation.objects.order_by("cree_le").first()
         annee = AnneeScolaire.objects.filter(en_cours=True).first() or AnneeScolaire.objects.first()
         if organisation is None or annee is None:
