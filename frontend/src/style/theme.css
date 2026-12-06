@@ -281,6 +281,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--pen);box-shadow:0 0 0
 .rappel-revision{background:var(--pen-bg);border-color:var(--pen)}
 .rappel-revision a{color:var(--pen)}
 
+/* ---------- finitions (lot 9) ---------- */
+.bareme{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;display:grid;gap:8px}
+.ligne-bareme{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:10px;align-items:center}
+.apercu-evaluation .bonne{color:var(--prof);font-weight:700}
+.apercu-evaluation .explication{border-left:3px solid var(--prof);padding-left:10px;margin:6px 0}
+.lien-bouton{background:none;border:0;padding:4px 0;color:var(--pen);cursor:pointer;font:inherit;text-align:left}
+.lien-bouton[aria-pressed="true"]{font-weight:700}
+
 /* ---------- fiche élèves-parents (lot 2), imprimable ---------- */
 .guide{max-width:760px;margin:0 auto;padding:28px 20px 48px;display:grid;gap:18px}
 .guide-tete{display:flex;align-items:center;gap:14px;flex-wrap:wrap}

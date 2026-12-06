@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { surveillerRappels } from '../pwa'
 import { api } from '../api/client'
 import type { AujourdhuiDonnees, Indicateur, Rappel, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
 import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
@@ -115,6 +117,18 @@ export function ListeRappels({ rappels, lire }: { rappels: Rappel[]; lire: (id: 
   )
 }
 
+/** Lot 9 : proposer les notifications (une seule fois, sur demande de l'élève). */
+function ActiverNotifications() {
+  const [etat, setEtat] = useState(typeof Notification === 'undefined' ? 'impossible' : Notification.permission)
+  useEffect(() => (etat === 'granted' ? surveillerRappels() : undefined), [etat])
+  if (etat !== 'default') return null
+  return (
+    <button type="button" className="btn ghost petit" onClick={() => void Notification.requestPermission().then(setEtat)}>
+      Recevoir mes rappels en notification
+    </button>
+  )
+}
+
 export function PageTableauEleve() {
   const { groupe = '' } = useParams()
   const { session } = useSession()
@@ -123,6 +137,7 @@ export function PageTableauEleve() {
   return (
     <Cadre>
       {rappels.donnees && <ListeRappels rappels={rappels.donnees} lire={(id) => void api.post(`mes-rappels/${id}/lu/`).then(rappels.recharger)} />}
+      <ActiverNotifications />
       <SeanceDuJour groupe={groupe} />
       {t.chargement && <Chargement />}
       <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />

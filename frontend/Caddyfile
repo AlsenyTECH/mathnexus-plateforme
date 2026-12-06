@@ -35,6 +35,13 @@
 		file_server
 	}
 
+	# Le service worker (lot 9) : toujours revérifié, pour qu'une nouvelle version arrive au prochain chargement
+	handle /sw.js {
+		root * /srv
+		header Cache-Control "no-cache"
+		file_server
+	}
+
 	# Toute autre adresse est une page de l'application React
 	handle {
 		root * /srv

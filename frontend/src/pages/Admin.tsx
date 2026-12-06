@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
+import { Contenu } from '../lecteur/Contenu'
 import type { CompteEnAttente, GroupeAdmin, ParcoursCatalogue, ResumeVersion } from '../api/types'
 import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { lireListe, lienWhatsApp, messageCodeClasse } from '../utilitaires'
@@ -280,6 +282,7 @@ export function Contenus() {
                     <td>{v.nombre_etapes}</td>
                     <td>{new Date(v.importee_le).toLocaleString('fr-FR')}</td>
                     <td>
+                      <Link className="btn ghost petit" to={`/admin/contenus/versions/${v.id}`}>Aperçu</Link>{' '}
                       {v.statut !== 'publiee' && (
                         <button type="button" className="btn petit" onClick={async () => {
                           await api.post(`admin/contenus/versions/${v.id}/publier/`)
@@ -294,6 +297,36 @@ export function Contenus() {
           </li>
         ))}
       </ul>
+    </Cadre>
+  )
+}
+
+/** Lot 9 : aperçu d'une version (brouillon compris), étape par étape, évaluations avec leurs bonnes réponses. */
+export function ApercuVersion() {
+  const { version = '' } = useParams()
+  const v = useDonnees(() => api.get<{ parcours: string; numero: number; statut: string; parties: { cle: string; titre: string; etapes: { cle: string; titre: string }[] }[] }>(`admin/contenus/versions/${version}/`), [version])
+  const [cle, setCle] = useState<string | null>(null)
+  const etape = useDonnees(() => (cle ? api.get<{ titre: string; html: string }>(`admin/contenus/versions/${version}/etapes/${cle}/`) : Promise.resolve(undefined)), [version, cle])
+  return (
+    <Cadre titre={v.donnees ? `Aperçu · ${v.donnees.parcours} v${v.donnees.numero}` : 'Aperçu'}>
+      <p className="fil"><Link to="/admin/contenus">← Contenus</Link></p>
+      <MessageErreur erreur={v.erreur ?? etape.erreur} />
+      <div className="chapitre-grille">
+        <section className="lesson carte">
+          {!cle && <p className="discret">Choisis une étape.</p>}
+          {etape.donnees && <><h2>{etape.donnees.titre}</h2><Contenu html={etape.donnees.html} prefixeNotes="apercu" apercuVersion={version} /></>}
+        </section>
+        <aside className="carte">
+          {v.donnees?.parties.map((p) => (
+            <div key={p.cle}>
+              <p className="nav-part">{p.titre}</p>
+              <ul className="liste-simple">
+                {p.etapes.map((e) => <li key={e.cle}><button type="button" className="lien-bouton" aria-pressed={cle === e.cle} onClick={() => setCle(e.cle)}>{e.titre}</button></li>)}
+              </ul>
+            </div>
+          ))}
+        </aside>
+      </div>
     </Cadre>
   )
 }

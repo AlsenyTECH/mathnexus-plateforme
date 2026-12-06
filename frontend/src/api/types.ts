@@ -179,6 +179,7 @@ export interface Devoir {
   cle_etape: string | null
   cle_evaluation: string | null
   serie: { id: string; titre: string } | null
+  bareme: { intitule: string; points: number }[]
   eleve: string | null
   eleve_nom: string | null
   cree_le: string
@@ -221,6 +222,7 @@ export interface Rendu {
   commentaire: string
   correction: string
   corrige_le: string | null
+  points_bareme: number[]
   photos: PhotoCopie[]
   photos_correction: PhotoCopie[]
 }
