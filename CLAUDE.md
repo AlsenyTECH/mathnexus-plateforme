@@ -106,6 +106,7 @@ backend/
                    metadonnees.py = photos sans EXIF/XMP ; photos.py = types et tailles
   ressources/      séries d'exercices (Serie, Document PDF) d'un parcours dans une classe (lot 10)
   suivi/           séance du jour, tableau de classe, fiche élève, bilan parent ; tableaux.py = tableaux de bord (lot 14)
+  seances/         séance en direct, questions éclair, « Je ne comprends pas » (lot 15)
   systeme/         santé, suivi des erreurs (lot 1g) ; tâches Celery au lot 6
 frontend/src/
   api/             client (cookie + CSRF ; GET, POST, PUT, PATCH, DELETE) et types
@@ -200,8 +201,14 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   8 dernières notes sur 20 et moyenne de la classe, progression par chapitre, points faibles du carnet),
   `GET groupes/<id>/tableau-prof/` (copies à corriger, moyenne, rendus à temps, résultats par devoir, questions les
   plus ratées, élèves à suivre : retards, moyenne en baisse, inactivité 7 j, carnet ≥ 10), `GET aujourdhui/` (vue
-  « Aujourd'hui » du prof, toutes classes ; les questions arrivent au lot 15). Front : `pages/Tableaux.tsx` (courbe
+  « Aujourd'hui » du prof, toutes classes ; questions des élèves depuis le lot 15). Front : `pages/Tableaux.tsx` (courbe
   SVG + tableau caché pour les lecteurs d'écran), navigation de classe « Mes cours / Tableau de bord / Carnet ».
+- [x] **Lot 15** : module `seances` : séance en direct (une active par classe, mode suivre/libre, présences vues
+  dans les 20 s), questions éclair (bonne réponse cachée aux élèves jusqu'à « Montrer la correction », histogramme
+  pour le prof, réponse refusée une fois close), « Je ne comprends pas » (`QuestionEleve`, 10/h, élèves seulement,
+  dans « Aujourd'hui » et le décompte de la séance, « Vu » par le prof). Front : `pages/Direct.tsx` (`useSondage`
+  2,5 s, en pause si l'onglet est caché ; pages séance prof et élève ; bandeau « En direct » dans la classe ;
+  bouton « Je ne comprends pas » sous chaque étape ; « Lancer une séance en direct » sur la page du parcours).
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -295,3 +302,7 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   « Mes cours » reste l'accueil de la classe, avec un rappel « Aujourd'hui : N choses à faire » vers le tableau de
   bord (séance du jour et devoirs y passent). État du CLAUDE.md condensé (le détail des lots 1a–1f reste au Journal
   et dans `deploiement/README.md`).
+- 2026-12-06 — Lot 15. Décisions : interrogation (2,5 s, 15 s pour le bandeau) plutôt que WebSocket (aucun
+  changement de Caddy, de gunicorn ni du proxy ; reprise toute seule après une coupure 3G) ; choix des questions
+  éclair en texte simple (pas de HTML à nettoyer) ; une seule question ouverte à la fois ; présence = vu dans les
+  20 dernières secondes ; « Je ne comprends pas » réservé aux élèves (le prof reçoit, il n'envoie pas).

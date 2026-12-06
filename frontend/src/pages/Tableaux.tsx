@@ -189,7 +189,7 @@ export function TableauProfClasse({ groupe }: { groupe: string }) {
   )
 }
 
-export function VueAujourdhui({ a }: { a: AujourdhuiDonnees }) {
+export function VueAujourdhui({ a, resoudre }: { a: AujourdhuiDonnees; resoudre?: (id: string) => void }) {
   return (
     <section className="aujourdhui">
       <h2>Aujourd’hui</h2>
@@ -206,7 +206,12 @@ export function VueAujourdhui({ a }: { a: AujourdhuiDonnees }) {
           <h3>Questions d’élèves</h3>
           {a.questions.length === 0 ? <p className="discret">Aucune question d’élève en attente.</p> : (
             <ul className="liste-simple">
-              {a.questions.map((q) => <li key={q.id}><strong>{q.eleve}</strong> ({q.classe}) sur <Link to={`/prof/${q.groupe}/${q.parcours}`}>{q.etape_titre}</Link> : « {q.texte} »</li>)}
+              {a.questions.map((q) => (
+                <li key={q.id}>
+                  <strong>{q.eleve}</strong> ({q.classe}) sur <Link to={`/prof/${q.groupe}/${q.parcours}`}>{q.etape_titre}</Link>{q.texte ? <> : « {q.texte} »</> : null}{' '}
+                  {resoudre && <button type="button" className="btn ghost petit" onClick={() => resoudre(q.id)}>Vu<span className="sr-only"> : question de {q.eleve}</span></button>}
+                </li>
+              ))}
             </ul>
           )}
         </div>
@@ -227,5 +232,5 @@ export function Aujourdhui() {
   const a = useDonnees(() => api.get<AujourdhuiDonnees>('aujourdhui/'), [])
   if (a.chargement) return <Chargement lignes={1} />
   if (a.erreur) return <MessageErreur erreur={a.erreur} onReessayer={a.recharger} />
-  return a.donnees ? <VueAujourdhui a={a.donnees} /> : <Vide titre="Rien pour aujourd’hui" />
+  return a.donnees ? <VueAujourdhui a={a.donnees} resoudre={(id) => void api.patch(`questions-eleves/${id}/`, { resolue: true }).then(a.recharger)} /> : <Vide titre="Rien pour aujourd’hui" />
 }

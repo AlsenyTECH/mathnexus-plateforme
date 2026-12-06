@@ -21,6 +21,8 @@ const PageDevoirEleve = lazy(() => devoirs().then((m) => ({ default: m.PageDevoi
 const SuiviDevoir = lazy(() => devoirs().then((m) => ({ default: m.SuiviDevoir })))
 const CorrigerCopie = lazy(() => devoirs().then((m) => ({ default: m.CorrigerCopie })))
 const PageTableauEleve = lazy(() => import('./pages/Tableaux').then((m) => ({ default: m.PageTableauEleve })))
+const PageSeanceEleve = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceEleve })))
+const PageSeanceProf = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceProf })))
 const PageCarnet = lazy(() => suivi().then((m) => ({ default: m.PageCarnet })))
 const PageFicheEleve = lazy(() => suivi().then((m) => ({ default: m.PageFicheEleve })))
 const ComptesEnAttente = lazy(() => admin().then((m) => ({ default: m.ComptesEnAttente })))
@@ -57,11 +59,13 @@ export function Itineraires() {
       <Route path="/classe/:groupe" element={<Protege><TableauDeBordClasse /></Protege>} />
       <Route path="/classe/:groupe/devoirs/:devoir" element={<Protege><PageDevoirEleve /></Protege>} />
       <Route path="/classe/:groupe/tableau" element={<Protege><PageTableauEleve /></Protege>} />
+      <Route path="/classe/:groupe/direct" element={<Protege><PageSeanceEleve /></Protege>} />
       <Route path="/classe/:groupe/carnet" element={<Protege><PageCarnet /></Protege>} />
       <Route path="/classe/:groupe/:slug" element={<Protege><PageChapitre /></Protege>} />
       <Route path="/classe/:groupe/:slug/:cle" element={<Protege><LecteurEtape /></Protege>} />
       <Route path="/prof" element={<Protege><MesClasses /></Protege>} />
       <Route path="/prof/:groupe" element={<Protege><ClasseProf /></Protege>} />
+      <Route path="/prof/:groupe/direct" element={<Protege><PageSeanceProf /></Protege>} />
       <Route path="/prof/:groupe/devoirs/:devoir" element={<Protege><SuiviDevoir /></Protege>} />
       <Route path="/prof/:groupe/eleves/:eleve" element={<Protege><PageFicheEleve /></Protege>} />
       <Route path="/prof/:groupe/devoirs/:devoir/:eleve" element={<Protege><CorrigerCopie /></Protege>} />

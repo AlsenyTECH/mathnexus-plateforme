@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DependencyList, type KeyboardEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type DependencyList, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, matchPath, Navigate, NavLink, useLocation } from 'react-router-dom'
 import { enregistrerPreferences, lirePreferences, TAILLES, THEMES, type Preferences } from '../preferences'
 import { ErreurApi } from '../api/client'
@@ -135,6 +135,9 @@ export function ReglagesAffichage() {
   )
 }
 
+// Chargé à la demande (lot 15) : le bandeau « En direct » interroge le serveur toutes les 15 s dans une classe.
+const BandeauDirectDiffere = lazy(() => import('../pages/Direct').then((m) => ({ default: m.BandeauDirect })))
+
 const initiales = (prenom?: string, nom?: string) => `${(prenom ?? '')[0] ?? ''}${(nom ?? '')[0] ?? ''}`.toUpperCase()
 
 /** Protège une page : il faut une session, et le cas échéant le bon rôle. */
@@ -196,6 +199,7 @@ export function Cadre({ children, titre }: { children: ReactNode; titre?: string
         </div>
       </header>
       <main className="cadre-contenu" id="contenu">
+        {u && classe && !lieu.pathname.endsWith('/direct') && <Suspense fallback={null}><BandeauDirectDiffere groupe={classe} /></Suspense>}
         {titre && <h1 className="cadre-titre">{titre}</h1>}
         {children}
       </main>

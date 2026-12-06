@@ -248,6 +248,32 @@ input:focus,select:focus,textarea:focus{border-color:var(--pen);box-shadow:0 0 0
 .aujourdhui > h2{margin:0 0 12px}
 .rappel-jour{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;background:var(--pen-bg);color:var(--pen);border:1px solid var(--pen);border-radius:var(--r-carte);padding:12px 16px;text-decoration:none;margin-bottom:8px}
 
+/* ---------- séance en direct, « Je ne comprends pas » (lot 15) ---------- */
+.bandeau-direct{display:flex;align-items:center;gap:8px;background:var(--rouge-bg);color:var(--rouge);border:1px solid var(--rouge);border-radius:var(--r-carte);padding:10px 16px;text-decoration:none;margin-bottom:14px}
+.pastille-direct{width:10px;height:10px;border-radius:50%;background:var(--rouge);display:inline-block;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.seance-tete{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-carte);padding:12px 16px;margin-bottom:14px}
+.seance-tete .btn{margin-left:auto}
+.seance-eleve,.seance-prof{display:grid;gap:14px}
+.question-eclair h2{margin:4px 0 10px;font-size:1.2rem}
+.choix-eclair{border:0;padding:0;margin:0;display:grid;gap:8px}
+.choix-ligne{display:flex;align-items:center;gap:10px;border:1px solid var(--line-fort);border-radius:var(--r);padding:10px 12px;min-height:44px;cursor:pointer}
+.choix-ligne.choisi{border-color:var(--pen);background:var(--pen-bg)}
+.histogramme{display:grid;gap:6px;margin:10px 0}
+.histo-ligne{display:grid;grid-template-columns:28px minmax(0,1fr) 1fr 30px;gap:8px;align-items:center;font-size:.9rem}
+.histo-lettre{width:26px;height:26px;border-radius:50%;background:var(--pen-bg);color:var(--pen);display:inline-grid;place-items:center;font-weight:700;font-size:.8rem}
+.histo-piste{height:12px;background:var(--grid);border-radius:6px;overflow:hidden}
+.histo-barre{display:block;height:100%;background:var(--pen)}
+.histo-ligne.bonne .histo-barre{background:var(--prof)}
+.histo-ligne.bonne .histo-lettre{background:var(--prof-bg);color:var(--prof)}
+.pastilles-eleves{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.avatar.etat-etape{background:var(--prof-bg);color:var(--prof)}
+.avatar.etat-ailleurs{background:var(--accent-bg);color:var(--accent)}
+.avatar.etat-absent{background:var(--grid);color:var(--muted-2)}
+.champ-ligne{display:flex;align-items:center;gap:8px}
+.jncp{margin:18px 0}
+.jncp-form{display:grid;gap:8px;max-width:560px}
+
 /* ---------- fiche élèves-parents (lot 2), imprimable ---------- */
 .guide{max-width:760px;margin:0 auto;padding:28px 20px 48px;display:grid;gap:18px}
 .guide-tete{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
