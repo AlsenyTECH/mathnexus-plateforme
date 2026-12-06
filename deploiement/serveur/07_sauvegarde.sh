@@ -60,13 +60,20 @@ echo "$DESTINATAIRE" > "$CONFIG/destinataire.txt"
 
 if [ ! -f "$CONFIG/rclone.conf" ]; then
     echo "Réglages de Backblaze B2 (voir deploiement/README.md, section 7) :"
-    read -r -p "Nom du compartiment (bucket) : " COMPARTIMENT
+    # Réponses tapées ou envoyées depuis un fichier du Bloc-notes (fins de ligne Windows, marque UTF-8, espaces,
+    # dernière ligne sans retour) : on nettoie avant de contrôler. « || [ -n … ] » : read rend 1 à la fin du
+    # fichier même quand il a lu la valeur.
+    nettoyer() { local v="${1//$'\r'/}"; v="${v#$'\xEF\xBB\xBF'}"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[![:space:]]}"}"; }
+    read -r -p "Nom du compartiment (bucket) : " COMPARTIMENT || [ -n "$COMPARTIMENT" ]
+    COMPARTIMENT="$(nettoyer "$COMPARTIMENT")"
     [[ "$COMPARTIMENT" =~ ^[a-z0-9][a-z0-9-]{4,48}[a-z0-9]$ ]] \
         || erreur "Nom de compartiment invalide (6 à 50 caractères : a-z, 0-9, -). Rien n'est écrit."
-    read -r -p "keyID de la clé d'application : " ID_CLE
+    read -r -p "keyID de la clé d'application : " ID_CLE || [ -n "$ID_CLE" ]
+    ID_CLE="$(nettoyer "$ID_CLE")"
     [[ "$ID_CLE" =~ ^[0-9a-f]{12,40}$ ]] || erreur "keyID invalide (chiffres et lettres a-f). Rien n'est écrit."
     # -s : la clé n'apparaît jamais à l'écran.
-    read -r -s -p "applicationKey (rien ne s'affiche pendant la frappe) : " CLE_APP; echo
+    read -r -s -p "applicationKey (rien ne s'affiche pendant la frappe) : " CLE_APP || [ -n "$CLE_APP" ]; echo
+    CLE_APP="$(nettoyer "$CLE_APP")"
     [[ "$CLE_APP" =~ ^[A-Za-z0-9+/]{20,64}$ ]] || erreur "applicationKey invalide. Rien n'est écrit."
 
     printf 'COMPARTIMENT=%s\nDEPOT=%s\n' "$COMPARTIMENT" "$DEPOT" > "$CONFIG/sauvegarde.conf"
