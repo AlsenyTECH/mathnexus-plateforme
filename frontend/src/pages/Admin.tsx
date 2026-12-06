@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { api, ErreurApi } from '../api/client'
 import type { CompteEnAttente, GroupeAdmin, ParcoursCatalogue, ResumeVersion } from '../api/types'
 import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
-import { lireListe } from '../utilitaires'
+import { lireListe, lienWhatsApp, messageCodeClasse } from '../utilitaires'
 
 interface Referentiel {
   organisations: { id: string; nom: string }[]
@@ -126,7 +126,10 @@ export function Classes() {
                   if (!window.confirm("L'ancien code ne marchera plus. Continuer ?")) return
                   await api.post(`admin/groupes/${g.id}/regenerer-code/`)
                   groupes.recharger()
-                }}>Nouveau code</button>
+                }}>Nouveau code</button>{' '}
+                <a className="btn ghost petit whatsapp" target="_blank" rel="noopener noreferrer"
+                  href={lienWhatsApp(messageCodeClasse(g.nom, g.code_inscription))}>Envoyer le code (WhatsApp)</a>{' '}
+                <a className="btn ghost petit" href={`/guide?code=${encodeURIComponent(g.code_inscription)}`} target="_blank" rel="noopener">Fiche à imprimer</a>
               </p>
               <button type="button" className="btn ghost petit" aria-expanded={ouverte === g.id}
                 onClick={() => setOuverte(ouverte === g.id ? null : g.id)}>

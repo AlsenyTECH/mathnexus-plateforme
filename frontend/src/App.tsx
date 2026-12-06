@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Cadre, Chargement, Protege } from './composants/communs'
 import { AucuneClasse, Attente, ChoisirClasse, Connexion, Inscription, MotDePasse } from './pages/Entree'
 import { FournisseurSession, routePour, useSession } from './session'
+import { Guide } from './pages/Guide'
 
 // Chargés à la demande : la page de connexion reste légère sur un téléphone en 3G.
 const eleve = () => import('./pages/Eleve')
@@ -47,6 +48,7 @@ export function Itineraires() {
       <Route path="/" element={<Accueil />} />
       <Route path="/connexion" element={<Connexion />} />
       <Route path="/inscription" element={<Inscription />} />
+      <Route path="/guide" element={<Guide />} />
       <Route path="/attente" element={<Protege><Attente /></Protege>} />
       <Route path="/mot-de-passe" element={<Protege><MotDePasse /></Protege>} />
       <Route path="/choisir" element={<Protege><ChoisirClasse /></Protege>} />
