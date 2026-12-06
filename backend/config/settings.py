@@ -189,3 +189,11 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {"mathnexus": {"handlers": ["console"], "level": "INFO"}},
 }
+
+# Celery (lot 6) : Redis comme boîte aux lettres (base 1, le cache utilise la 0). Sans REDIS_URL (développement,
+# tests), les tâches s'exécutent tout de suite dans le même processus : rien à lancer à côté.
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL") or (REDIS_URL.rsplit("/", 1)[0] + "/1" if REDIS_URL else "memory://")
+CELERY_TASK_ALWAYS_EAGER = not REDIS_URL
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False

@@ -120,3 +120,11 @@ export function messageCodeClasse(classe: string, code: string, origine = window
     `Le mode d'emploi (élèves et parents) : ${origine}/guide?code=${c}`,
   ].join('\n')
 }
+
+/** Lot 6 : le message WhatsApp que le prof envoie pour rappeler un devoir (au groupe de la classe). */
+export function messageRappel(titre: string, dateLimite: string | null, lien: string): string {
+  const quand = dateLimite
+    ? ` avant le ${new Date(dateLimite).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${new Date(dateLimite).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+    : ''
+  return `Rappel : « ${titre} » est à rendre${quand}.\nPour le rendre : ${lien}`
+}

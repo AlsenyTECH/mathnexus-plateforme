@@ -478,6 +478,13 @@ Chaque déploiement vérifie aussi `/api/sante/` vu d'Internet (`deployer.yml`).
    rempli) ou « Fiche à imprimer » (`/guide?code=…`, une page pour les élèves et les parents).
 4. Valider les inscriptions au fil de l'eau (Comptes) ; noter les retours des premières semaines dans le CLAUDE.md.
 
+## 11. Celery (lot 6)
+
+Rien à faire : les conteneurs `worker` et `beat` démarrent avec le reste à chaque déploiement (même image que
+l'API). Tâches planifiées : préparation des carnets à 02 h 10, ménage à 02 h 40 (avant la sauvegarde de 03 h 35),
+rappels à 06 h 30. Leur journal : admin Django (`/gestion/`) → « Passages d'une tâche » ;
+`docker compose logs --tail 50 worker beat`. `verifier_serveur.sh` contrôle que les deux tournent.
+
 ## Au quotidien
 
 ```bash

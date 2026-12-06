@@ -173,6 +173,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST direct/questions/<id>/reponse/` | élève | `{choix}` ; 409 une fois close ; jamais la bonne réponse avant la correction |
 | `POST groupes/<id>/parcours/<slug>/etapes/<cle>/je-ne-comprends-pas/` | élève (étape accessible), 10/h | « Je ne comprends pas » `{texte?}` |
 | `GET groupes/<id>/questions-eleves/`, `PATCH questions-eleves/<id>/` | prof de la classe | Questions ouvertes ; `{resolue}` |
+| `GET mes-rappels/`, `POST mes-rappels/<id>/lu/` | connecté (les siens) | Rappels préparés chaque matin (devoir à rendre dans les 24 h, révisions du jour) |
 | `GET sante/` | public (sans cookie) | État : `{etat, base, cache, disque}`, 503 si une partie est en erreur (moniteur de disponibilité) |
 | `POST erreurs-client/` | public, 20/h | Erreur JavaScript du navigateur `{message, source?, ligne?, page?}` (adresse sans paramètres) ; 204 |
 

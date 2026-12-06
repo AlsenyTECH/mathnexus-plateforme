@@ -16,7 +16,7 @@ import type {
 } from '../api/types'
 import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { rendreFormules } from '../lecteur/maths'
-import { adresse, compresserImage, lienWhatsApp } from '../utilitaires'
+import { adresse, compresserImage, lienWhatsApp, messageRappel } from '../utilitaires'
 import { AnnoterPhoto } from './Annotation'
 
 // --- Petits morceaux communs ------------------------------------------------------------
@@ -560,6 +560,7 @@ export function SuiviDevoir() {
           </p>
           <p>
             <a className="btn ghost whatsapp" href={lienWhatsApp(messageDevoir(d))} target="_blank" rel="noreferrer">Annoncer sur WhatsApp</a>
+            <a className="btn ghost whatsapp" href={lienWhatsApp(messageRappel(d.titre, d.date_limite, adresse(`/classe/${d.groupe}/devoirs/${d.id}`)))} target="_blank" rel="noreferrer">Rappeler sur WhatsApp</a>
           </p>
           {(d.consigne || d.pieces.length > 0) && (
             <div className="encart">

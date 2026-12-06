@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { AujourdhuiDonnees, Indicateur, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
+import type { AujourdhuiDonnees, Indicateur, Rappel, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
 import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { useSession } from '../session'
 import { SeanceDuJour } from './Suivi'
@@ -99,12 +99,30 @@ export function VueTableauEleve({ groupe, prenom, t }: { groupe: string; prenom:
   )
 }
 
+/** Lot 6 : les rappels non lus (devoirs à rendre, révisions du jour), préparés chaque matin par le serveur. */
+export function ListeRappels({ rappels, lire }: { rappels: Rappel[]; lire: (id: string) => void }) {
+  const nonLus = rappels.filter((r) => !r.lu)
+  if (nonLus.length === 0) return null
+  return (
+    <section className="rappels" aria-label="Rappels">
+      {nonLus.map((r) => (
+        <div key={r.id} className={`rappel rappel-${r.type}`}>
+          <Link to={r.lien}>{r.texte}</Link>
+          <button type="button" className="btn ghost petit" onClick={() => lire(r.id)}>C’est noté<span className="sr-only"> : {r.texte}</span></button>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 export function PageTableauEleve() {
   const { groupe = '' } = useParams()
   const { session } = useSession()
   const t = useDonnees(() => api.get<TableauEleveDonnees>(`tableau-eleve/?groupe=${groupe}`), [groupe])
+  const rappels = useDonnees(() => api.get<Rappel[]>('mes-rappels/'), [])
   return (
     <Cadre>
+      {rappels.donnees && <ListeRappels rappels={rappels.donnees} lire={(id) => void api.post(`mes-rappels/${id}/lu/`).then(rappels.recharger)} />}
       <SeanceDuJour groupe={groupe} />
       {t.chargement && <Chargement />}
       <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />
