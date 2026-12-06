@@ -11,6 +11,7 @@ from suivi import vues as sv
 from suivi import tableaux as tb
 from systeme import vues as sy
 from ressources import vues as rs
+from seances import vues as se
 
 api = [
     # Santé (moniteur de disponibilité) et erreurs du navigateur (lot 1g)
@@ -75,6 +76,14 @@ api = [
     path("series/<uuid:pk>/", rs.DetailSerie.as_view()),
     path("series/<uuid:pk>/enonce/", rs.EnonceSerie.as_view()),
     path("series/<uuid:pk>/corrige/", rs.CorrigeSerie.as_view()),
+    # Séance en direct et « Je ne comprends pas » (lot 15)
+    path("groupes/<uuid:pk>/direct/", se.Direct.as_view()),
+    path("groupes/<uuid:pk>/direct/questions/", se.QuestionsDirect.as_view()),
+    path("direct/questions/<uuid:qid>/", se.DetailQuestionDirect.as_view()),
+    path("direct/questions/<uuid:qid>/reponse/", se.RepondreDirect.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/etapes/<slug:cle>/je-ne-comprends-pas/", se.JeNeComprendsPas.as_view()),
+    path("groupes/<uuid:pk>/questions-eleves/", se.QuestionsEleves.as_view()),
+    path("questions-eleves/<uuid:pk>/", se.DetailQuestionEleve.as_view()),
     # Vitrine publique
     path("public/parcours/<slug:slug>/etapes/<slug:cle>/", ct.EtapePublique.as_view()),
     # Administration

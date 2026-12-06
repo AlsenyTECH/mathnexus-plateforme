@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "suivi",
     "systeme",
     "ressources",
+    "seances",
 ]
 
 MIDDLEWARE = [
@@ -135,6 +136,7 @@ REST_FRAMEWORK = {
         "connexion": os.environ.get("LIMITE_CONNEXION", "5/min"),
         "inscription": os.environ.get("LIMITE_INSCRIPTION", "10/hour"),
         "erreurs_client": os.environ.get("LIMITE_ERREURS_CLIENT", "20/hour"),
+        "je_ne_comprends_pas": os.environ.get("LIMITE_JE_NE_COMPRENDS_PAS", "10/hour"),
     },
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }

@@ -399,3 +399,31 @@ export interface AujourdhuiDonnees {
   decroches: { eleve: string; nom: string; classe: string; groupe: string; derniere_activite: string | null }[]
   questions: { id: string; groupe: string; classe: string; eleve: string; etape_titre: string; texte: string; parcours: string; cle_etape: string; cree_le: string }[]
 }
+
+/** Lot 15 : séance en direct. */
+export interface QuestionEclairVue {
+  id: string
+  enonce: string
+  choix: string[]
+  ouverte: boolean
+  correction_montree: boolean
+  ma_reponse?: number | null
+  histogramme?: number[]
+  reponses?: number
+  bonne?: number | null
+}
+export interface EtatDirect {
+  active: boolean
+  id?: string
+  parcours?: string
+  parcours_titre?: string
+  cle_etape?: string
+  mode?: 'suivre' | 'libre'
+  debut?: string
+  question?: QuestionEclairVue | null
+  eleves_total?: number
+  presents?: number
+  sur_l_etape?: number
+  eleves?: { id: string; initiales: string; nom: string; etat: 'etape' | 'ailleurs' | 'absent' }[]
+  je_ne_comprends_pas?: number
+}

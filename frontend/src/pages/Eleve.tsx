@@ -7,6 +7,7 @@ import { Contenu } from '../lecteur/Contenu'
 import { useSession } from '../session'
 import { numeroterEtapes } from '../utilitaires'
 import { BandeauVueEleve, cibleClavier, useVue } from '../vueEleve'
+import { JeNeComprendsPas } from './Direct'
 import { Catalogue } from './Catalogue'
 
 const RAISONS: Record<string, string> = {
@@ -202,6 +203,7 @@ export function LecteurEtape() {
                 : <button type="button" className="btn ghost petit" onClick={projeter}>Mode présentation</button>)}
             </header>
             <Contenu html={e.html} prefixeNotes={`note:${session?.utilisateur.id}:${slug}`} contexte={{ groupe, slug }} />
+            {!vue.eleve && !vue.projeter && !peutProjeter && <JeNeComprendsPas groupe={groupe} slug={slug} cle={cle} />}
           </section>
         )}
         {e && !etape.chargement && (

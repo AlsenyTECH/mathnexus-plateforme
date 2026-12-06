@@ -1,5 +1,6 @@
 import { GestionSeries } from './Chapitre'
 import { Aujourdhui, TableauProfClasse } from './Tableaux'
+import { LancerSeance } from './Direct'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -125,6 +126,7 @@ export function ProgressionProf() {
           <OuvertureEtapes sommaire={s} ouvertes={ouvertes} basculer={basculer} />
         </section>
       )}
+      {s && <LancerSeance groupe={groupe} s={s} />}
       <GestionSeries groupe={groupe} slug={slug} />
       {t && (
         <section>
