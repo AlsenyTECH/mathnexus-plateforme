@@ -17,6 +17,8 @@ api = [
     # Santé (moniteur de disponibilité) et erreurs du navigateur (lot 1g)
     path("sante/", sy.Sante.as_view()),
     path("erreurs-client/", sy.ErreursClient.as_view()),
+    path("mes-rappels/", sy.MesRappels.as_view()),
+    path("mes-rappels/<uuid:pk>/lu/", sy.RappelLu.as_view()),
     # Session
     path("auth/csrf/", c.JetonCsrf.as_view()),
     path("auth/session/", c.EtatSession.as_view()),

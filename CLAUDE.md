@@ -107,7 +107,7 @@ backend/
   ressources/      séries d'exercices (Serie, Document PDF) d'un parcours dans une classe (lot 10)
   suivi/           séance du jour, tableau de classe, fiche élève, bilan parent ; tableaux.py = tableaux de bord (lot 14)
   seances/         séance en direct, questions éclair, « Je ne comprends pas » (lot 15)
-  systeme/         santé, suivi des erreurs (lot 1g) ; tâches Celery au lot 6
+  systeme/         santé, suivi des erreurs (lot 1g) ; Celery : taches.py, JournalTache, Rappel (lot 6)
 frontend/src/
   api/             client (cookie + CSRF ; GET, POST, PUT, PATCH, DELETE) et types
   pages/           Entree (connexion, inscription…), Eleve (lecteur), Prof, Admin
@@ -209,6 +209,12 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   dans « Aujourd'hui » et le décompte de la séance, « Vu » par le prof). Front : `pages/Direct.tsx` (`useSondage`
   2,5 s, en pause si l'onglet est caché ; pages séance prof et élève ; bandeau « En direct » dans la classe ;
   bouton « Je ne comprends pas » sous chaque étape ; « Lancer une séance en direct » sur la page du parcours).
+- [x] **Lot 6** : Celery (`config/celery.py`, broker Redis base 1, tâches tout de suite sans Redis en local et en
+  test), conteneurs `worker` (2 processus) et `beat` (un seul) dans le compose, contrôlés par `verifier_serveur.sh` ;
+  `systeme/taches.py` (journalisées dans `JournalTache`) : `preparer_nuit` 02 h 10 (carnets d'erreurs), `menage`
+  02 h 40 (essais des profs > 1 j, rappels anciens, présences des séances finies), `creer_rappels` 06 h 30 (devoir
+  à rendre dans les 24 h, révisions du jour ; un par objet et par jour) ; `Rappel` + `mes-rappels/` ; rappels sur
+  le tableau de bord élève ; « Rappeler sur WhatsApp » dans le suivi d'un devoir.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -306,3 +312,7 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   changement de Caddy, de gunicorn ni du proxy ; reprise toute seule après une coupure 3G) ; choix des questions
   éclair en texte simple (pas de HTML à nettoyer) ; une seule question ouverte à la fois ; présence = vu dans les
   20 dernières secondes ; « Je ne comprends pas » réservé aux élèves (le prof reçoit, il n'envoie pas).
+- 2026-12-06 — Lot 6. Décisions : tâches simples (fonctions décorées) plutôt qu'un moteur de règles ; la séance du
+  jour reste calculée à la demande (rapide), seule la synchronisation des carnets passe la nuit ; l'import des
+  paquets reste synchrone (≤ 25 Mo, quelques secondes, l'admin attend la réponse et ses problèmes) ; rappels dans
+  l'application (pas de SMS, payant) et lien WhatsApp prêt pour le prof ; worker sans le volume des fichiers.

@@ -427,3 +427,6 @@ export interface EtatDirect {
   eleves?: { id: string; initiales: string; nom: string; etat: 'etape' | 'ailleurs' | 'absent' }[]
   je_ne_comprends_pas?: number
 }
+
+/** Lot 6 : un rappel de l'élève. */
+export interface Rappel { id: string; type: 'devoir' | 'revision'; texte: string; lien: string; cree_le: string; lu: boolean }
