@@ -244,10 +244,11 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   mais rien n'était installé : pas d'environnement `production`, pas de `mathnexus-deployer`). Installé pendant le
   lot 1f : `06_deploiement.sh`, environnement `production` (secrets et variables, `URL_SITE` =
   `https://app.mathnexus.net`), premier « Déploiement » lancé à la main **vert**.
-  **Pas encore automatique** : à la fusion de la PR #18, la tâche `deployer` a été sautée. `DEPLOIEMENT_ACTIF`
-  doit être une variable **du dépôt** (le `if` d'une tâche ne voit pas les variables de l'environnement
-  `production`) ; le serveur est resté sur `8ccf741` (écart sans effet : `07_sauvegarde.sh` et la doc).
-  Reste : créer la variable du dépôt, lancer « Déploiement » sur `main`, puis essayer `revenir`.
+  À la fusion de la PR #18, la tâche `deployer` a été sautée : `DEPLOIEMENT_ACTIF` était dans l'environnement
+  `production` (le `if` d'une tâche ne voit que les variables **du dépôt**) ; variable du dépôt créée le 06/12.
+  **`revenir` essayé sur le vrai serveur le 06/12/2026** : `deployer` 8ccf741 → 3d78f66, `revenir` → 8ccf741,
+  `deployer` → 3d78f66, tous verts (copie de la base avant chacun, site qui répond). `revenir` sans version
+  précédente refuse sans rien toucher (deux essais lancés trop tôt, rouges comme prévu).
   - `deploiement/serveur/deployer.sh`, installé par `06_deploiement.sh` dans `/usr/local/sbin/mathnexus-deployer`
     (root, 755 ; jamais mis à jour par un déploiement, `verifier_serveur.sh` signale un écart avec le dépôt) :
     commande forcée de la clé de GitHub (`restrict,command=…` sur le compte ubuntu). N'accepte que
@@ -351,8 +352,8 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     ni la base Neon ne sont supprimés : à faire seulement sur demande explicite d'Alseny.
   - Copie de sécurité du serveur d'avant la copie : `~/.mathnexus-bascule/avant-copie-20261206T023820Z` (données
     d'essai seulement), à effacer quand Alseny le veut.
-- Non vérifié : le déploiement automatique après une fusion (variable du dépôt `DEPLOIEMENT_ACTIF` à créer) et
-  l'essai de `revenir` du lot 1d sur le vrai serveur.
+- Non vérifié au moment d'écrire : la tâche `deployer` lancée par la CI après une fusion (première fois avec
+  la variable du dépôt : le commit qui ajoute cette ligne).
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
   passe : `test_shellcheck` échoue en local pour cette seule raison.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
@@ -548,3 +549,5 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
 - 2026-12-06 (fin) — PR #18 fusionnée, CI verte sur `main`, mais tâche `deployer` sautée : `DEPLOIEMENT_ACTIF` a été
   créée dans l'environnement `production` et non dans les variables du dépôt (la doc était juste). Document Dev-app
   mis à jour (lot 1 coché jusqu'à 1f, message de départ 5).
+- 2026-12-06 (soir) — Alseny a créé la variable du dépôt et lancé « Déploiement » : `deployer`, `revenir`,
+  `deployer` verts sur le serveur (`revenir` du lot 1d vérifié). Lot 1 terminé jusqu'à 1f.
