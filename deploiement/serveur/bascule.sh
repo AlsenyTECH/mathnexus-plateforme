@@ -166,17 +166,23 @@ faire_essai() {
 NEON=""
 lire_neon() {
     [ -z "$NEON" ] || return 0
+    local brut
     if [ -t 0 ]; then
-        read -r -s -p "Adresse de la base Vercel (postgresql://…neon.tech/…, rien ne s'affiche) : " NEON; echo
+        read -r -s -p "Adresse de la base Vercel (postgresql://…neon.tech/…, rien ne s'affiche) : " brut; echo
     else
-        NEON="$(tr -d '\r' | sed -E 's/^(DATABASE_URL(_UNPOOLED)?=)?"?//' | grep -E '^postgres(ql)?://' | head -n 1 || true)"
+        brut="$(tr -d '\r' | head -c 4096 || true)"
     fi
-    NEON="${NEON//$'\r'/}"
-    NEON="${NEON#DATABASE_URL_UNPOOLED=}"
-    NEON="${NEON#\"}"; NEON="${NEON%\"}"
+    # Ce que Neon fait copier peut être l'adresse seule, ou un extrait « psql 'postgresql://…' », ou une ligne
+    # DATABASE_URL=… : on garde la première adresse postgres(ql)://, sans guillemets.
+    NEON="$(grep -oE "postgres(ql)?://[^'\"[:space:]]+" <<<"$brut" | head -n 1 || true)"
+    if [ -z "$NEON" ]; then
+        [ -n "${brut//[[:space:]]/}" ] || erreur "Rien n'a été reçu : le collage n'a pas marché. Dans l'invite de commandes Windows :
+clic droit (ou Ctrl+Maj+V), puis Entrée. Pour vérifier ce que tu as copié, colle-le d'abord dans le Bloc-notes."
+        erreur "Pas d'adresse postgresql://… dans ce qui a été collé (${#brut} caractères, début : « ${brut:0:4}… »).
+Dans Neon : Connect → choisir le format « Connection string » → œil (Show password) → copier."
+    fi
     [[ "$NEON" =~ ^postgres(ql)?://[^@[:space:]]+@[a-z0-9.-]+\.neon\.tech(:[0-9]+)?/[A-Za-z0-9_]+(\?[^[:space:]]*)?$ ]] \
-        || erreur "Adresse refusée : postgresql://…@….neon.tech/… attendue (Vercel → Storage → mathnexus → Open in
-Neon → Connect, sans « Connection pooling »)."
+        || erreur "Adresse refusée : postgresql://…@….neon.tech/… attendue (hôte ou nom de base inattendus)."
 }
 # Un conteneur jetable de l'API, branché sur Neon (rien n'est démarré, rien n'est écrit sur Neon) ;
 # -e DATABASE_URL sans valeur : la valeur vient de l'environnement de cette seule commande, jamais de la ligne

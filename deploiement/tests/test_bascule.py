@@ -282,7 +282,24 @@ def test_bilan_lit_neon_sans_rien_ecrire(serveur):
     assert not any(m in l for l in appels for m in ("stop", "importer_base", "pg_dump", " up "))
 
 
-@pytest.mark.parametrize("adresse", ["", "postgres://mathnexus:secret@db:5432/mathnexus",
+@pytest.mark.parametrize("extrait", [f"psql '{NEON}'", f'DATABASE_URL="{NEON}"', f"  {NEON}  \n"])
+def test_bilan_accepte_ce_que_neon_fait_copier(serveur, extrait):
+    r = serveur.lancer("bilan", entree=extrait)
+    assert r.returncode == 0, r.stderr
+    assert (serveur.recu / "adresses").read_text().split() == [NEON]
+
+
+def test_bilan_dit_quand_rien_n_a_ete_colle(serveur):
+    r = serveur.lancer("bilan", entree="\n")
+    assert r.returncode == 1 and "le collage n'a pas marché" in r.stderr
+
+
+def test_le_message_d_erreur_ne_montre_pas_le_mot_de_passe(serveur):
+    r = serveur.lancer("bilan", entree="motdepasse-tres-secret-sans-adresse")
+    assert r.returncode == 1 and "tres-secret" not in r.stderr
+
+
+@pytest.mark.parametrize("adresse", ["postgres://mathnexus:secret@db:5432/mathnexus",
                                      "postgresql://u:p@exemple.com/neondb", "postgresql://u:p@x.neon.tech/neondb; id"])
 def test_bilan_refuse_une_adresse_qui_n_est_pas_neon(serveur, adresse):
     r = serveur.lancer("bilan", entree=adresse)
