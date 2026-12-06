@@ -91,6 +91,23 @@ class EtapeVersionAdmin(APIView):
         return Response({"cle": e.cle, "titre": e.titre, "acces": e.acces, "html": e.html})
 
 
+class EvaluationVersionAdmin(APIView):
+    """Lot 9 : aperçu d'une évaluation d'une version (brouillon compris), bonnes réponses comprises — admin seulement."""
+
+    permission_classes = [EstAdmin]
+
+    def get(self, request, pk, cle):
+        from evaluations.models import Evaluation
+
+        ev = get_object_or_404(Evaluation.objects.prefetch_related("questions"), version_id=pk, cle=cle)
+        return Response({
+            "cle": ev.cle, "titre": ev.titre, "role": ev.role, "consigne": ev.consigne, "duree_min": ev.duree_min,
+            "seuil": float(ev.seuil) if ev.seuil is not None else None,
+            "questions": [{"cle": q.cle, "type": q.type, "enonce": q.enonce, "choix": q.choix, "bonnes": q.bonnes,
+                           "points": float(q.points), "explication": q.explication} for q in ev.questions.all()],
+        })
+
+
 class PublierVersion(APIView):
     permission_classes = [EstAdmin]
 

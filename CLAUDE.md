@@ -215,6 +215,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   02 h 40 (essais des profs > 1 j, rappels anciens, présences des séances finies), `creer_rappels` 06 h 30 (devoir
   à rendre dans les 24 h, révisions du jour ; un par objet et par jour) ; `Rappel` + `mes-rappels/` ; rappels sur
   le tableau de bord élève ; « Rappeler sur WhatsApp » dans le suivi d'un devoir.
+- [x] **Lot 9** : barème des devoirs rédigés (`Devoir.bareme`, `Rendu.points_bareme`, note = somme), aperçu admin
+  d'une version avec ses évaluations (bonnes réponses), liens d'un fragment vers une autre étape résolus dans la
+  classe (`lecteur/liens.ts`), PWA (`manifest.webmanifest`, `public/sw.js` écrit à la main, icônes 192/512),
+  notifications des rappels quand l'application est ouverte (`pwa.ts`).
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -232,10 +236,9 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
 - Tableau des résultats d'évaluation pour le prof (aujourd'hui dans l'admin Django seulement), avec la fiche élève.
 - Atelier Pyodide interactif : étape à part, dans une iframe isolée (sans les cookies de session), CSP adaptée.
   Animateur et mesure : quand leur code aura quitté Complexité pour le moteur.
-- Liens d'un fragment vers une autre étape : mènent encore au site public (résoudre la clé d'étape).
-- L'aperçu admin d'une version n'affiche pas les évaluations (message « elle se passe depuis la classe »).
 - `role` d'une évaluation (entrée, sortie) : informatif ; le test d'entrée pourrait un jour permettre de sauter l'étape.
-- Questions à barème (exercices rédigés, auto-correction) : format suivant, avec la migration de Terminale.
+- Questions à barème dans le paquet (auto-correction) : format suivant, avec la migration de Terminale ; le barème
+  des devoirs rédigés existe depuis le lot 9, côté plateforme seulement.
 
 ## Journal
 
@@ -316,3 +319,8 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   jour reste calculée à la demande (rapide), seule la synchronisation des carnets passe la nuit ; l'import des
   paquets reste synchrone (≤ 25 Mo, quelques secondes, l'admin attend la réponse et ses problèmes) ; rappels dans
   l'application (pas de SMS, payant) et lien WhatsApp prêt pour le prof ; worker sans le volume des fichiers.
+- 2026-12-06 — Lot 9. Décisions : barème porté par le **devoir** (plateforme) plutôt qu'un format 4 de paquet (le
+  moteur n'a rien à changer ; le prof l'écrit « intitulé ; points ») ; service worker écrit à la main, réseau d'abord
+  pour les pages, cache d'abord pour `/assets/` (noms à empreinte), **jamais** `/api/` ni `/gestion/` (données
+  personnelles) ; notifications des rappels seulement quand l'application est ouverte (le « web push » demande
+  une dépendance et des clés VAPID : V3) ; liens internes : l'ancre doit être une clé d'étape du parcours.

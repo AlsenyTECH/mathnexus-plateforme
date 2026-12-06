@@ -28,6 +28,7 @@ disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 | Progression | Étapes ouvertes et validées par élève, accrochées aux clés stables : rien n'est perdu quand une nouvelle version est publiée ; tableau de progression du prof |
 | Conversion | `outils/convertir_parcours.py` transforme un parcours « cahier » actuel en paquet ; testé sur Nombres complexes et Étude de fonction |
 | Devoirs | Le prof donne un travail (libre, étape ou évaluation) à la classe ou à un élève, avec date limite ; devoir chronométré avec sujet caché jusqu'à « Commencer » et sujet joint (photo ou PDF) ; l'élève rend un texte et des photos de sa copie ; le prof corrige (note, commentaire, correction, stylo sur la photo, commentaires réutilisables, « copie suivante ») ; liste « À corriger » |
+| Application installable | `manifest.webmanifest` et service worker écrit à la main (`public/sw.js`) : coquille hors ligne, `/assets/` en cache, jamais `/api/` ; rappels en notification quand l'application est ouverte |
 | Séance du jour | En tête de la classe de l'élève : devoirs dus, révisions du carnet, étapes suivantes |
 | Carnet d'erreurs | Questions ratées des évaluations format 2 ; révisions à 1, 3 et 7 jours, maîtrisée après 3 réussites (synchronisé à la lecture, sans tâche planifiée) |
 | Suivi | Tableau de classe, fiche élève, bilan parent prêt à envoyer par WhatsApp (calculés, rien de stocké) ; mot de passe provisoire donné par l'admin |
@@ -136,15 +137,16 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST admin/contenus/import/` | admin, clé de déploiement | Importer un paquet (champ `paquet`) |
 | `GET admin/contenus/parcours/` | admin | Catalogue et versions |
 | `GET admin/contenus/versions/<id>/`, `.../etapes/<cle>/` | admin | Aperçu d'une version, brouillon compris |
+| `GET admin/contenus/versions/<id>/evaluations/<cle>/` | admin | Aperçu d'une évaluation, bonnes réponses et explications comprises |
 | `POST admin/contenus/versions/<id>/publier/` | admin | Publier (la précédente est archivée) |
 | `POST admin/groupes/<id>/parcours/`, `DELETE .../parcours/<slug>/` | admin | Rattacher, détacher un parcours |
-| `GET/POST groupes/<id>/devoirs/` | prof du groupe, admin | Devoirs donnés (avec le suivi : rendus, à corriger) ; donner un travail `{type, titre, consigne, eleve?, parcours?, cle_etape?, cle_evaluation?, serie?, date_limite?, note_sur?}` (`type` : etape, evaluation, libre, serie) |
+| `GET/POST groupes/<id>/devoirs/` | prof du groupe, admin | Devoirs donnés (avec le suivi : rendus, à corriger) ; donner un travail `{type, titre, consigne, eleve?, parcours?, cle_etape?, cle_evaluation?, serie?, date_limite?, note_sur?, bareme?}` (`type` : etape, evaluation, libre, serie ; `bareme` : `[{intitule, points}]`, 30 lignes, somme ≤ `note_sur`) |
 | `GET groupes/<id>/parcours/<slug>/evaluations/` | prof du groupe, admin | Évaluations d'un parcours, pour les donner en devoir |
 | `GET/PATCH/DELETE devoirs/<id>/` | élève concerné (GET), prof | Le devoir ; pour le prof, l'état de chaque élève |
 | `GET mes-devoirs/?groupe=<id>` | élève | Ses devoirs et leur statut (`a_faire`, `en_retard`, `rendu`, `fait`, `corrige`) |
 | `POST devoirs/<id>/rendu/` | élève concerné | `{texte, envoyer}` ; refusé une fois la copie corrigée |
 | `POST devoirs/<id>/rendu/photos/` | élève concerné | Photo de copie (JPEG, PNG ou WebP, 3 Mo, 8 au plus) |
-| `GET/POST devoirs/<id>/eleves/<eleve>/` | prof | La copie ; corriger `{note, commentaire, correction, rendre}` |
+| `GET/POST devoirs/<id>/eleves/<eleve>/` | prof | La copie ; corriger `{note, commentaire, correction, rendre}`, ou `{points_bareme: [..]}` si le devoir a un barème (note = somme) |
 | `POST devoirs/<id>/eleves/<eleve>/photos/` | prof | Photo de correction (visible par l'élève une fois rendue) |
 | `GET a-corriger/` | prof, admin | Toutes les copies rendues pas encore corrigées |
 | `GET/DELETE photos/<id>/` | auteur, prof | Une photo (lue sur le disque, en flux ; `Cache-Control: private`) |

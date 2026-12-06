@@ -128,3 +128,13 @@ export function messageRappel(titre: string, dateLimite: string | null, lien: st
     : ''
   return `Rappel : « ${titre} » est à rendre${quand}.\nPour le rendre : ${lien}`
 }
+
+/** Lot 9 : lit un barème saisi ligne par ligne, « intitulé ; points » (virgule décimale acceptée). */
+export function lireBareme(texte: string): { intitule: string; points: number }[] {
+  return texte.split('\n').map((l) => l.trim()).filter(Boolean).map((ligne, i) => {
+    const [intitule, points] = ligne.split(/;(?=[^;]*$)/).map((x) => x.trim())
+    const n = Number((points ?? '').replace(',', '.'))
+    if (!intitule || !points || !Number.isFinite(n) || n <= 0) throw new Error(`Barème, ligne ${i + 1} : écris « intitulé ; points ».`)
+    return { intitule, points: n }
+  })
+}

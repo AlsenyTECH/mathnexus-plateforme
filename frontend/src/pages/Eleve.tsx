@@ -202,7 +202,8 @@ export function LecteurEtape() {
                 ? <button type="button" className="btn ghost petit sortir-projection" onClick={quitterProjection}>Quitter la présentation (Échap)</button>
                 : <button type="button" className="btn ghost petit" onClick={projeter}>Mode présentation</button>)}
             </header>
-            <Contenu html={e.html} prefixeNotes={`note:${session?.utilisateur.id}:${slug}`} contexte={{ groupe, slug }} />
+            <Contenu html={e.html} prefixeNotes={`note:${session?.utilisateur.id}:${slug}`} contexte={{ groupe, slug }}
+              etapes={s?.parties.flatMap((p) => p.etapes.map((x) => x.cle))} />
             {!vue.eleve && !vue.projeter && !peutProjeter && <JeNeComprendsPas groupe={groupe} slug={slug} cle={cle} />}
           </section>
         )}
