@@ -22,6 +22,7 @@ const SuiviDevoir = lazy(() => devoirs().then((m) => ({ default: m.SuiviDevoir }
 const CorrigerCopie = lazy(() => devoirs().then((m) => ({ default: m.CorrigerCopie })))
 const PageTableauEleve = lazy(() => import('./pages/Tableaux').then((m) => ({ default: m.PageTableauEleve })))
 const PageSeanceEleve = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceEleve })))
+const PageBanque = lazy(() => import('./pages/Banque').then((m) => ({ default: m.PageBanque })))
 const PageSeanceProf = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceProf })))
 const PageCarnet = lazy(() => suivi().then((m) => ({ default: m.PageCarnet })))
 const PageFicheEleve = lazy(() => suivi().then((m) => ({ default: m.PageFicheEleve })))
@@ -65,6 +66,7 @@ export function Itineraires() {
       <Route path="/classe/:groupe/:slug" element={<Protege><PageChapitre /></Protege>} />
       <Route path="/classe/:groupe/:slug/:cle" element={<Protege><LecteurEtape /></Protege>} />
       <Route path="/prof" element={<Protege><MesClasses /></Protege>} />
+      <Route path="/prof/banque" element={<Protege><PageBanque /></Protege>} />
       <Route path="/prof/:groupe" element={<Protege><ClasseProf /></Protege>} />
       <Route path="/prof/:groupe/direct" element={<Protege><PageSeanceProf /></Protege>} />
       <Route path="/prof/:groupe/devoirs/:devoir" element={<Protege><SuiviDevoir /></Protege>} />

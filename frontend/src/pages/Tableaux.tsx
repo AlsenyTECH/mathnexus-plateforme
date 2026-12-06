@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { surveillerRappels } from '../pwa'
 import { api } from '../api/client'
-import type { AujourdhuiDonnees, Indicateur, Rappel, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
+import type { AujourdhuiDonnees, Felicitation, Indicateur, ObjectifDonnees, Rappel, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
 import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { useSession } from '../session'
 import { SeanceDuJour } from './Suivi'
@@ -50,11 +50,55 @@ export function CourbeNotes({ notes, moyenne }: { notes: TableauEleveDonnees['no
   )
 }
 
-export function VueTableauEleve({ groupe, prenom, t }: { groupe: string; prenom: string; t: TableauEleveDonnees }) {
+/** Lot 16 : félicitations, annoncées aux lecteurs d'écran (role="status"). */
+export function Felicitations({ liste }: { liste: Felicitation[] }) {
+  if (liste.length === 0) return null
+  return (
+    <div className="encart felicitations" role="status">
+      {liste.map((f) => <p key={f.type}><span aria-hidden="true">{f.type === 'objectif' ? '🎯 ' : f.type === 'note' ? '⭐ ' : '🔥 '}</span>{f.texte}</p>)}
+    </div>
+  )
+}
+
+/** Lot 16 : l'objectif que l'élève se fixe pour la semaine (étapes à valider). */
+export function ObjectifSemaine({ groupe, objectif, change }: { groupe: string; objectif: ObjectifDonnees; change: () => void }) {
+  const [edition, setEdition] = useState(false)
+  const [erreur, setErreur] = useState<Error | null>(null)
+  async function fixer(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    try {
+      await api.put(`groupes/${groupe}/objectif/`, { etapes: Number(new FormData(e.currentTarget).get('etapes')) })
+      setEdition(false)
+      change()
+    } catch (err) { setErreur(err as Error) }
+  }
+  if (objectif.etapes === null || edition) {
+    return (
+      <form className="carte objectif" onSubmit={(e) => void fixer(e)}>
+        <label className="champ">Combien d’étapes veux-tu valider cette semaine ?
+          <input type="number" name="etapes" min={1} max={50} required defaultValue={objectif.etapes ?? 3} />
+        </label>
+        <button className="btn petit" type="submit">Me fixer cet objectif</button>
+        <MessageErreur erreur={erreur} />
+      </form>
+    )
+  }
+  return (
+    <div className="carte objectif">
+      <p><strong>Objectif de la semaine</strong> : {objectif.etapes} étape{objectif.etapes > 1 ? 's' : ''} <button type="button" className="lien-bouton" onClick={() => setEdition(true)}>changer</button></p>
+      <BarreProgression valeur={Math.min(objectif.faites, objectif.etapes)} total={objectif.etapes} libelle="Objectif de la semaine"
+        texte={`${objectif.faites} / ${objectif.etapes}${objectif.atteint ? ' · atteint' : ''}`} />
+    </div>
+  )
+}
+
+export function VueTableauEleve({ groupe, prenom, t, recharger }: { groupe: string; prenom: string; t: TableauEleveDonnees; recharger?: () => void }) {
   return (
     <div className="tableau">
       <h1 className="cadre-titre">Bonjour {prenom}</h1>
       <p className="discret">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} · {t.travail.length} chose{t.travail.length > 1 ? 's' : ''} à faire</p>
+      <Felicitations liste={t.felicitations ?? []} />
+      {t.objectif && <ObjectifSemaine groupe={groupe} objectif={t.objectif} change={recharger ?? (() => {})} />}
       <Indicateurs liste={t.indicateurs} />
       <div className="tableau-grille">
         <section className="carte">
@@ -141,7 +185,7 @@ export function PageTableauEleve() {
       <SeanceDuJour groupe={groupe} />
       {t.chargement && <Chargement />}
       <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />
-      {t.donnees && <VueTableauEleve groupe={groupe} prenom={session?.utilisateur.prenom ?? ''} t={t.donnees} />}
+      {t.donnees && <VueTableauEleve groupe={groupe} prenom={session?.utilisateur.prenom ?? ''} t={t.donnees} recharger={t.recharger} />}
     </Cadre>
   )
 }
@@ -180,6 +224,10 @@ export function VueTableauProf({ groupe, t }: { groupe: string; t: TableauProfDo
       </div>
       <section className="carte">
         <h2>Résultats par devoir</h2>
+        <p className="actions">
+          <a className="btn ghost petit" href={`/api/groupes/${groupe}/notes/xlsx/`} download>Exporter les notes (Excel)</a>{' '}
+          <a className="btn ghost petit" href={`/api/groupes/${groupe}/notes/csv/`} download>CSV</a>
+        </p>
         {t.resultats.length === 0 ? <p className="discret">Les résultats apparaîtront après les premières corrections.</p> : (
           <div className="table-wrap">
             <table className="tableau-resultats" aria-label="Résultats par devoir">

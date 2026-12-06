@@ -119,6 +119,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST admin/comptes/<id>/refuser/` | admin | Refuser et supprimer |
 | `POST admin/comptes/<id>/suspendre/`, `.../reactiver/` | admin | Suspendre, réactiver |
 | `GET/POST admin/groupes/`, `GET/PATCH admin/groupes/<id>/` | admin | Gérer les classes |
+| `POST admin/groupes/<id>/dupliquer/` | admin | `{nom, annee}` : nouvelle classe, mêmes parcours et profs, sans élèves, nouveau code |
 | `POST admin/groupes/<id>/regenerer-code/` | admin | Nouveau code d'inscription |
 | `POST admin/groupes/<id>/importer/` | admin | Importer une liste d'élèves |
 | `POST admin/groupes/<id>/profs/` | admin | Ajouter un prof au groupe |
@@ -156,6 +157,10 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET mes-commentaires/` | prof | Ses commentaires de correction les plus fréquents |
 | `GET carnet/?groupe=<id>` | élève | Son carnet d'erreurs (sans les bonnes réponses) |
 | `POST carnet/<id>/repondre/` | élève | `{choix}` ; renvoie la correction ; révisions à 1, 3, 7 jours, maîtrisée après 3 réussites |
+| `GET groupes/<id>/notes/csv/`, `.../notes/xlsx/` | prof du groupe, admin | Export des notes sur 20 (un devoir noté par colonne, moyenne) ; formules neutralisées ; noté au journal d'audit |
+| `GET/PUT groupes/<id>/objectif/` | élève de la classe | Objectif de la semaine `{etapes}` (1 à 50) ; réponse `{semaine, etapes, faites, atteint}` |
+| `GET/POST banque/?notion=&q=`, `GET banque/notions/` | prof (organisations où il enseigne), admin | Banque d'exercices par notion `{notion, titre, difficulte (1–3), enonce, corrige}` |
+| `GET/PATCH/DELETE banque/<id>/` | prof de l'organisation (lecture), auteur ou admin (modification) | Un exercice ; « donner en devoir » passe par `groupes/<id>/devoirs/` (type libre) |
 | `GET groupes/<id>/seance/` | élève de la classe | Séance du jour : devoirs, étapes suivantes, révisions dues |
 | `GET groupes/<id>/suivi/` | prof de la classe, admin | Tableau de classe : une ligne par élève |
 | `GET groupes/<id>/eleves/<eleve>/` | prof de la classe, admin | Fiche élève : travaux, évaluations, progression, contacts |

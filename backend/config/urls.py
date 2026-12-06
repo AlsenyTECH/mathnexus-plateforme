@@ -9,8 +9,10 @@ from organisations import vues as o
 from progression import vues as pr
 from suivi import vues as sv
 from suivi import tableaux as tb
+from suivi import outils as so
 from systeme import vues as sy
 from ressources import vues as rs
+from ressources import banque as bq
 from seances import vues as se
 
 api = [
@@ -69,6 +71,11 @@ api = [
     path("tableau-eleve/", tb.TableauEleve.as_view()),
     path("groupes/<uuid:pk>/tableau-prof/", tb.TableauProf.as_view()),
     path("aujourdhui/", tb.Aujourdhui.as_view()),
+    path("groupes/<uuid:pk>/notes/<str:type>/", so.ExporterNotes.as_view()),
+    path("groupes/<uuid:pk>/objectif/", so.ObjectifSemaine.as_view()),
+    path("banque/", bq.Banque.as_view()),
+    path("banque/notions/", bq.NotionsBanque.as_view()),
+    path("banque/<uuid:pk>/", bq.DetailExercice.as_view()),
     path("groupes/<uuid:pk>/suivi/", sv.TableauDeClasse.as_view()),
     path("groupes/<uuid:pk>/eleves/<uuid:eleve_id>/", sv.FicheEleve.as_view()),
     path("groupes/<uuid:pk>/eleves/<uuid:eleve_id>/bilan/", sv.BilanParent.as_view()),
@@ -99,6 +106,7 @@ api = [
     path("admin/groupes/", o.GroupesAdmin.as_view()),
     path("admin/groupes/<uuid:pk>/", o.GroupeAdmin.as_view()),
     path("admin/groupes/<uuid:pk>/regenerer-code/", o.RegenererCode.as_view()),
+    path("admin/groupes/<uuid:pk>/dupliquer/", o.DupliquerGroupe.as_view()),
     path("admin/groupes/<uuid:pk>/importer/", o.ImporterEleves.as_view()),
     path("admin/groupes/<uuid:pk>/profs/", o.AjouterProf.as_view()),
     path("admin/groupes/<uuid:pk>/parcours/", ct.RattacherParcours.as_view()),

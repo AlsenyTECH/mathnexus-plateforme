@@ -139,10 +139,39 @@ export function Classes() {
               </button>
             </div>
             {ouverte === g.id && <GestionClasse groupe={g} catalogue={catalogue.donnees ?? []} />}
+            {ouverte === g.id && <DupliquerClasse groupe={g} annees={ref.donnees?.annees ?? []} fini={groupes.recharger} />}
           </li>
         ))}
       </ul>
     </Cadre>
+  )
+}
+
+/** Lot 16 : une nouvelle classe sur ce modèle (mêmes parcours et profs, sans élèves, nouveau code). */
+export function DupliquerClasse({ groupe, annees, fini }: { groupe: GroupeAdmin; annees: { id: number; libelle: string }[]; fini: () => void }) {
+  const [erreur, setErreur] = useState<Error | null>(null)
+  const [message, setMessage] = useState('')
+  async function dupliquer(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    try {
+      const r = await api.post<GroupeAdmin>(`admin/groupes/${groupe.id}/dupliquer/`, { nom: f.get('nom'), annee: Number(f.get('annee')) })
+      setMessage(`Classe « ${r.nom} » créée (code ${r.code_inscription}, inscriptions fermées).`)
+      fini()
+    } catch (err) {
+      setErreur(err instanceof ErreurApi ? new Error(Object.values(err.champs()).join(' ') || err.message) : (err as Error))
+    }
+  }
+  return (
+    <form className="ligne-formulaire" onSubmit={(e) => void dupliquer(e)} aria-label={`Dupliquer ${groupe.nom}`}>
+      <input name="nom" aria-label="Nom de la nouvelle classe" defaultValue={groupe.nom} required maxLength={100} />
+      <select name="annee" aria-label="Année de la nouvelle classe" defaultValue={annees[annees.length - 1]?.id}>
+        {annees.map((a) => <option key={a.id} value={a.id}>{a.libelle}</option>)}
+      </select>
+      <button className="btn ghost" type="submit">Dupliquer la classe</button>
+      {message && <span className="succes" role="status">{message}</span>}
+      <MessageErreur erreur={erreur} />
+    </form>
   )
 }
 
