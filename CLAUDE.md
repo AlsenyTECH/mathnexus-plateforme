@@ -376,6 +376,12 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   défaut) ; `GET groupes/<id>/parcours/` donne la carte et « reprendre » (dernière étape lue non validée, sinon la
   première accessible). Front : `pages/Catalogue.tsx` (matières, « Reprendre là où tu t'es arrêté », cartes par
   thème), `catalogue.ts`. 284 tests serveur, 59 Vitest. Le moteur doit recopier `paquet.py` (lot 3).
+- [x] **Lot 2 (pilote, préparé le 06/12/2026)** : `importer_historique_prepa <csv> --telephone --groupe
+  [--appliquer]` (à blanc par défaut ; colonnes de Supabase reconnues ; une transaction ; pas de doublon ; journal
+  d'audit ; devoirs libres corrigés datés du jour de l'évaluation) ; page publique `/guide` (fiche d'une page
+  élèves et parents, imprimable, `?code=` affiché seulement s'il a la forme d'un code) ; Classes : « Envoyer le
+  code (WhatsApp) » (`messageCodeClasse`, lien d'inscription pré-rempli) et « Fiche à imprimer ». Gestes :
+  `deploiement/README.md` section 10. Date et effectif du pilote : à fixer par Alseny (rien n'en dépend).
 - Déploiement automatique vérifié le 06/12/2026 : push de `9c09667` sur `main` → CI verte → tâche `deployer` verte.
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
   passe : `test_shellcheck` échoue en local pour cette seule raison.
@@ -594,3 +600,7 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   reconstruire leurs paquets (le moteur les apportera au lot 4) ; « reprendre » calculé à partir de
   `derniere_ouverture_le` (déjà enregistré) ; séance du jour et devoirs restent en tête de la classe jusqu'au
   tableau de bord élève (lot 14).
+- 2026-12-06 — Lot 2. Le connecteur Supabase voit un projet de l'ancienne application prépa, **en pause** : non
+  rouvert (geste d'Alseny), donc schéma inconnu → import par export CSV aux colonnes reconnues plutôt que par
+  requête directe ; le compte de l'élève passe par l'import de liste existant (aucun code de plus). Aucun nom
+  d'élève dans le dépôt.

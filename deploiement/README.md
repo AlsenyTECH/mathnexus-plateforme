@@ -455,6 +455,29 @@ reste simplement éteinte.
 
 Chaque déploiement vérifie aussi `/api/sante/` vu d'Internet (`deployer.yml`).
 
+## 10. Lancer le pilote (lot 2)
+
+1. **Compte de l'élève du parcours prépa** (site, compte admin) : Classes → « Parcours prépa » → Gérer →
+   Importer une liste : « Prénom ; Nom ; Téléphone ; Téléphone du parent ». Le mot de passe provisoire s'affiche
+   une seule fois (bouton WhatsApp pour l'envoyer) ; il sera changé à la première connexion.
+2. **Historique de l'ancienne application prépa** (Supabase) : le projet Supabase de l'ancienne application est en
+   pause. Le rouvrir (Restore), puis Table Editor → la table des évaluations → Export → CSV. Colonnes attendues
+   (noms de Supabase reconnus) : date (`created_at`), titre (`title`), note (`score`), note sur (`max_score`,
+   20 par défaut), commentaire (`feedback`, facultatif). Envoyer le fichier sur le serveur
+   (`scp export.csv mathnexus:~/`), puis :
+   ```bash
+   cd ~/mathnexus-plateforme
+   docker compose cp ~/export.csv api:/tmp/export.csv
+   docker compose exec api python manage.py importer_historique_prepa /tmp/export.csv --telephone <tél. élève> --groupe <id de la classe>
+   ```
+   Attendu : la liste des évaluations et « À blanc : rien n'est écrit ». Relancer avec `--appliquer` :
+   « Fait : N devoir(s) créé(s) ». Elles apparaissent dans la fiche de l'élève (devoirs corrigés). Relancer ne crée
+   pas de doublon. Ensuite seulement, arrêter l'ancienne application. L'identifiant de la classe est dans
+   l'adresse de sa page prof (`/prof/<id>`).
+3. **Code de la Terminale S2** : Classes → « Envoyer le code (WhatsApp) » (message avec le lien d'inscription déjà
+   rempli) ou « Fiche à imprimer » (`/guide?code=…`, une page pour les élèves et les parents).
+4. Valider les inscriptions au fil de l'eau (Comptes) ; noter les retours des premières semaines dans le CLAUDE.md.
+
 ## Au quotidien
 
 ```bash

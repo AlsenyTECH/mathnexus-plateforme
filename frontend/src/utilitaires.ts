@@ -107,3 +107,16 @@ export function depuis(iso: string | null): string {
   if (jours === 1) return 'hier'
   return `il y a ${jours} j`
 }
+
+/** Lot 2 : le message à envoyer (WhatsApp) pour distribuer le code d'une classe. */
+export function messageCodeClasse(classe: string, code: string, origine = window.location.origin): string {
+  const c = encodeURIComponent(code)
+  return [
+    `Bonjour ! Voici comment rejoindre la classe ${classe} sur MathNexus.`,
+    `1. Ouvre ce lien (le code est déjà rempli) : ${origine}/inscription?code=${c}`,
+    `2. Remplis le formulaire avec ton numéro de téléphone (et celui d'un parent si tu as moins de 18 ans).`,
+    `3. Ton compte sera validé par le prof.`,
+    `Code de la classe : ${code}`,
+    `Le mode d'emploi (élèves et parents) : ${origine}/guide?code=${c}`,
+  ].join('\n')
+}
