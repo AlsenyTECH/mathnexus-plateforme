@@ -149,8 +149,14 @@ def _contexte(request, groupe_id, slug):
     return groupe, rattachement, version
 
 
+def vue_privilegiee(request, groupe):
+    """Lot 11 : le prof voit tout, sauf s'il demande « voir comme un élève » (?vue=eleve). Un élève qui ajoute
+    ?vue=… ne gagne rien : seul le rôle réel du compte ouvre la vue du prof."""
+    return est_prof_ou_admin(request.user, groupe) and request.query_params.get("vue") != "eleve"
+
+
 def _sommaire(request, groupe, rattachement, version):
-    privilegie = est_prof_ou_admin(request.user, groupe)
+    privilegie = vue_privilegiee(request, groupe)
     cles_ouvertes = rattachement.cles_ouvertes()
     validees = set(
         Progression.objects.filter(
@@ -215,7 +221,8 @@ class LireEtape(APIView):
     def get(self, request, pk, slug, cle):
         groupe, rattachement, version = _contexte(request, pk, slug)
         etape = get_object_or_404(version.etapes.select_related("partie"), cle=cle)
-        privilegie = est_prof_ou_admin(request.user, groupe)
+        est_prof = est_prof_ou_admin(request.user, groupe)
+        privilegie = vue_privilegiee(request, groupe)
         _, accessible, raison = etat_etape(request.user, groupe, rattachement, etape, privilegie=privilegie)
         if not accessible:
             messages = {
@@ -225,7 +232,7 @@ class LireEtape(APIView):
             return Response({"detail": messages[raison], "raison": raison}, status=status.HTTP_403_FORBIDDEN)
 
         validee = False
-        if not privilegie:
+        if not est_prof:  # le prof, même « comme un élève », n'enregistre aucune progression
             prog, _ = Progression.objects.get_or_create(
                 utilisateur=request.user, parcours=rattachement.parcours, cle_etape=etape.cle
             )

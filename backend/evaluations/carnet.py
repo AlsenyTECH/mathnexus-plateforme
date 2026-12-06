@@ -17,7 +17,8 @@ def synchroniser(utilisateur):
     """
     deja = set(EntreeCarnet.objects.filter(utilisateur=utilisateur).values_list("question_id", flat=True))
     ratees = (
-        Reponse.objects.filter(tentative__utilisateur=utilisateur, tentative__terminee_le__isnull=False)
+        Reponse.objects.filter(tentative__utilisateur=utilisateur, tentative__terminee_le__isnull=False,
+                               tentative__essai=False)
         .exclude(juste=True)
         .select_related("tentative")
         .order_by("tentative__terminee_le")

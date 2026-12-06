@@ -390,6 +390,13 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   `GET …/evaluations-chapitre/` (meilleur résultat). Front : `pages/Chapitre.tsx` (`VueChapitre` de la maquette :
   en-tête, onglets Parcours / Séries / Évaluations, « À faire dans ce chapitre » ; `GestionSeries` sur la page
   du parcours côté prof) ; le devoir « série » donne l'énoncé à télécharger.
+- [x] **Lot 11 (voir comme un élève, mode présentation, 06/12/2026)** : `?vue=eleve` sur le sommaire et la lecture
+  d'une étape (`contenus.vues.vue_privilegiee`) : le prof voit les étapes ouvertes ou fermées comme ses élèves ;
+  un élève qui ajoute `?vue=…` ne gagne rien ; le prof n'enregistre jamais de progression. `Tentative.essai`
+  (tentatives des profs de la classe) : exclues du carnet, un nouvel essai efface les précédents. Front :
+  `vueEleve.tsx` (suffixe d'adresse gardé d'étape en étape, bandeau « Rien n'est enregistré »), boutons « Voir
+  comme un élève » et « Projeter en classe » sur la page du parcours (prof) ; mode présentation (`?projeter=1`) :
+  plein écran, grande police, flèches / Page suivante, Échap.
 - Déploiement automatique vérifié le 06/12/2026 : push de `9c09667` sur `main` → CI verte → tâche `deployer` verte.
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
   passe : `test_shellcheck` échoue en local pour cette seule raison.
@@ -617,3 +624,7 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   parcours (deux classes qui partagent un parcours n'ont pas les mêmes séries) ; corrigé avant publication : 403
   pour l'élève de la classe (il sait que la série existe), 404 hors classe ; `SommaireParcours` remplacé par la page
   chapitre.
+- 2026-12-06 — Lot 11. Décisions : vue élève et présentation passées dans l'adresse (survivent au changement
+  d'étape, aucun état à garder) ; les tentatives du prof restent possibles (il doit voir l'évaluation comme un
+  élève) mais marquées `essai` plutôt que non enregistrées (la correction s'affiche à partir de la tentative) ;
+  effacées au prochain essai, puis chaque nuit au lot 6.

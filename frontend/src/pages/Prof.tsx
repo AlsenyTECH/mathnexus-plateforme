@@ -110,6 +110,10 @@ export function ProgressionProf() {
   return (
     <Cadre titre={s?.titre}>
       <p className="fil"><Link to={`/prof/${groupe}`}>← La classe</Link></p>
+      <div className="actions">
+        <Link className="btn" to={`/classe/${groupe}/${slug}?vue=eleve`}>Voir comme un élève</Link>
+        {s?.reprendre && <Link className="btn ghost" to={`/classe/${groupe}/${slug}/${s.parties[0]?.etapes[0]?.cle ?? ''}?projeter=1`}>Projeter en classe</Link>}
+      </div>
       <MessageErreur erreur={tableau.erreur ?? sommaire.erreur ?? erreur} />
       {(tableau.chargement || sommaire.chargement) && <Chargement />}
       {s?.ouverture === 'progressive' && (
