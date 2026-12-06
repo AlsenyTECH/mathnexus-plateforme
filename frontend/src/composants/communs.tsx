@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DependencyList, type KeyboardEvent, type ReactNode } from 'react'
-import { Link, Navigate, NavLink, useLocation } from 'react-router-dom'
+import { Link, matchPath, Navigate, NavLink, useLocation } from 'react-router-dom'
 import { enregistrerPreferences, lirePreferences, TAILLES, THEMES, type Preferences } from '../preferences'
 import { ErreurApi } from '../api/client'
 import { routePour, useSession } from '../session'
@@ -152,6 +152,9 @@ export function Cadre({ children, titre }: { children: ReactNode; titre?: string
   const { session, deconnecter } = useSession()
   const u = session?.utilisateur
   const estProf = session?.destination.type === 'prof'
+  // Dans une classe d'élève (/classe/<id>/…) : la navigation de la maquette (Mes cours, Tableau de bord, Carnet).
+  const lieu = useLocation()
+  const classe = matchPath('/classe/:groupe/*', lieu.pathname)?.params.groupe ?? matchPath('/classe/:groupe', lieu.pathname)?.params.groupe
   return (
     <div className="cadre">
       <header className="cadre-haut">
@@ -160,7 +163,14 @@ export function Cadre({ children, titre }: { children: ReactNode; titre?: string
             <span className="logo-mn" aria-hidden="true">Mn</span>
             <span>MathNexus</span>
           </Link>
-          {u && (
+          {u && classe && (
+            <nav className="cadre-nav" aria-label="Navigation de la classe">
+              <NavLink to={`/classe/${classe}`} end>Mes cours</NavLink>
+              <NavLink to={`/classe/${classe}/tableau`}>Tableau de bord</NavLink>
+              <NavLink to={`/classe/${classe}/carnet`}>Carnet d'erreurs</NavLink>
+            </nav>
+          )}
+          {u && !classe && (
             <nav className="cadre-nav" aria-label="Navigation principale">
               {u.est_admin && <NavLink to="/admin" end>Comptes</NavLink>}
               {u.est_admin && <NavLink to="/admin/classes">Classes</NavLink>}

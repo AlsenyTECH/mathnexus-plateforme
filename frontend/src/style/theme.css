@@ -220,6 +220,34 @@ input:focus,select:focus,textarea:focus{border-color:var(--pen);box-shadow:0 0 0
 .app.presentation .pager .right .btn{font-size:1.1rem}
 .sortir-projection{margin-top:8px}
 
+/* ---------- tableaux de bord (lot 14) ---------- */
+.tableau{display:flex;flex-direction:column;gap:22px}
+.indicateurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.indicateur{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-carte);padding:14px 16px;display:grid;gap:4px;box-shadow:var(--ombre)}
+.indicateur-nom{font-size:.82rem;color:var(--muted);font-weight:600}
+.indicateur-valeur{font-family:var(--f-titre);font-size:1.7rem;color:var(--ink)}
+.tableau-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.tableau .carte h2,.aujourdhui h3{margin:0 0 10px;font-size:1.1rem}
+.liste-travail{list-style:none;margin:0;padding:0;display:grid}
+.liste-travail li{border-top:1px solid var(--line)}
+.liste-travail li:first-child{border-top:0}
+.liste-travail a{display:grid;gap:2px;padding:10px 0;text-decoration:none;color:inherit}
+.etiquette-section.retard{color:var(--rouge)}
+.ligne-copie{display:flex;align-items:center;gap:12px;padding:10px 0}
+.ligne-copie > span:nth-child(2){flex:1}
+.ligne-chapitre{display:grid;gap:4px;padding:8px 0}
+.courbe svg{width:100%;height:auto}
+.courbe-grille{stroke:var(--line);stroke-width:1}
+.courbe-moyenne{stroke:var(--muted-2);stroke-width:1.5;stroke-dasharray:5 5}
+.courbe-ligne{fill:none;stroke:var(--pen);stroke-width:3}
+.courbe-point{fill:var(--surface);stroke:var(--pen);stroke-width:2.5}
+.courbe-texte{fill:var(--ink);font-size:12px;font-family:var(--f-body)}
+.tableau-resultats{width:100%;border-collapse:collapse}
+.tableau-resultats th,.tableau-resultats td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:.9rem}
+.aujourdhui{margin-bottom:22px}
+.aujourdhui > h2{margin:0 0 12px}
+.rappel-jour{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;background:var(--pen-bg);color:var(--pen);border:1px solid var(--pen);border-radius:var(--r-carte);padding:12px 16px;text-decoration:none;margin-bottom:8px}
+
 /* ---------- fiche élèves-parents (lot 2), imprimable ---------- */
 .guide{max-width:760px;margin:0 auto;padding:28px 20px 48px;display:grid;gap:18px}
 .guide-tete{display:flex;align-items:center;gap:14px;flex-wrap:wrap}

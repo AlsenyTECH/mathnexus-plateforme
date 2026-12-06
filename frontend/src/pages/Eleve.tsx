@@ -6,14 +6,24 @@ import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees } from '.
 import { Contenu } from '../lecteur/Contenu'
 import { useSession } from '../session'
 import { numeroterEtapes } from '../utilitaires'
-import { MesDevoirs } from './Devoirs'
 import { BandeauVueEleve, cibleClavier, useVue } from '../vueEleve'
-import { SeanceDuJour } from './Suivi'
 import { Catalogue } from './Catalogue'
 
 const RAISONS: Record<string, string> = {
   premium: 'Offre Premium',
   pas_encore_ouverte: 'Pas encore ouverte',
+}
+
+/** Lot 14 : un rappel compact en tête de « Mes cours » ; le détail est dans le tableau de bord. */
+function AujourdhuiEleve({ groupe }: { groupe: string }) {
+  const s = useDonnees(() => api.get<{ devoirs: unknown[]; revisions: number }>(`groupes/${groupe}/seance/`), [groupe])
+  const n = (s.donnees?.devoirs?.length ?? 0) + (s.donnees?.revisions ?? 0)
+  if (!s.donnees || n === 0) return null
+  return (
+    <Link className="rappel-jour" to={`/classe/${groupe}/tableau`}>
+      <strong>Aujourd'hui : {n} chose{n > 1 ? 's' : ''} à faire</strong> <span>Voir mon tableau de bord →</span>
+    </Link>
+  )
 }
 
 export function TableauDeBordClasse() {
@@ -23,8 +33,7 @@ export function TableauDeBordClasse() {
   return (
     <Cadre>
       {g.donnees && <p className="fil">{g.donnees.nom} · {g.donnees.annee_libelle}</p>}
-      <SeanceDuJour groupe={groupe} />
-      <MesDevoirs groupe={groupe} />
+      <AujourdhuiEleve groupe={groupe} />
       {(g.chargement || parcours.chargement) && <Chargement />}
       <MessageErreur erreur={g.erreur ?? parcours.erreur} onReessayer={() => { g.recharger(); parcours.recharger() }} />
       {parcours.donnees && <Catalogue groupe={groupe} parcours={parcours.donnees} />}

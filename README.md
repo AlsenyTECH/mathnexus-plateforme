@@ -164,6 +164,9 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET series/<id>/enonce/` | classe | L'énoncé (PDF, après les droits) |
 | `GET/POST series/<id>/corrige/` | classe une fois publié (GET), prof (POST) | Le corrigé ; 403 avant publication |
 | `GET groupes/<id>/parcours/<slug>/evaluations-chapitre/` | classe | Évaluations du parcours, tentatives et meilleur résultat du compte |
+| `GET tableau-eleve/?groupe=<id>` | élève de la classe | Tableau de bord : indicateurs, travail, notes, chapitres, points faibles |
+| `GET groupes/<id>/tableau-prof/` | prof de la classe, admin | Tableau de bord prof : copies, résultats, questions ratées, élèves à suivre |
+| `GET aujourdhui/` | prof, admin | Vue « Aujourd'hui » : copies par classe, questions d'élèves, élèves décrochés |
 | `GET sante/` | public (sans cookie) | État : `{etat, base, cache, disque}`, 503 si une partie est en erreur (moniteur de disponibilité) |
 | `POST erreurs-client/` | public, 20/h | Erreur JavaScript du navigateur `{message, source?, ligne?, page?}` (adresse sans paramètres) ; 204 |
 

@@ -1,4 +1,5 @@
 import { GestionSeries } from './Chapitre'
+import { Aujourdhui, TableauProfClasse } from './Tableaux'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -13,6 +14,7 @@ export function MesClasses() {
   const commeEleve = donnees?.filter((g) => g.mon_role === 'eleve') ?? []
   return (
     <Cadre titre="Mes classes">
+      <Aujourdhui />
       <ACorriger />
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} />
@@ -55,6 +57,7 @@ export function ClasseProf() {
     <Cadre titre={g.donnees ? `${g.donnees.nom} · ${g.donnees.annee_libelle}` : undefined}>
       <p className="fil"><Link to="/prof">← Mes classes</Link></p>
       <MessageErreur erreur={g.erreur ?? membres.erreur ?? parcours.erreur} />
+      <TableauProfClasse groupe={groupe} />
       <DevoirsDeLaClasse groupe={groupe} eleves={eleves} parcours={parcours.donnees ?? []} />
       <TableauDeClasse groupe={groupe} />
       <div className="grille-2 haut">

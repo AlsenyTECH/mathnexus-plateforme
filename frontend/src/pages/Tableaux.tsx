@@ -1,0 +1,231 @@
+import { Link, useParams } from 'react-router-dom'
+import { api } from '../api/client'
+import type { AujourdhuiDonnees, Indicateur, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
+import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
+import { useSession } from '../session'
+import { SeanceDuJour } from './Suivi'
+
+const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '')
+const virgule = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
+
+function Indicateurs({ liste }: { liste: Indicateur[] }) {
+  return (
+    <div className="indicateurs">
+      {liste.map((k) => (
+        <div key={k.nom} className="indicateur">
+          <span className="indicateur-nom">{k.nom}</span>
+          <strong className="indicateur-valeur">{k.valeur}</strong>
+          {k.note && <span className="discret">{k.note}</span>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Courbe des dernières notes (sur 20), avec la moyenne de la classe ; un tableau caché la rend lisible sans la voir. */
+export function CourbeNotes({ notes, moyenne }: { notes: TableauEleveDonnees['notes']; moyenne: number | null }) {
+  if (notes.length === 0) return <p className="discret">Tes notes apparaîtront ici après tes premiers devoirs corrigés.</p>
+  const L = 560, H = 200, marge = 28
+  const x = (i: number) => marge + (notes.length === 1 ? (L - 2 * marge) / 2 : (i * (L - 2 * marge)) / (notes.length - 1))
+  const y = (n: number) => H - marge - (n / 20) * (H - 2 * marge)
+  const points = notes.map((n, i) => `${x(i)},${y(n.note)}`).join(' ')
+  const resume = `Mes notes : de ${virgule(notes[0].note)} à ${virgule(notes[notes.length - 1].note)} sur 20${moyenne !== null ? `, moyenne de la classe ${virgule(moyenne)}` : ''}`
+  return (
+    <figure className="courbe">
+      <svg viewBox={`0 0 ${L} ${H}`} role="img" aria-label={resume}>
+        {[0, 10, 20].map((v) => <line key={v} x1={marge} x2={L - marge} y1={y(v)} y2={y(v)} className="courbe-grille" />)}
+        {moyenne !== null && <line x1={marge} x2={L - marge} y1={y(moyenne)} y2={y(moyenne)} className="courbe-moyenne" />}
+        <polyline points={points} className="courbe-ligne" />
+        {notes.map((n, i) => <circle key={n.devoir} cx={x(i)} cy={y(n.note)} r={5} className="courbe-point" />)}
+        {notes.map((n, i) => <text key={`t${n.devoir}`} x={x(i)} y={y(n.note) - 10} textAnchor="middle" className="courbe-texte">{virgule(n.note)}</text>)}
+      </svg>
+      <figcaption className="discret">Les {notes.length} dernières notes, sur 20{moyenne !== null ? ` · pointillés : moyenne de la classe (${virgule(moyenne)})` : ''}</figcaption>
+      <table className="sr-only" aria-label="Notes">
+        <thead><tr><th>Devoir</th><th>Date</th><th>Note sur 20</th></tr></thead>
+        <tbody>{notes.map((n) => <tr key={n.devoir}><td>{n.titre}</td><td>{date(n.date)}</td><td>{virgule(n.note)}</td></tr>)}</tbody>
+      </table>
+    </figure>
+  )
+}
+
+export function VueTableauEleve({ groupe, prenom, t }: { groupe: string; prenom: string; t: TableauEleveDonnees }) {
+  return (
+    <div className="tableau">
+      <h1 className="cadre-titre">Bonjour {prenom}</h1>
+      <p className="discret">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} · {t.travail.length} chose{t.travail.length > 1 ? 's' : ''} à faire</p>
+      <Indicateurs liste={t.indicateurs} />
+      <div className="tableau-grille">
+        <section className="carte">
+          <h2>Travail à faire</h2>
+          {t.travail.length === 0 && <p className="discret">Rien à rendre : bravo. Continue un chapitre ou révise ton carnet.</p>}
+          <ul className="liste-travail">
+            {t.travail.map((w) => (
+              <li key={w.id}>
+                <Link to={`/classe/${groupe}/devoirs/${w.id}`}>
+                  <span className={`etiquette-section${w.statut === 'en_retard' ? ' retard' : ''}`}>
+                    {w.duree_min ? `Évaluation · ${w.duree_min} min` : w.type === 'serie' ? 'Série d’exercices' : 'Devoir'}{w.statut === 'en_retard' ? ' · en retard' : ''}
+                  </span>
+                  <strong>{w.titre}</strong>
+                  <span className="discret">{w.chapitre}{w.date_limite ? ` · avant le ${date(w.date_limite)}` : ''}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="carte">
+          <h2>Mes notes</h2>
+          <CourbeNotes notes={t.notes} moyenne={t.moyenne_classe} />
+        </section>
+        <section className="carte">
+          <h2>Ma progression par chapitre</h2>
+          {t.chapitres.map((c) => (
+            <div key={c.slug} className="ligne-chapitre">
+              <Link to={`/classe/${groupe}/${c.slug}`}>{c.titre}</Link>
+              <BarreProgression valeur={c.pct} total={100} libelle={`Progression : ${c.titre}`} texte={`${c.pct} %`} />
+            </div>
+          ))}
+        </section>
+        <section className="carte">
+          <h2>Mes points faibles</h2>
+          <p className="discret">Tirés de ton carnet d’erreurs</p>
+          {t.points_faibles.length === 0 && <p className="discret">Aucun pour l’instant.</p>}
+          <ul className="liste-simple">
+            {t.points_faibles.map((f) => <li key={f.id}><strong>{f.notion}</strong> <span className="discret">· {f.source} · révisée {f.revisions} fois</span></li>)}
+          </ul>
+          <Link className="btn ghost" to={`/classe/${groupe}/carnet`}>Réviser maintenant →</Link>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+export function PageTableauEleve() {
+  const { groupe = '' } = useParams()
+  const { session } = useSession()
+  const t = useDonnees(() => api.get<TableauEleveDonnees>(`tableau-eleve/?groupe=${groupe}`), [groupe])
+  return (
+    <Cadre>
+      <SeanceDuJour groupe={groupe} />
+      {t.chargement && <Chargement />}
+      <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />
+      {t.donnees && <VueTableauEleve groupe={groupe} prenom={session?.utilisateur.prenom ?? ''} t={t.donnees} />}
+    </Cadre>
+  )
+}
+
+export function VueTableauProf({ groupe, t }: { groupe: string; t: TableauProfDonnees }) {
+  return (
+    <div className="tableau">
+      <Indicateurs liste={t.indicateurs} />
+      <div className="tableau-grille">
+        <section className="carte">
+          <h2>À corriger</h2>
+          {t.a_corriger.length === 0 && <p className="discret">Aucune copie en attente.</p>}
+          <ul className="liste-travail">
+            {t.a_corriger.map((c) => (
+              <li key={`${c.devoir_id}-${c.eleve_id}`} className="ligne-copie">
+                <span className="avatar" aria-hidden="true">{c.initiales}</span>
+                <span><strong>{c.eleve}</strong><br /><span className="discret">{c.devoir} · rendu le {date(c.rendu_le)}</span></span>
+                <Link className="btn petit" to={`/prof/${groupe}/devoirs/${c.devoir_id}/${c.eleve_id}`}>Corriger<span className="sr-only"> la copie de {c.eleve}</span></Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="carte">
+          <h2>Élèves à suivre</h2>
+          {t.eleves_a_suivre.length === 0 && <p className="discret">Personne à signaler.</p>}
+          <ul className="liste-travail">
+            {t.eleves_a_suivre.map((e) => (
+              <li key={e.eleve} className="ligne-copie">
+                <span className="avatar" aria-hidden="true">{e.initiales}</span>
+                <span><strong>{e.nom}</strong><br /><span className="discret">{e.raisons.join(' · ')}</span></span>
+                <Link className="btn ghost petit" to={`/prof/${groupe}/eleves/${e.eleve}`}>Fiche<span className="sr-only"> de {e.nom}</span></Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <section className="carte">
+        <h2>Résultats par devoir</h2>
+        {t.resultats.length === 0 ? <p className="discret">Les résultats apparaîtront après les premières corrections.</p> : (
+          <div className="table-wrap">
+            <table className="tableau-resultats" aria-label="Résultats par devoir">
+              <thead><tr><th>Devoir</th><th>Chapitre</th><th>Date</th><th>Rendus</th><th>Moyenne</th><th>Min</th><th>Max</th><th><span className="sr-only">Action</span></th></tr></thead>
+              <tbody>
+                {t.resultats.map((r) => (
+                  <tr key={r.devoir}>
+                    <td>{r.titre}</td><td>{r.chapitre}</td><td>{date(r.date)}</td><td>{r.rendus}</td>
+                    <td>{virgule(r.moyenne)}/20</td><td>{virgule(r.min)}</td><td>{virgule(r.max)}</td>
+                    <td><Link to={`/prof/${groupe}/devoirs/${r.devoir}`}>Détail<span className="sr-only"> de {r.titre}</span></Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <section className="carte">
+        <h2>Questions les plus ratées</h2>
+        {t.questions.length === 0 && <p className="discret">Pas encore assez de réponses.</p>}
+        {t.questions.map((q) => (
+          <div key={q.texte} className="ligne-chapitre">
+            <span>{q.texte} <span className="discret">· {q.source}</span></span>
+            <BarreProgression valeur={q.pct} total={100} libelle={`Ratée par ${q.pct} % : ${q.texte}`} texte={`${q.pct} % d’erreurs`} />
+          </div>
+        ))}
+      </section>
+    </div>
+  )
+}
+
+export function TableauProfClasse({ groupe }: { groupe: string }) {
+  const t = useDonnees(() => api.get<TableauProfDonnees>(`groupes/${groupe}/tableau-prof/`), [groupe])
+  return (
+    <>
+      {t.chargement && <Chargement lignes={2} />}
+      <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />
+      {t.donnees && <VueTableauProf groupe={groupe} t={t.donnees} />}
+    </>
+  )
+}
+
+export function VueAujourdhui({ a }: { a: AujourdhuiDonnees }) {
+  return (
+    <section className="aujourdhui">
+      <h2>Aujourd’hui</h2>
+      <div className="tableau-grille">
+        <div className="carte">
+          <h3>Copies à corriger</h3>
+          {a.copies === 0 ? <p className="discret">Aucune copie à corriger.</p> : (
+            <ul className="liste-simple">
+              {a.classes.filter((c) => c.copies).map((c) => <li key={c.id}><Link to={`/prof/${c.id}`}>{c.nom}</Link> : {c.copies}</li>)}
+            </ul>
+          )}
+        </div>
+        <div className="carte">
+          <h3>Questions d’élèves</h3>
+          {a.questions.length === 0 ? <p className="discret">Aucune question d’élève en attente.</p> : (
+            <ul className="liste-simple">
+              {a.questions.map((q) => <li key={q.id}><strong>{q.eleve}</strong> ({q.classe}) sur <Link to={`/prof/${q.groupe}/${q.parcours}`}>{q.etape_titre}</Link> : « {q.texte} »</li>)}
+            </ul>
+          )}
+        </div>
+        <div className="carte">
+          <h3>Élèves décrochés</h3>
+          {a.decroches.length === 0 ? <p className="discret">Tout le monde a travaillé cette semaine.</p> : (
+            <ul className="liste-simple">
+              {a.decroches.map((d) => <li key={d.eleve}><Link to={`/prof/${d.groupe}/eleves/${d.eleve}`}>{d.nom}</Link> <span className="discret">· {d.classe} · {d.derniere_activite ? `vu le ${date(d.derniere_activite)}` : 'jamais connecté'}</span></li>)}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function Aujourdhui() {
+  const a = useDonnees(() => api.get<AujourdhuiDonnees>('aujourdhui/'), [])
+  if (a.chargement) return <Chargement lignes={1} />
+  if (a.erreur) return <MessageErreur erreur={a.erreur} onReessayer={a.recharger} />
+  return a.donnees ? <VueAujourdhui a={a.donnees} /> : <Vide titre="Rien pour aujourd’hui" />
+}
