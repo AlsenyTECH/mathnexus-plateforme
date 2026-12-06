@@ -89,6 +89,19 @@ def test_installe_tout_avec_les_bons_droits(lieu):
         assert (lieu["systemd"] / unite.name).read_text() == unite.read_text()
 
 
+@pytest.mark.parametrize("reponses", [
+    f"mathnexus-sauvegardes\r\n{ID_CLE}\r\n{CLE_APP}",               # Bloc-notes : CRLF, pas de retour final
+    f"\ufeffmathnexus-sauvegardes\n {ID_CLE} \n{CLE_APP}  \n",       # marque UTF-8, espaces autour
+])
+def test_accepte_un_fichier_du_bloc_notes(lieu, reponses):
+    publique, _, _ = paire_age(lieu["tmp"])
+    r = installer(lieu, publique, reponses=reponses)
+    assert r.returncode == 0, r.stderr
+    rclone = (lieu["config"] / "rclone.conf").read_text()
+    assert f"account = {ID_CLE}\n" in rclone and f"key = {CLE_APP}\n" in rclone
+    assert "COMPARTIMENT=mathnexus-sauvegardes\n" in (lieu["config"] / "sauvegarde.conf").read_text()
+
+
 def test_la_cle_b2_n_est_jamais_affichee(lieu):
     publique, _, _ = paire_age(lieu["tmp"])
     r = installer(lieu, publique)

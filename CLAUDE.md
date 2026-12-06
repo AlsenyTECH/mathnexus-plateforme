@@ -159,7 +159,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 04/12/2026)
+## État (au 06/12/2026)
 
 - **Phase 1 faite** (comptes et classes, contenus et progression, application React) :
   - comptes par téléphone (format international), Argon2id, statuts en attente / actif / suspendu / archivé ;
@@ -240,8 +240,11 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   réel de la pile et les contrôles du volume), serveur mis à jour par Alseny.
   **Au lot 1f** : après la restauration, vérifier « rien à reprendre », puis supprimer la colonne `donnees` et
   `FICHIERS_EN_BASE` avec le reste du code propre à Vercel. **Au lot 1e** : sauvegarder aussi le volume `fichiers`.
-- [x] **Lot 1d (déploiement automatique, PR #12 fusionnée)** : **en service** (Alseny, 04/12/2026 : déploiement
-  automatique actif, essai de `revenir` réussi).
+- [x] **Lot 1d (déploiement automatique, PR #12 fusionnée)** : **en service depuis le 06/12/2026** (annoncé le 04/12,
+  mais rien n'était installé : pas d'environnement `production`, pas de `mathnexus-deployer`). Installé pendant le
+  lot 1f : `06_deploiement.sh`, environnement `production` (secrets et variables, `URL_SITE` =
+  `https://app.mathnexus.net`), premier « Déploiement » lancé à la main **vert**, `DEPLOIEMENT_ACTIF=oui`.
+  L'essai de `revenir` reste à faire après une fusion (deux versions déployées).
   - `deploiement/serveur/deployer.sh`, installé par `06_deploiement.sh` dans `/usr/local/sbin/mathnexus-deployer`
     (root, 755 ; jamais mis à jour par un déploiement, `verifier_serveur.sh` signale un écart avec le dépôt) :
     commande forcée de la clé de GitHub (`restrict,command=…` sur le compte ubuntu). N'accepte que
@@ -261,9 +264,12 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     fusion suivante). **Au lot 1f** : changer `URL_SITE` et `SERVEUR_KNOWN_HOSTS` si l'adresse change.
 - PR #12 : CI verte (86 tests de déploiement sans saut, dont le vrai sshd ; actionlint 1.7.7 ; API « Healthy »
   dans la pile démarrée ; tâche `deployer` sautée sur une PR, comme prévu).
-- [x] **Lot 1e (sauvegarde, branche `lot-1e-sauvegarde`, PR #13)** : **en service** d'après Alseny (04/12/2026 :
-  sauvegarde B2 active, essai de restauration réel réussi ; PR #13 encore ouverte à ce moment-là, fusionnée avec la
-  PR du lot 1f).
+- [x] **Lot 1e (sauvegarde, PR #13 fusionnée)** : **en service depuis le 06/12/2026** (annoncé le 04/12, mais pas
+  installé). Compartiment B2 `mathnexus-sauvegardes` (région us-east, privé, Object Lock compliance 14 j, règles
+  de cycle de vie), clé d'application limitée au compartiment, clé age sur le PC d'Alseny
+  (`%USERPROFILE%\mathnexus\cle-sauvegarde.txt`, age 1.3.2 pour Windows), `07_sauvegarde.sh` → minuterie 03 h 35.
+  Première sauvegarde `quotidien/2026-12-06T191226Z` ; **essai de restauration réel réussi** (145 s, toutes les
+  tables égales, voir `deploiement/ESSAIS_RESTAURATION.md`).
   - `deploiement/serveur/sauvegarder.sh` → `/usr/local/sbin/mathnexus-sauvegarder` (root), lancé par
     `mathnexus-sauvegarde.timer` (03 h 30, `Persistent=true`) : `pg_dump` + `tar` du volume `fichiers` (dans le
     conteneur `api`), **chiffrés au vol** par age pour la clé publique d'Alseny (clé privée sur son PC seulement),
@@ -295,8 +301,8 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     par les faux : `--exit-on-error` de `pg_restore` (couvert par l'essai de la CI) ; `read -s` (pas de terminal).
   - Reste à Alseny : `deploiement/README.md` sections 7.1 à 7.5 (clé age sur le PC, compartiment B2, `07`,
     première sauvegarde, **essai de restauration réel**), puis remplir `deploiement/ESSAIS_RESTAURATION.md`.
-- [~] **Lot 1f (bascule ; PR #14, #15 et #16 fusionnées, gestes d'Alseny en cours)** — domaine `mathnexus.net`
-  acheté chez OVH le 05/12/2026 (site : `https://app.mathnexus.net`). Partie 1, les outils (PR #14) :
+- [x] **Lot 1f (bascule, PR #14 à #18, terminé le 06/12/2026)** — **production sur `https://app.mathnexus.net`**
+  (domaine `mathnexus.net` acheté chez OVH le 05/12/2026, enregistrement A `app` → 77.216.190.153). Partie 1, les outils (PR #14) :
   - `comptes/bilan.py` + `manage.py bilan_base [--comptes]` : lignes par modèle, verdict « données réelles » (tout
     ce que l'installation ne pose pas : autre compte, inscription, étape ouverte, progression même de l'admin,
     tentative, devoir, classe ou parcours ajoutés). Lecture seule, rien que des nombres.
@@ -331,10 +337,18 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     domaine → essai-v1 → bilan (→ copier si « oui ») → sauvegarde (`sudo systemctl start`) → téléchargement de la
     copie → `verifier_serveur.sh` → commande d'essai de restauration pour le PC ; étapes réussies sautées à la
     relance (journal). 259 tests serveur (SQLite et PostgreSQL 16), 192 de déploiement ; mutations vérifiées.
-  - Reste : mise en pause des projets Vercel `mathnexus` et `mathnexus-api` une fois le site vérifié sur le
-    domaine (accord d'Alseny). Ni les projets Vercel ni la base Neon ne sont supprimés.
-- Non vérifié ici : la version en ligne sur Vercel ; la sauvegarde vers le vrai B2 et l'essai sur le vrai serveur
-  (Docker Hub refusé dans la session : pile démarrée par la CI seulement).
+  - PR #17 : adresse de Neon reconnue dans ce que Neon fait copier (`psql '…'`) ; PR #18 : `07_sauvegarde.sh`
+    accepte un fichier du Bloc-notes (CRLF, marque UTF-8, espaces, dernière ligne sans retour : la lecture
+    s'arrêtait sans message).
+  - **Fait sur le serveur le 06/12/2026** : `domaine` (certificat Let's Encrypt), `essai-v1` **réussi sur le domaine**
+    (7 étapes, comptes d'essai effacés), bilan de Neon « données réelles : oui » (1 autre compte, 1 inscription,
+    2 devoirs, 1 rendu, aucune photo), `copier` **réussi** (toutes les tables égales, journal +1), sauvegarde,
+    `verifier_serveur.sh` **« Tout est bon. »** (y compris les sections lot 1d et 1e), essai de restauration réussi.
+  - Projets Vercel `mathnexus` et `mathnexus-api` **en pause** (06/12/2026, accord d'Alseny). Ni les projets Vercel
+    ni la base Neon ne sont supprimés : à faire seulement sur demande explicite d'Alseny.
+  - Copie de sécurité du serveur d'avant la copie : `~/.mathnexus-bascule/avant-copie-20261206T023820Z` (données
+    d'essai seulement), à effacer quand Alseny le veut.
+- Non vérifié : l'essai de `revenir` du lot 1d sur le vrai serveur (après la prochaine fusion).
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
   passe : `test_shellcheck` échoue en local pour cette seule raison.
 - Conséquence voulue de la fusion : la tâche CI `contrat` du moteur échoue (copie de `paquet.py` dépassée) jusqu'à
@@ -355,7 +369,8 @@ le parcours prépa. La migration des parcours prépa et Terminale passe avant le
 4. [x] **Corriger** : l'élève répond dans l'appli (réponses saisies ou photo de copie) ; le prof corrige (note,
    commentaires, correction rédigée) ; l'élève voit sa correction ; liste « à corriger » en tête du tableau de bord
    prof. Correction par Alseny, l'IA plus tard.
-5. [ ] **Mise en ligne sur un serveur** (Docker Compose, sortie de Vercel) : avant l'usage réel par le parcours prépa (lot 1).
+5. [x] **Mise en ligne sur un serveur** (Docker Compose, sortie de Vercel) : faite le 06/12/2026, `https://app.mathnexus.net`
+   (lots 1a à 1f ; restent 1g surveillance et 1h photos légères).
    Ce qui est déjà noté pour cette étape :
    - comparer plusieurs fournisseurs de serveur (~4 Go) et montrer le total mensuel à Alseny avant de commander
      (budget de la V1 : environ 10 $ par mois, serveur, Bunny, domaine et sauvegardes compris) ;
@@ -517,3 +532,12 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   variables GitHub (`URL_SITE`, `DEPLOIEMENT_ACTIF`), l'adresse de Neon, une ligne sur le serveur, l'essai de
   restauration depuis le PC (clé privée). La session ne peut ni joindre le serveur (SSH), ni écrire les variables
   GitHub (proxy), ni toucher au DNS d'OVH (pas de connecteur).
+
+- 2026-12-06 — Lot 1f terminé (carte blanche). Sur le serveur : domaine, scénario V1, bilan et copie de Neon (adresse
+  passée par un fichier du PC envoyé dans `ssh … < neon.txt` : le collage échouait dans le terminal), puis
+  installation des lots 1e et 1d, annoncés en service le 04/12 mais jamais installés (révélé par `bascule.sh tout`
+  et par l'absence d'environnement `production` sur GitHub). Pas de `winget` sur Windows 10 : age 1.3.2 téléchargé
+  depuis GitHub (empreinte SHA-256 vérifiée). Réponses B2 passées par un fichier (`b2.txt`) : trois défauts du
+  Bloc-notes (CRLF, espaces, dernière ligne sans retour) corrigés dans `07_sauvegarde.sh` (PR #18). L'applicationKey
+  B2 a été montrée une fois dans le chat : remplacement conseillé à Alseny. Résultat : `verifier_serveur.sh`
+  « Tout est bon. », essai de restauration réel réussi, Vercel en pause. Prochaine conversation : lots 1g et 1h.
