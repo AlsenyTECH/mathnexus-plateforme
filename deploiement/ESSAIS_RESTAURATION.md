@@ -7,4 +7,4 @@ Une ligne par essai, recopiée de la sortie de `mathnexus-restaurer essai` (aucu
 | Date de l'essai | Sauvegarde restaurée | Version du code (sauvegarde / en service) | Durée | Résultat | Écarts de lignes production / essai | Remarques |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-04 (CI, PR #13) | `quotidien/2026-12-05T033000Z` (date imposée), pile de la CI, faux B2 local | identiques | 19 s | réussi | aucun (toutes les tables égales) | essai automatique de la tâche `deploiement`, refait à chaque CI ; autre clé refusée |
-| à faire | première sauvegarde réelle du serveur, dans le vrai B2 | | | | | Alseny, `deploiement/README.md` 7.5 |
+| 2026-12-06 (serveur, vrai B2) | `quotidien/2026-12-06T191226Z` (première sauvegarde réelle, compartiment `mathnexus-sauvegardes`) | `8ccf741f6406` / `8ccf741f6406` | 145 s | **réussi** | aucun (toutes les tables égales) | juste après la copie de la base de Vercel (lot 1f) ; 0 fichier (aucune photo dans la base copiée) ; clé privée par le tuyau SSH depuis le PC |

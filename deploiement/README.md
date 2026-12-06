@@ -278,6 +278,12 @@ sudo bash deploiement/serveur/07_sauvegarde.sh ~/cle_age.pub
 rm ~/cle_age.pub
 ```
 
+Si le collage ne marche pas dans le terminal : écris les trois réponses (compartiment, keyID, applicationKey) dans
+`%USERPROFILE%\mathnexus\b2.txt` avec le Bloc-notes, puis depuis le PC
+`ssh mathnexus "cd mathnexus-plateforme && sudo bash deploiement/serveur/07_sauvegarde.sh ~/cle_age.pub" < "%USERPROFILE%\mathnexus\b2.txt"`,
+et efface `b2.txt` ensuite. Pas de `winget` (Windows 10) : télécharger `age-v1.3.2-windows-amd64.zip` depuis
+github.com/FiloSottile/age/releases, puis utiliser `age\age-keygen.exe`.
+
 Le script installe `age` et `rclone`, `mathnexus-sauvegarder` et `mathnexus-restaurer` (root), les réglages dans
 `/etc/mathnexus-sauvegarde` (root, 700 ; fichiers en 600) et la minuterie. Il refuse une clé privée.
 
