@@ -15,6 +15,7 @@ export function MesClasses() {
   const commeEleve = donnees?.filter((g) => g.mon_role === 'eleve') ?? []
   return (
     <Cadre titre="Mes classes">
+      <p className="actions"><Link className="btn ghost petit" to="/prof/banque">Banque d’exercices</Link></p>
       <Aujourdhui />
       <ACorriger />
       {chargement && <Chargement />}

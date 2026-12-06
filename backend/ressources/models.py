@@ -49,3 +49,28 @@ class Serie(models.Model):
     @property
     def corrige_disponible(self):
         return bool(self.corrige_id and self.corrige_publie_le and self.corrige_publie_le <= timezone.now())
+
+
+class Exercice(models.Model):
+    """Lot 16 : un exercice de la banque, rangé par notion, partagé entre les profs d'une même organisation.
+
+    Le texte est du texte libre (LaTeX entre $…$), affiché comme une consigne de devoir : jamais du HTML.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organisation = models.ForeignKey("organisations.Organisation", on_delete=models.CASCADE, related_name="exercices")
+    notion = models.CharField(max_length=120)
+    titre = models.CharField(max_length=200)
+    difficulte = models.PositiveSmallIntegerField(default=1)
+    enonce = models.TextField()
+    corrige = models.TextField(blank=True)
+    cree_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    modifie_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["notion", "difficulte", "titre"]
+        indexes = [models.Index(fields=["organisation", "notion"])]
+
+    def __str__(self):
+        return f"{self.notion} — {self.titre}"

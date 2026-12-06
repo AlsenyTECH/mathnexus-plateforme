@@ -387,6 +387,24 @@ export interface TableauEleveDonnees {
   moyenne_classe: number | null
   chapitres: { slug: string; titre: string; pct: number }[]
   points_faibles: { id: string; notion: string; source: string; revisions: number; a_revoir_le: string }[]
+  objectif?: ObjectifDonnees
+  felicitations?: Felicitation[]
+}
+/** Lot 16 : objectif de la semaine et félicitations. */
+export interface ObjectifDonnees { semaine: string; etapes: number | null; faites: number; atteint: boolean }
+export interface Felicitation { type: 'objectif' | 'note' | 'regularite'; texte: string }
+/** Lot 16 : un exercice de la banque. */
+export interface Exercice {
+  id: string
+  organisation: number
+  notion: string
+  titre: string
+  difficulte: number
+  enonce: string
+  corrige: string
+  auteur: string
+  modifiable: boolean
+  modifie_le: string
 }
 export interface TableauProfDonnees {
   indicateurs: Indicateur[]

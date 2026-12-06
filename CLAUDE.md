@@ -219,6 +219,11 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   d'une version avec ses évaluations (bonnes réponses), liens d'un fragment vers une autre étape résolus dans la
   classe (`lecteur/liens.ts`), PWA (`manifest.webmanifest`, `public/sw.js` écrit à la main, icônes 192/512),
   notifications des rappels quand l'application est ouverte (`pwa.ts`).
+- [x] **Lot 16** : banque d'exercices par notion (`ressources/banque.py`, `Exercice` partagé dans l'organisation,
+  modifiable par l'auteur, « Donner en devoir »), export des notes CSV et Excel (`suivi/outils.py`, openpyxl,
+  formules neutralisées, journal d'audit), duplication d'une classe (`admin/groupes/<id>/dupliquer/` :
+  parcours et profs, sans élèves ni séries), objectif de la semaine (`suivi.Objectif`) et félicitations (objectif
+  atteint, meilleure note, 3 jours d'affilée) sur le tableau de bord élève.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -324,3 +329,9 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   pour les pages, cache d'abord pour `/assets/` (noms à empreinte), **jamais** `/api/` ni `/gestion/` (données
   personnelles) ; notifications des rappels seulement quand l'application est ouverte (le « web push » demande
   une dépendance et des clés VAPID : V3) ; liens internes : l'ancre doit être une clé d'étape du parcours.
+- 2026-12-06 — Lot 16. Décisions : banque partagée entre les profs d'une **organisation** (lecture) et modifiable
+  par l'auteur seul ; « donner en devoir » réutilise la route des devoirs (le module `ressources` n'écrit pas dans
+  `devoirs`) ; export en notes **sur 20** (devoirs et évaluations comparables), CSV au point-virgule avec BOM
+  (Excel en français), cellules commençant par = + - @ préfixées d'une apostrophe ; duplication sans élèves, sans
+  séries (fichiers propres à une classe) ni étapes déjà ouvertes, inscriptions fermées ; objectif en étapes
+  validées (seule mesure déjà enregistrée), fixé par l'élève, félicitations calculées sans table.

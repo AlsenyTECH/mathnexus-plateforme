@@ -357,7 +357,7 @@ export function PageDevoirEleve() {
 // --- Le prof ------------------------------------------------------------------------------
 
 /** Ce soir 23 h 59, au format attendu par <input type="datetime-local">. */
-function ceSoir(): string {
+export function ceSoir(): string {
   const d = new Date()
   const deux = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}T23:59`
