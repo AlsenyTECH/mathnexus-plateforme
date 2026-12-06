@@ -6,14 +6,15 @@ import { BarreProgression, Cadre, Chargement, MessageErreur, Onglets, useDonnees
 import { duree, etatCarte } from '../catalogue'
 import { numeroterEtapes } from '../utilitaires'
 import { Couverture } from './Catalogue'
+import { BandeauVueEleve, useVue } from '../vueEleve'
 
 type Onglet = 'parcours' | 'series' | 'evaluations'
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${n} ${n > 1 ? motPluriel : mot}`
 const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 /** Lot 10 : la page chapitre de la maquette (écran Chapitre), sans appel réseau (testée seule). */
-export function VueChapitre({ groupe, s, series, evaluations, devoirs }: {
-  groupe: string; s: Sommaire; series: Serie[]; evaluations: EvaluationChapitre[]; devoirs: DevoirEleve[]
+export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe = '' }: {
+  groupe: string; s: Sommaire; series: Serie[]; evaluations: EvaluationChapitre[]; devoirs: DevoirEleve[]; suffixe?: string
 }) {
   const [onglet, setOnglet] = useState<Onglet>('parcours')
   const numeros = numeroterEtapes(s)
@@ -38,7 +39,7 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs }: {
             <BarreProgression valeur={s.avancement.validees} total={s.avancement.total} libelle="Progression du chapitre"
               texte={`${s.avancement.validees} étape${s.avancement.validees > 1 ? 's' : ''} validée${s.avancement.validees > 1 ? 's' : ''} sur ${s.avancement.total}`} />
             {s.reprendre && (
-              <Link className="btn" to={`/classe/${groupe}/${s.slug}/${s.reprendre.cle}`}>
+              <Link className="btn" to={`/classe/${groupe}/${s.slug}/${s.reprendre.cle}${suffixe}`}>
                 {e.pct > 0 ? 'Continuer' : 'Commencer'} : {s.reprendre.titre}
               </Link>
             )}
@@ -75,7 +76,7 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs }: {
                                 : <span className="pastille-etat a-faire" role="img" aria-label="À faire" />}
                           <div>
                             {x.accessible
-                              ? <Link to={`/classe/${groupe}/${s.slug}/${x.cle}`}>{numeros[x.cle]}. {x.titre}</Link>
+                              ? <Link to={`/classe/${groupe}/${s.slug}/${x.cle}${suffixe}`}>{numeros[x.cle]}. {x.titre}</Link>
                               : <span className="etape-fermee">{numeros[x.cle]}. {x.titre}</span>}
                             <div className="discret">
                               {x.duree_min ? duree(x.duree_min) : ''}
@@ -134,7 +135,7 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs }: {
                 </div>
                 {v.meilleur && <span className={`note-ev${v.meilleur.reussie ? ' reussie' : ''}`}>{v.meilleur.score} / {v.meilleur.total}</span>}
                 {v.accessible
-                  ? <Link className="btn ghost petit" to={`/classe/${groupe}/${s.slug}/${v.cle_etape}`}>{v.tentatives ? 'Revoir' : 'Commencer'}</Link>
+                  ? <Link className="btn ghost petit" to={`/classe/${groupe}/${s.slug}/${v.cle_etape}${suffixe}`}>{v.tentatives ? 'Revoir' : 'Commencer'}</Link>
                   : <span className="discret">Pas encore ouverte</span>}
               </article>
             )
@@ -170,17 +171,19 @@ export function LigneSerie({ serie, actions }: { serie: Serie; actions?: React.R
 /** La page de l'élève : charge le sommaire, les séries, les évaluations et ses devoirs. */
 export function PageChapitre() {
   const { groupe = '', slug = '' } = useParams()
-  const s = useDonnees(() => api.get<Sommaire>(`groupes/${groupe}/parcours/${slug}/`), [groupe, slug])
+  const vue = useVue()
+  const s = useDonnees(() => api.get<Sommaire>(`groupes/${groupe}/parcours/${slug}/${vue.eleve ? '?vue=eleve' : ''}`), [groupe, slug, vue.eleve])
   const series = useDonnees(() => api.get<Serie[]>(`groupes/${groupe}/parcours/${slug}/series/`), [groupe, slug])
   const evals = useDonnees(() => api.get<EvaluationChapitre[]>(`groupes/${groupe}/parcours/${slug}/evaluations-chapitre/`), [groupe, slug])
   const devoirs = useDonnees(() => api.get<DevoirEleve[]>(`mes-devoirs/?groupe=${groupe}`), [groupe])
   const erreur = s.erreur ?? series.erreur ?? evals.erreur
   return (
     <Cadre>
+      {vue.eleve && <BandeauVueEleve retour={`/prof/${groupe}/${slug}`} />}
       {(s.chargement || series.chargement || evals.chargement) && <Chargement />}
       <MessageErreur erreur={erreur} onReessayer={() => { s.recharger(); series.recharger(); evals.recharger() }} />
       {s.donnees && series.donnees && evals.donnees && (
-        <VueChapitre groupe={groupe} s={s.donnees} series={series.donnees} evaluations={evals.donnees} devoirs={devoirs.donnees ?? []} />
+        <VueChapitre groupe={groupe} s={s.donnees} series={series.donnees} evaluations={evals.donnees} devoirs={vue.eleve ? [] : devoirs.donnees ?? []} suffixe={vue.suffixe} />
       )}
     </Cadre>
   )
