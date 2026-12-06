@@ -8,6 +8,7 @@ from evaluations import vues as ev
 from organisations import vues as o
 from progression import vues as pr
 from suivi import vues as sv
+from suivi import tableaux as tb
 from systeme import vues as sy
 from ressources import vues as rs
 
@@ -61,6 +62,10 @@ api = [
     path("carnet/", ev.Carnet.as_view()),
     path("carnet/<uuid:pk>/repondre/", ev.RepondreCarnet.as_view()),
     path("groupes/<uuid:pk>/seance/", sv.SeanceDuJour.as_view()),
+    # Tableaux de bord (lot 14)
+    path("tableau-eleve/", tb.TableauEleve.as_view()),
+    path("groupes/<uuid:pk>/tableau-prof/", tb.TableauProf.as_view()),
+    path("aujourdhui/", tb.Aujourdhui.as_view()),
     path("groupes/<uuid:pk>/suivi/", sv.TableauDeClasse.as_view()),
     path("groupes/<uuid:pk>/eleves/<uuid:eleve_id>/", sv.FicheEleve.as_view()),
     path("groupes/<uuid:pk>/eleves/<uuid:eleve_id>/bilan/", sv.BilanParent.as_view()),

@@ -375,3 +375,27 @@ export interface EvaluationChapitre {
   tentatives: number
   meilleur: { score: number; total: number; reussie: boolean | null } | null
 }
+
+/** Lot 14 : tableaux de bord. */
+export interface Indicateur { nom: string; valeur: string; note: string }
+export interface TableauEleveDonnees {
+  indicateurs: Indicateur[]
+  travail: { id: string; titre: string; type: TypeDevoir; duree_min: number | null; date_limite: string | null; statut: StatutDevoir; chapitre: string }[]
+  notes: { devoir: string; titre: string; chapitre: string; date: string | null; note: number }[]
+  moyenne_classe: number | null
+  chapitres: { slug: string; titre: string; pct: number }[]
+  points_faibles: { id: string; notion: string; source: string; revisions: number; a_revoir_le: string }[]
+}
+export interface TableauProfDonnees {
+  indicateurs: Indicateur[]
+  a_corriger: { devoir_id: string; devoir: string; eleve_id: string; eleve: string; initiales: string; rendu_le: string }[]
+  resultats: { devoir: string; titre: string; chapitre: string; date: string | null; rendus: string; moyenne: number; min: number; max: number }[]
+  questions: { texte: string; source: string; pct: number; reponses: number }[]
+  eleves_a_suivre: { eleve: string; nom: string; initiales: string; raisons: string[] }[]
+}
+export interface AujourdhuiDonnees {
+  copies: number
+  classes: { id: string; nom: string; copies: number; eleves: number }[]
+  decroches: { eleve: string; nom: string; classe: string; groupe: string; derniere_activite: string | null }[]
+  questions: { id: string; groupe: string; classe: string; eleve: string; etape_titre: string; texte: string; parcours: string; cle_etape: string; cree_le: string }[]
+}
