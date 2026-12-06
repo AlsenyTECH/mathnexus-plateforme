@@ -22,25 +22,67 @@ export function lireListe(texte: string): { prenom: string; nom: string; telepho
     .map(([prenom, nom, telephone]) => ({ prenom, nom, telephone }))
 }
 
-/**
- * Réduit une photo de copie avant l'envoi : 1600 px au plus sur le grand côté, en JPEG.
- * Une photo de téléphone passe ainsi de 3-5 Mo à environ 300 Ko (moins de données mobiles).
- * Si le navigateur ne sait pas la lire, on envoie le fichier d'origine (le serveur vérifie).
- */
-export async function compresserImage(fichier: File, cote = 1600, qualite = 0.82): Promise<Blob> {
-  try {
-    const image = await createImageBitmap(fichier)
-    const echelle = Math.min(1, cote / Math.max(image.width, image.height))
+/** Ce dont la compression a besoin du navigateur ; remplaçable dans les tests (jsdom n'a pas de canvas). */
+export interface ImageDecodee { width: number; height: number; close?: () => void }
+export interface OutilsImage {
+  decoder: (fichier: Blob) => Promise<ImageDecodee>
+  encoder: (image: ImageDecodee, largeur: number, hauteur: number, qualite: number) => Promise<Blob | null>
+}
+
+const outilsNavigateur: OutilsImage = {
+  // « from-image » : la photo est redressée selon son orientation EXIF avant d'être redessinée.
+  decoder: (fichier) => createImageBitmap(fichier, { imageOrientation: 'from-image' }),
+  encoder: (image, largeur, hauteur, qualite) => {
     const toile = document.createElement('canvas')
-    toile.width = Math.round(image.width * echelle)
-    toile.height = Math.round(image.height * echelle)
-    toile.getContext('2d')?.drawImage(image, 0, 0, toile.width, toile.height)
-    image.close()
-    const blob = await new Promise<Blob | null>((ok) => toile.toBlob(ok, 'image/jpeg', qualite))
-    return blob ?? fichier
+    toile.width = largeur
+    toile.height = hauteur
+    toile.getContext('2d')?.drawImage(image as ImageBitmap, 0, 0, largeur, hauteur)
+    return new Promise((ok) => toile.toBlob(ok, 'image/jpeg', qualite))
+  },
+}
+
+const COTES = [1600, 1280, 1024]
+const QUALITES = [0.82, 0.7, 0.6, 0.5]
+
+/**
+ * Lot 1h : une photo de copie allégée dans le téléphone avant l'envoi (≈ 300 Ko au lieu de 4 Mo) : moins de
+ * données mobiles pour l'élève, un envoi qui aboutit en 3G. On redessine la photo dans un canvas en JPEG
+ * (ce qui retire au passage les métadonnées, GPS compris), au plus 1600 px de côté, en baissant d'abord la
+ * qualité, puis la taille, jusqu'à passer sous la cible ; sans jamais descendre sous 1024 px ni sous la qualité
+ * 0,5 (l'écriture doit rester lisible). Une photo déjà légère, ou que le navigateur ne sait pas lire (HEIC sur
+ * certains téléphones), part telle quelle : le serveur la vérifie de toute façon.
+ */
+export async function compresserImage(
+  fichier: File,
+  { cible = 300 * 1024, outils = outilsNavigateur }: { cible?: number; outils?: OutilsImage } = {},
+): Promise<Blob> {
+  if (fichier.size <= cible && fichier.type === 'image/jpeg') return fichier
+  let image: ImageDecodee
+  try {
+    image = await outils.decoder(fichier)
   } catch {
     return fichier
   }
+  let meilleur: Blob | null = null
+  try {
+    for (const cote of COTES) {
+      const echelle = Math.min(1, cote / Math.max(image.width, image.height))
+      const largeur = Math.round(image.width * echelle)
+      const hauteur = Math.round(image.height * echelle)
+      for (const qualite of QUALITES) {
+        const blob = await outils.encoder(image, largeur, hauteur, qualite)
+        if (!blob) continue
+        if (!meilleur || blob.size < meilleur.size) meilleur = blob
+        if (blob.size <= cible) return blob
+      }
+      if (echelle === 1) break // déjà plus petite que ce côté : réduire encore n'apporterait rien
+    }
+  } catch {
+    // canvas refusé (mémoire) : on garde ce qu'on a
+  } finally {
+    image.close?.()
+  }
+  return meilleur && meilleur.size < fichier.size ? meilleur : fichier
 }
 
 /**

@@ -352,6 +352,15 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
     ni la base Neon ne sont supprimés : à faire seulement sur demande explicite d'Alseny.
   - Copie de sécurité du serveur d'avant la copie : `~/.mathnexus-bascule/avant-copie-20261206T023820Z` (données
     d'essai seulement), à effacer quand Alseny le veut.
+- [x] **Lot 1g + 1h (surveillance, photos légères, 06/12/2026)** : module `systeme` (créé ici, il recevra Celery
+  au lot 6) : `GET /api/sante/` (base, cache, disque ≥ 1 Gio ; 503 sans détail ; sans cookie), Sentry par
+  `sentry-sdk` **seulement si `SENTRY_DSN`** (sans PII : ni cookies, ni corps, ni paramètres d'adresse, user = id),
+  `POST /api/erreurs-client/` (erreurs JavaScript, 20/h, adresse sans paramètres) + `frontend/src/surveillance.ts`
+  (5 par page) ; `08_mises_a_jour.sh` (unattended-upgrades, sécurité seulement, redémarrage 04 h 30) et section
+  de `verifier_serveur.sh` ; `.github/dependabot.yml` (pip, npm, actions, docker, hebdomadaire) ; `deployer.yml`
+  vérifie `/api/sante/` vu d'Internet. 1h : `compresserImage` vise 300 Ko (1600 → 1280 → 1024 px, qualité
+  0,82 → 0,5, original gardé s'il est léger ou illisible, EXIF retiré et orientation appliquée). 269 tests
+  serveur, 39 Vitest. Gestes d'Alseny : `deploiement/README.md` section 9.
 - Déploiement automatique vérifié le 06/12/2026 : push de `9c09667` sur `main` → CI verte → tâche `deployer` verte.
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
   passe : `test_shellcheck` échoue en local pour cette seule raison.
@@ -550,3 +559,15 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   mis à jour (lot 1 coché jusqu'à 1f, message de départ 5).
 - 2026-12-06 (soir) — Alseny a créé la variable du dépôt et lancé « Déploiement » : `deployer`, `revenir`,
   `deployer` verts sur le serveur (`revenir` du lot 1d vérifié). Lot 1 terminé jusqu'à 1f.
+- 2026-12-06 (nuit) — **Programme complet, carte blanche** : lots 1g+1h → 12 → 13 → 2 → 10 → 11 → 14 → 15 → 6 → 9 →
+  16 → 5 → 7, moteur 3, 4, 8 après le 13. Aucune question : option recommandée prise et notée ici. Dépendances
+  autorisées : celery, redis, sentry-sdk, pyotp, openpyxl. Décisions faute de réponse (les champs du message
+  étaient restés vides) : pilote sans date ni effectif (rien n'en dépend dans le code) ; Supabase **sans accès** →
+  import préparé, lancé par Alseny ; TOTP **codée**, obligatoire seulement quand `TOTP_OBLIGATOIRE=1` (il faut
+  d'abord l'enrôler) ; Bunny **pas de compte** → lot 7 désactivé par défaut. La session n'atteint pas
+  `app.mathnexus.net` (proxy 403) : la preuve « le site répond » est la tâche `deployer` (curl vu d'Internet).
+- 2026-12-06 — Lot 1g+1h. Décisions : `systeme` créé dès maintenant pour la santé ; erreurs du navigateur par une
+  route maison plutôt que `@sentry/browser` (aucune dépendance front) ; moniteur externe (UptimeRobot, compte
+  d'Alseny) sur `/api/sante/` plutôt qu'un script sur le serveur (un serveur arrêté ne peut pas prévenir) ;
+  sécurité seulement dans unattended-upgrades, Docker exclu. Tests écrits avant (10 serveur, 4 Vitest, 5 de
+  déploiement, rouges d'abord).

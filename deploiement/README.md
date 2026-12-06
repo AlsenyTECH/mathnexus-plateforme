@@ -434,6 +434,27 @@ colonne `donnees` de Vercel, que le code ne connaît plus, y sont ajoutés en SQ
 redémarrage, site vérifié. Tout le monde se reconnecte une fois (les sessions ne sont pas copiées). Puis une
 sauvegarde et un essai de restauration (7.4 et 7.5).
 
+## 9. Surveillance (lot 1g)
+
+Quatre gestes, une seule fois. Rien n'est obligatoire pour que le site marche : sans eux, la surveillance
+reste simplement éteinte.
+
+1. **Mises à jour de sécurité** (serveur) : `sudo bash deploiement/serveur/08_mises_a_jour.sh`. Attendu :
+   « Mises à jour de sécurité automatiques en service ». `verifier_serveur.sh` gagne une section « Mises à
+   jour de sécurité automatiques ».
+2. **Moniteur de disponibilité** (navigateur, offre gratuite d'UptimeRobot ou équivalent) : un moniteur
+   « HTTP(s) – Keyword » sur `https://app.mathnexus.net/api/sante/`, mot-clé `"etat":"ok"`, toutes les 5 minutes,
+   alerte par courriel (et l'application mobile si tu veux). `/api/sante/` répond 503 si la base, le cache ou
+   la place sur le disque (moins de 1 Gio) a un problème, et ne dit jamais pourquoi à l'extérieur.
+3. **Suivi des erreurs** (navigateur, offre gratuite de Sentry) : projet « Django », copier l'adresse DSN, puis
+   sur le serveur `nano ~/mathnexus-plateforme/.env` → `SENTRY_DSN=<adresse>` et
+   `docker compose up -d api`. Les erreurs du serveur et celles du navigateur des élèves (reçues par
+   `/api/erreurs-client/`) y arrivent, sans cookie, corps de requête, paramètre d'adresse ni téléphone.
+4. **Dependabot** (GitHub) : Settings → Code security → activer « Dependabot alerts » et « Dependabot security
+   updates ». Les mises à jour hebdomadaires (`.github/dependabot.yml`) arrivent en PR, jamais fusionnées seules.
+
+Chaque déploiement vérifie aussi `/api/sante/` vu d'Internet (`deployer.yml`).
+
 ## Au quotidien
 
 ```bash

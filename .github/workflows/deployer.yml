@@ -76,6 +76,8 @@ jobs:
         run: |
           curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null "$URL/api/auth/session/"
           curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null "$URL/"
+          # Lot 1g : base, cache et disque en bon état (503 sinon).
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$URL/api/sante/"
 
       - name: Effacer la clé du runner
         if: always()

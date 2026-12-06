@@ -128,5 +128,12 @@ else
     echec "dernière sauvegarde réussie : ${DERNIERE:-aucune} (plus de 26 h, ou jamais)"
 fi
 
+echo "Mises à jour de sécurité automatiques (lot 1g)"
+verifier "unattended-upgrades actif (sinon : sudo bash deploiement/serveur/08_mises_a_jour.sh)" \
+    "systemctl is-enabled -q unattended-upgrades && systemctl is-active -q unattended-upgrades"
+verifier "réglages MathNexus : sécurité seulement, redémarrage à 04 h 30" \
+    "grep -q 'Automatic-Reboot-Time \"04:30\"' /etc/apt/apt.conf.d/52mathnexus-mises-a-jour"
+verifier "passage quotidien activé" "grep -q 'Unattended-Upgrade \"1\"' /etc/apt/apt.conf.d/20auto-upgrades"
+
 echo
 if [ "$ECHECS" -eq 0 ]; then echo "Tout est bon."; else echo "$ECHECS vérification(s) en échec."; exit 1; fi
