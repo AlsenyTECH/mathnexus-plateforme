@@ -23,8 +23,8 @@ import zipfile
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
-FORMAT_ACTUEL = 2
-FORMATS_ACCEPTES = (1, 2)
+FORMAT_ACTUEL = 3
+FORMATS_ACCEPTES = (1, 2, 3)
 CLE = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
 ACCES = {"public", "inscrit", "premium"}
 CYCLES = {"lycee", "prepa", "universite"}
@@ -44,6 +44,47 @@ POINTS_MAX = 100
 TEXTE_HTML_MAX = 20_000
 CHAMPS_EVALUATION = {"titre", "role", "consigne", "duree_min", "seuil", "questions"}
 CHAMPS_QUESTION = {"cle", "type", "enonce", "choix", "bonnes", "points", "explication"}
+
+# Format 3 : catalogue (thème, niveau, couverture). La couverture est une tuile de couleur portant un symbole
+# en texte (pas d'image : rien à téléverser, rien à servir) ; le symbole est écrit en blanc, d'où le contraste.
+COULEUR = re.compile(r"^#[0-9a-fA-F]{6}$")
+SYMBOLE_MAX = 24
+CHAMPS_COUVERTURE = {"symbole", "couleur"}
+
+
+def contraste_sur_blanc(couleur: str) -> float:
+    """Rapport de contraste WCAG entre le blanc et une couleur #rrggbb."""
+    def canal(c):
+        c = c / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (int(couleur[i:i + 2], 16) for i in (1, 3, 5))
+    lum = 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b)
+    return 1.05 / (lum + 0.05)
+
+
+def lire_couverture(brut, problemes, ou="parcours.couverture"):
+    """{'symbole', 'couleur'} validée, ou None (absente). Ajoute les problèmes trouvés."""
+    if brut is None:
+        return None
+    if not isinstance(brut, dict):
+        problemes.append(f"{ou} doit être un objet {{symbole, couleur}}")
+        return None
+    inconnus = set(brut) - CHAMPS_COUVERTURE
+    if inconnus:
+        problemes.append(f"{ou} : champ inconnu ({', '.join(sorted(inconnus))})")
+    symbole = brut.get("symbole")
+    if not isinstance(symbole, str) or not symbole.strip() or len(symbole) > SYMBOLE_MAX or any(c in symbole for c in "<>&"):
+        problemes.append(f"{ou}.symbole : texte de 1 à {SYMBOLE_MAX} caractères, sans < > &")
+        symbole = None
+    couleur = brut.get("couleur")
+    if not isinstance(couleur, str) or not COULEUR.match(couleur):
+        problemes.append(f"{ou}.couleur : couleur #rrggbb attendue")
+        couleur = None
+    elif contraste_sur_blanc(couleur) < 4.5:
+        problemes.append(f"{ou}.couleur {couleur} trop claire : contraste {contraste_sur_blanc(couleur):.1f}:1 "
+                         "avec le symbole blanc (4,5:1 au moins)")
+        couleur = None
+    return {"symbole": symbole.strip(), "couleur": couleur.lower()} if symbole and couleur else None
 
 BALISES_INTERDITES = {
     "script", "iframe", "frame", "frameset", "object", "embed", "applet", "form", "input",
@@ -112,6 +153,9 @@ class PaquetLu:
     cycle: str
     description: str
     parties: list
+    theme: str = ""
+    niveau: str = ""
+    couverture: dict | None = None
 
 
 class _Inspecteur(HTMLParser):
@@ -390,6 +434,10 @@ def lire_paquet(donnees: bytes) -> PaquetLu:
     if cycle and cycle not in CYCLES:
         problemes.append(f"parcours.cycle « {cycle} » invalide ({', '.join(sorted(CYCLES))})")
     description = _texte(p.get("description"), "parcours.description", problemes, 2000, obligatoire=False)
+    # Format 3 : le thème est obligatoire ; niveau et couverture facultatifs (lus aussi s'ils sont là avant).
+    theme = _texte(p.get("theme"), "parcours.theme", problemes, 80, obligatoire=format_ >= 3)
+    niveau = _texte(p.get("niveau"), "parcours.niveau", problemes, 40, obligatoire=False)
+    couverture = lire_couverture(p.get("couverture"), problemes)
 
     parties_brutes = manifeste.get("parties")
     if not isinstance(parties_brutes, list) or not parties_brutes:
@@ -458,7 +506,7 @@ def lire_paquet(donnees: bytes) -> PaquetLu:
         format=format_,
         manifeste=manifeste,
         slug=slug, titre=titre, matiere=matiere, cycle=cycle, description=description,
-        parties=parties,
+        parties=parties, theme=theme or "", niveau=niveau or "", couverture=couverture,
     )
 
 

@@ -121,7 +121,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST admin/groupes/<id>/regenerer-code/` | admin | Nouveau code d'inscription |
 | `POST admin/groupes/<id>/importer/` | admin | Importer une liste d'élèves |
 | `POST admin/groupes/<id>/profs/` | admin | Ajouter un prof au groupe |
-| `GET groupes/<id>/parcours/` | connecté | Les parcours de la classe et l'avancement |
+| `GET groupes/<id>/parcours/` | connecté | « Mes cours » : parcours de la classe, avancement, `theme`, `niveau`, `couverture`, `nb_parties`, `nb_etapes`, `duree_min`, `reprendre`, `derniere_activite` |
 | `GET groupes/<id>/parcours/<slug>/` | connecté | Sommaire : parties, étapes, ouvertes, accessibles, validées |
 | `GET groupes/<id>/parcours/<slug>/etapes/<cle>/` | connecté | Lire une étape (403 avec `raison` : `premium` ou `pas_encore_ouverte`) |
 | `POST groupes/<id>/parcours/<slug>/etapes/<cle>/valider/` | élève | Valider l'étape |

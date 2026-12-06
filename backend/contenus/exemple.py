@@ -84,12 +84,15 @@ EVALUATION_CHRONO = {
 
 def manifeste():
     return {
-        "format": 2,
+        "format": 3,
         "parcours": {
             "slug": "demo-evaluations",
             "titre": "Démonstration des évaluations",
             "matiere": "Mathématiques",
             "cycle": "lycee",
+            "theme": "Démonstration",
+            "niveau": "Terminale",
+            "couverture": {"symbole": "QCM", "couleur": "#1c3bb0"},
             "description": "Parcours d'essai du format 2 : un QCM de sortie et une évaluation chronométrée.",
         },
         "parties": [

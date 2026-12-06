@@ -13,6 +13,7 @@ from progression.models import Progression
 
 from .acces import est_prof_ou_admin, etat_etape, rattachements_lisibles
 from .importation import PaquetDejaImporte, importer_paquet
+from .catalogue import couverture
 from .models import Etape, EtapeOuverte, Parcours, Rattachement, VersionParcours
 from .paquet import PaquetInvalide
 from .permissions import EstAdminOuCleDeploiement
@@ -173,10 +174,23 @@ def _sommaire(request, groupe, rattachement, version):
             })
         parties.append({"cle": partie.cle, "titre": partie.titre, "etapes": etapes})
     p = rattachement.parcours
+    # « Reprendre là où tu t'es arrêté » (lot 13) : la dernière étape lue pas encore validée, sinon la première
+    # étape accessible pas encore validée.
+    ouvertures = dict(
+        Progression.objects.filter(utilisateur=request.user, parcours=p).values_list("cle_etape", "derniere_ouverture_le")
+    )
+    a_faire = [(e, pt["titre"]) for pt in parties for e in pt["etapes"] if e["accessible"] and not e["validee"]]
+    lues = sorted((x for x in a_faire if x[0]["cle"] in ouvertures), key=lambda x: ouvertures[x[0]["cle"]], reverse=True)
+    choix = (lues or a_faire or [None])[0]
     return {
         "slug": p.slug, "titre": p.titre, "matiere": p.matiere.nom, "description": p.description,
         "ouverture": rattachement.ouverture, "version": version.numero,
         "avancement": {"validees": faites, "total": total}, "parties": parties,
+        "theme": p.theme, "niveau": p.niveau, "couverture": couverture(p),
+        "nb_parties": len(parties), "nb_etapes": total,
+        "duree_min": sum(e["duree_min"] or 0 for pt in parties for e in pt["etapes"]),
+        "reprendre": {"cle": choix[0]["cle"], "titre": choix[0]["titre"], "partie": choix[1]} if choix else None,
+        "derniere_activite": max(ouvertures.values()) if ouvertures else None,
     }
 
 
