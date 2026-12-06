@@ -162,7 +162,7 @@ export interface ParcoursCatalogue {
 
 // --- Devoirs ---------------------------------------------------------------------------
 
-export type TypeDevoir = 'etape' | 'evaluation' | 'libre'
+export type TypeDevoir = 'etape' | 'evaluation' | 'libre' | 'serie'
 export type StatutDevoir = 'a_faire' | 'en_retard' | 'rendu' | 'fait' | 'corrige'
 
 export interface Devoir {
@@ -178,6 +178,7 @@ export interface Devoir {
   parcours_titre: string | null
   cle_etape: string | null
   cle_evaluation: string | null
+  serie: { id: string; titre: string } | null
   eleve: string | null
   eleve_nom: string | null
   cree_le: string
@@ -346,4 +347,31 @@ export interface Bilan {
   en_retard: number
   etapes: number
   moyenne: number | null
+}
+
+/** Lot 10 : une série d'exercices d'un parcours. */
+export interface Serie {
+  id: string
+  titre: string
+  description: string
+  cree_le: string
+  enonce: string
+  corrige: string | null
+  corrige_disponible: boolean
+  devoir: { id: string; date_limite: string | null } | null
+  a_corrige?: boolean
+  corrige_publie_le?: string | null
+}
+
+/** Lot 10 : une évaluation du chapitre et le meilleur résultat de l'élève. */
+export interface EvaluationChapitre {
+  cle: string
+  titre: string
+  role: string
+  duree_min: number | null
+  cle_etape: string
+  etape_titre: string
+  accessible: boolean
+  tentatives: number
+  meilleur: { score: number; total: number; reussie: boolean | null } | null
 }

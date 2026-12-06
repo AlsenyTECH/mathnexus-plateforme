@@ -40,6 +40,7 @@ def _resume_devoir(d, masquer_sujet=False):
         "parcours": d.parcours.slug if d.parcours_id else None,
         "parcours_titre": d.parcours.titre if d.parcours_id else None,
         "cle_etape": d.cle_etape or None, "cle_evaluation": d.cle_evaluation or None,
+        "serie": {"id": str(d.serie_id), "titre": d.serie.titre} if d.serie_id and not masquer_sujet else None,
         "eleve": str(d.eleve_id) if d.eleve_id else None,
         "eleve_nom": f"{d.eleve.prenom} {d.eleve.nom}" if d.eleve_id else None,
         "cree_le": d.cree_le,
@@ -96,6 +97,7 @@ class DevoirSerializer(serializers.Serializer):
     date_limite = serializers.DateTimeField(required=False, allow_null=True)
     note_sur = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, min_value=1, max_value=1000)
     duree_min = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=600)
+    serie = serializers.UUIDField(required=False, allow_null=True)
 
 
 def _preparer(groupe, donnees):
@@ -116,6 +118,14 @@ def _preparer(groupe, donnees):
         champs["eleve"] = eleve
     else:
         champs["eleve"] = None
+    if donnees["type"] == Devoir.Type.SERIE:  # lot 10 : une série d'exercices de la classe
+        from ressources.models import Serie
+
+        serie = Serie.objects.filter(pk=donnees.get("serie"), groupe=groupe).select_related("parcours").first()
+        if serie is None:
+            raise ValidationError({"serie": "Série introuvable dans cette classe."})
+        champs.update(parcours=serie.parcours, serie=serie, cle_etape="", cle_evaluation="", titre=titre or serie.titre)
+        return champs
     if donnees["type"] == Devoir.Type.LIBRE:
         if not titre:
             raise ValidationError({"titre": "Donne un titre au travail."})

@@ -382,6 +382,14 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   élèves et parents, imprimable, `?code=` affiché seulement s'il a la forme d'un code) ; Classes : « Envoyer le
   code (WhatsApp) » (`messageCodeClasse`, lien d'inscription pré-rempli) et « Fiche à imprimer ». Gestes :
   `deploiement/README.md` section 10. Date et effectif du pilote : à fixer par Alseny (rien n'en dépend).
+- [x] **Lot 10 (page chapitre et séries, 06/12/2026)** : module `ressources` (`Serie`, `Document` PDF dans le
+  dossier privé du lot 1c, effacés avec leur ligne) : le prof dépose énoncé et corrigé (PDF ≤ 10 Mo, signature
+  `%PDF-` vérifiée), publie le corrigé (bouton ou date, la date prévue n'est jamais montrée aux élèves), donne la
+  série en devoir (`Devoir.type = serie`, `Devoir.serie`, même classe exigée), supprime ; journal d'audit.
+  Droits : `serie_visible` (classe visible + parcours rattaché, sinon 404 ; gestion réservée au prof, 403).
+  `GET …/evaluations-chapitre/` (meilleur résultat). Front : `pages/Chapitre.tsx` (`VueChapitre` de la maquette :
+  en-tête, onglets Parcours / Séries / Évaluations, « À faire dans ce chapitre » ; `GestionSeries` sur la page
+  du parcours côté prof) ; le devoir « série » donne l'énoncé à télécharger.
 - Déploiement automatique vérifié le 06/12/2026 : push de `9c09667` sur `main` → CI verte → tâche `deployer` verte.
 - `shellcheck` 0.9.0 (installé dans la session) signale toujours SC2015 (info) dans `01_ssh.sh`, alors que la CI
   passe : `test_shellcheck` échoue en local pour cette seule raison.
@@ -604,3 +612,8 @@ Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante
   rouvert (geste d'Alseny), donc schéma inconnu → import par export CSV aux colonnes reconnues plutôt que par
   requête directe ; le compte de l'élève passe par l'import de liste existant (aucun code de plus). Aucun nom
   d'élève dans le dépôt.
+- 2026-12-06 — Lot 10. Décisions : un modèle `Document` (un PDF) réutilisant `devoirs.fichiers.creer/reponse`
+  plutôt que deux champs fichier (une seule façon d'écrire et de servir) ; série rattachée à la classe **et** au
+  parcours (deux classes qui partagent un parcours n'ont pas les mêmes séries) ; corrigé avant publication : 403
+  pour l'élève de la classe (il sait que la série existe), 404 hors classe ; `SommaireParcours` remplacé par la page
+  chapitre.

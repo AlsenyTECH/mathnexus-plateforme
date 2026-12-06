@@ -41,7 +41,7 @@ export function BadgeStatut({ statut }: { statut: StatutDevoir }) {
   return <span className={CLASSES_BADGE[statut]}>{LIBELLES[statut]}</span>
 }
 
-const TYPES: Record<TypeDevoir, string> = { etape: 'Étape', evaluation: 'Évaluation', libre: 'Travail' }
+const TYPES: Record<TypeDevoir, string> = { etape: 'Étape', evaluation: 'Évaluation', libre: 'Travail', serie: 'Série' }
 
 export function dateCourte(iso: string | null): string {
   if (!iso) return 'sans date limite'
@@ -290,6 +290,14 @@ export function PageDevoirEleve() {
               <h2>Sujet</h2>
               {actuel.consigne && <TexteLibre texte={actuel.consigne} />}
               <Pieces pieces={actuel.pieces} />
+            </section>
+          )}
+          {actuel.serie && (
+            <section className="encart">
+              <h2>Série d'exercices</h2>
+              <p>{actuel.serie.titre}</p>
+              <a className="btn ghost" href={`/api/series/${actuel.serie.id}/enonce/`} target="_blank" rel="noopener">Télécharger l'énoncé (PDF)</a>
+              <p className="discret">Travaille sur ta copie, puis envoie les photos ci-dessous. Le corrigé apparaîtra dans le chapitre quand ton prof le publiera.</p>
             </section>
           )}
         </>

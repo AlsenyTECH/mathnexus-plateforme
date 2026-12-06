@@ -25,6 +25,7 @@ class Devoir(models.Model):
         ETAPE = "etape", "Étape d'un parcours"
         EVALUATION = "evaluation", "Évaluation"
         LIBRE = "libre", "Travail libre"
+        SERIE = "serie", "Série d'exercices"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     groupe = models.ForeignKey("organisations.Groupe", on_delete=models.CASCADE, related_name="devoirs")
@@ -38,6 +39,7 @@ class Devoir(models.Model):
     parcours = models.ForeignKey("contenus.Parcours", null=True, blank=True, on_delete=models.CASCADE, related_name="devoirs")
     cle_etape = models.CharField(max_length=60, blank=True)
     cle_evaluation = models.CharField(max_length=60, blank=True)
+    serie = models.ForeignKey("ressources.Serie", null=True, blank=True, on_delete=models.SET_NULL, related_name="devoirs")
     date_limite = models.DateTimeField(null=True, blank=True)
     note_sur = models.DecimalField(max_digits=6, decimal_places=2, default=20)
     duree_min = models.PositiveIntegerField(

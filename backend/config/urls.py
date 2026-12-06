@@ -9,6 +9,7 @@ from organisations import vues as o
 from progression import vues as pr
 from suivi import vues as sv
 from systeme import vues as sy
+from ressources import vues as rs
 
 api = [
     # Santé (moniteur de disponibilité) et erreurs du navigateur (lot 1g)
@@ -63,6 +64,12 @@ api = [
     path("groupes/<uuid:pk>/suivi/", sv.TableauDeClasse.as_view()),
     path("groupes/<uuid:pk>/eleves/<uuid:eleve_id>/", sv.FicheEleve.as_view()),
     path("groupes/<uuid:pk>/eleves/<uuid:eleve_id>/bilan/", sv.BilanParent.as_view()),
+    # Séries d'exercices d'un parcours (lot 10)
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/series/", rs.SeriesDuParcours.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/evaluations-chapitre/", ev.EvaluationsDuChapitre.as_view()),
+    path("series/<uuid:pk>/", rs.DetailSerie.as_view()),
+    path("series/<uuid:pk>/enonce/", rs.EnonceSerie.as_view()),
+    path("series/<uuid:pk>/corrige/", rs.CorrigeSerie.as_view()),
     # Vitrine publique
     path("public/parcours/<slug:slug>/etapes/<slug:cle>/", ct.EtapePublique.as_view()),
     # Administration

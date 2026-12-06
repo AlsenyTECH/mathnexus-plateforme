@@ -12,7 +12,7 @@ const admin = () => import('./pages/Admin')
 const devoirs = () => import('./pages/Devoirs')
 const suivi = () => import('./pages/Suivi')
 const TableauDeBordClasse = lazy(() => eleve().then((m) => ({ default: m.TableauDeBordClasse })))
-const SommaireParcours = lazy(() => eleve().then((m) => ({ default: m.SommaireParcours })))
+const PageChapitre = lazy(() => import('./pages/Chapitre').then((m) => ({ default: m.PageChapitre })))
 const LecteurEtape = lazy(() => eleve().then((m) => ({ default: m.LecteurEtape })))
 const MesClasses = lazy(() => prof().then((m) => ({ default: m.MesClasses })))
 const ClasseProf = lazy(() => prof().then((m) => ({ default: m.ClasseProf })))
@@ -56,7 +56,7 @@ export function Itineraires() {
       <Route path="/classe/:groupe" element={<Protege><TableauDeBordClasse /></Protege>} />
       <Route path="/classe/:groupe/devoirs/:devoir" element={<Protege><PageDevoirEleve /></Protege>} />
       <Route path="/classe/:groupe/carnet" element={<Protege><PageCarnet /></Protege>} />
-      <Route path="/classe/:groupe/:slug" element={<Protege><SommaireParcours /></Protege>} />
+      <Route path="/classe/:groupe/:slug" element={<Protege><PageChapitre /></Protege>} />
       <Route path="/classe/:groupe/:slug/:cle" element={<Protege><LecteurEtape /></Protege>} />
       <Route path="/prof" element={<Protege><MesClasses /></Protege>} />
       <Route path="/prof/:groupe" element={<Protege><ClasseProf /></Protege>} />
