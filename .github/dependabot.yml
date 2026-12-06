@@ -1,0 +1,39 @@
+# Lot 1g : Dependabot propose une PR quand une dépendance a une nouvelle version (et tout de suite pour une
+# faille connue : « security updates », à activer dans Settings → Code security). Les PR passent par la CI
+# comme les autres ; rien n'est fusionné tout seul. Mises à jour mineures regroupées : une PR par semaine et
+# par source au plus, pour ne pas être noyé.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    groups:
+      mineures:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    groups:
+      mineures:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+  - package-ecosystem: "docker"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+  - package-ecosystem: "docker"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"

@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "evaluations",
     "devoirs",
     "suivi",
+    "systeme",
 ]
 
 MIDDLEWARE = [
@@ -132,6 +133,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "connexion": os.environ.get("LIMITE_CONNEXION", "5/min"),
         "inscription": os.environ.get("LIMITE_INSCRIPTION", "10/hour"),
+        "erreurs_client": os.environ.get("LIMITE_ERREURS_CLIENT", "20/hour"),
     },
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
@@ -169,3 +171,18 @@ FICHIERS_RACINE = os.environ.get("FICHIERS_RACINE", str(BASE_DIR / "fichiers"))
 # Paquets de parcours : 25 Mo au plus (vérifié aussi par contenus.paquet).
 DATA_UPLOAD_MAX_MEMORY_SIZE = 26 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 26 * 1024 * 1024
+
+# Suivi des erreurs (lot 1g) : Sentry, seulement si SENTRY_DSN est défini (offre gratuite). Sans données personnelles.
+# Les erreurs du navigateur arrivent par /api/erreurs-client/ et passent par le journal « mathnexus.client ».
+SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
+if not DEBUG:
+    from systeme.surveillance import configurer_sentry
+
+    configurer_sentry(SENTRY_DSN, os.environ.get("SENTRY_ENVIRONNEMENT", "production"))
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"mathnexus": {"handlers": ["console"], "level": "INFO"}},
+}

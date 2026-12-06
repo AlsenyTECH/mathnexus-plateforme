@@ -8,8 +8,12 @@ from evaluations import vues as ev
 from organisations import vues as o
 from progression import vues as pr
 from suivi import vues as sv
+from systeme import vues as sy
 
 api = [
+    # Santé (moniteur de disponibilité) et erreurs du navigateur (lot 1g)
+    path("sante/", sy.Sante.as_view()),
+    path("erreurs-client/", sy.ErreursClient.as_view()),
     # Session
     path("auth/csrf/", c.JetonCsrf.as_view()),
     path("auth/session/", c.EtatSession.as_view()),

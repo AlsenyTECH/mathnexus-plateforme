@@ -159,6 +159,8 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET groupes/<id>/eleves/<eleve>/` | prof de la classe, admin | Fiche élève : travaux, évaluations, progression, contacts |
 | `GET groupes/<id>/eleves/<eleve>/bilan/?jours=7` | prof de la classe, admin | Bilan pour le parent, prêt à envoyer |
 | `POST admin/comptes/<id>/reinitialiser-mot-de-passe/` | admin | Nouveau mot de passe provisoire (affiché une fois), appareils déconnectés |
+| `GET sante/` | public (sans cookie) | État : `{etat, base, cache, disque}`, 503 si une partie est en erreur (moniteur de disponibilité) |
+| `POST erreurs-client/` | public, 20/h | Erreur JavaScript du navigateur `{message, source?, ligne?, page?}` (adresse sans paramètres) ; 204 |
 
 Valeurs de `destination` : `admin`, `attente`, `changer_mot_de_passe`, `prof`,
 `groupe` (avec `groupe`), `choix_groupe` (avec `groupes`), `aucun_groupe`.
