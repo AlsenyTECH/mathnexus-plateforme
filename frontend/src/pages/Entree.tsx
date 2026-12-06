@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import type { Groupe, Session } from '../api/types'
-import { Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
+import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { routePour, useSession } from '../session'
 
 function Champ({
@@ -253,7 +253,7 @@ export function ChoisirClasse() {
 export function AucuneClasse() {
   return (
     <Cadre titre="Aucune classe pour l'instant">
-      <p className="encart">Ton compte est actif mais n'est rattaché à aucune classe. Demande à ton prof de t'y ajouter.</p>
+      <Vide titre="Pas encore de classe" texte="Ton compte est actif mais n'est rattaché à aucune classe. Demande à ton prof de t'y ajouter." />
     </Cadre>
   )
 }

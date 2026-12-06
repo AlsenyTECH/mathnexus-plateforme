@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Groupe, Membre, ResumeParcours, Sommaire, TableauProgression } from '../api/types'
-import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
+import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { ACorriger, DevoirsDeLaClasse } from './Devoirs'
 import { TableauDeClasse } from './Suivi'
 
@@ -60,7 +60,7 @@ export function ClasseProf() {
         <section>
           <h2>Parcours</h2>
           {parcours.chargement && <Chargement />}
-          {parcours.donnees?.length === 0 && <p className="encart">Aucun parcours rattaché à cette classe.</p>}
+          {parcours.donnees?.length === 0 && <Vide titre="Aucun parcours rattaché" texte="Rattache un parcours à cette classe depuis le menu « Classes » (administration)." />}
           <ul className="liste-simple">
             {parcours.donnees?.map((p) => (
               <li key={p.slug}>

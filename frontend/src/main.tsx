@@ -4,7 +4,10 @@ import App from './App'
 import { installerRemonteeErreurs } from './surveillance'
 import './style/cahier.css'
 import './index.css'
+import './style/theme.css'
+import { appliquerPreferences, lirePreferences } from './preferences'
 
+appliquerPreferences(lirePreferences()) // avant le premier affichage : pas d'éclair blanc en mode sombre
 if (import.meta.env.PROD) installerRemonteeErreurs()
 
 createRoot(document.getElementById('root')!).render(

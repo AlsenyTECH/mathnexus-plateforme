@@ -1,0 +1,149 @@
+/* Système de design MathNexus (lot 12), tiré de la maquette « catalogue et tableaux de bord ».
+   Chargé APRÈS cahier.css et index.css : il redéfinit leurs variables (--paper, --ink, --pen…), si bien que
+   tous les écrans existants prennent l'identité de la maquette sans être réécrits. Le texte des étapes garde
+   ses titres manuscrits (.lhead h2, blocs du cahier) : c'est l'identité des parcours.
+   Couleurs vérifiées par src/tests/theme.test.ts (contraste ≥ 4,5:1, clair et sombre).
+   Polices servies par le serveur (/fonts) : la CSP de Caddy (font-src 'self') ne change pas. */
+
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/inter-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/space-grotesk-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/space-grotesk-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/space-grotesk-latin-700-normal.woff2) format('woff2')}
+
+/* ---------- jetons : clair ---------- */
+:root{
+  --paper:#f5f6fa; --surface:#ffffff; --ink:#1a1d29; --muted:#4a5068; --muted-2:#5b6178;
+  --line:#e3e6ef; --line-fort:#d5d9e6; --grid:#e9ecf5;
+  --pen:#1c3bb0; --pen-fonce:#142c85; --pen-bg:#eef1fb; --btn-fg:#ffffff;
+  --prof:#1b7a43; --prof-bg:#e8f5ee; --rouge:#a3261b; --rouge-bg:#fdecea; --accent:#8a3b00; --accent-bg:#fff4eb;
+  --f-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-titre:'Space Grotesk','Inter',system-ui,sans-serif;
+  --r-petit:6px; --r:8px; --r-carte:12px; --r-grand:14px;
+  --ombre:0 1px 2px rgba(20,27,58,.06);
+  --echelle:1;
+}
+/* ---------- jetons : sombre (suit le système, sauf choix contraire) ---------- */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#10131c; --surface:#181c28; --ink:#eceef5; --muted:#b3b9cc; --muted-2:#a3aac0;
+    --line:#2c3245; --line-fort:#3a4157; --grid:#252b3b;
+    --pen:#9fb4ff; --pen-fonce:#c4d1ff; --pen-bg:#1e2747; --btn-fg:#0d1330;
+    --prof:#7fd8a4; --prof-bg:#15301f; --rouge:#ff9d92; --rouge-bg:#3a1f1d; --accent:#ffb27a; --accent-bg:#33221a;
+    --ombre:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#10131c; --surface:#181c28; --ink:#eceef5; --muted:#b3b9cc; --muted-2:#a3aac0;
+  --line:#2c3245; --line-fort:#3a4157; --grid:#252b3b;
+  --pen:#9fb4ff; --pen-fonce:#c4d1ff; --pen-bg:#1e2747; --btn-fg:#0d1330;
+  --prof:#7fd8a4; --prof-bg:#15301f; --rouge:#ff9d92; --rouge-bg:#3a1f1d; --accent:#ffb27a; --accent-bg:#33221a;
+  --ombre:none; color-scheme:dark;
+}
+:root[data-theme="light"]{color-scheme:light}
+
+/* ---------- taille du texte réglable (tout est en rem) ---------- */
+:root[data-taille="petit"]{--echelle:.9}
+:root[data-taille="grand"]{--echelle:1.15}
+:root[data-taille="tres-grand"]{--echelle:1.3}
+html{font-size:calc(100% * var(--echelle))}
+body{font-family:var(--f-body);font-size:1rem;line-height:1.55;background:var(--paper);color:var(--ink)}
+a{color:var(--pen)}
+a:hover{color:var(--pen-fonce)}
+h1,h2,h3,.titre{font-family:var(--f-titre);letter-spacing:-.01em}
+h2{font-size:1.35rem;font-weight:600}
+h3{font-size:1.1rem;font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------- en-tête et navigation ---------- */
+.cadre-haut{padding:0;justify-content:center}
+.cadre-haut-int{width:100%;max-width:1200px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:10px max(18px,env(safe-area-inset-left,0px))}
+.cadre-marque{color:var(--ink);font-family:var(--f-titre);font-weight:700;font-size:1.25rem}
+.cadre-marque span{font-family:var(--f-titre);color:var(--ink);font-size:1.25rem}
+.cadre-marque .logo-mn{width:34px;height:34px;border-radius:var(--r);background:#1c3bb0;color:#fff;display:inline-grid;place-items:center;font-size:.95rem;font-weight:700}
+.cadre-nav{flex:1;gap:4px}
+.cadre-nav a{padding:10px 14px;border-radius:var(--r);color:var(--muted);font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+.cadre-nav a:hover{background:var(--pen-bg);color:var(--pen)}
+.cadre-nav a.active{background:var(--pen-bg);color:var(--pen);font-weight:600}
+.cadre-compte{display:flex;align-items:center;gap:10px;margin-left:auto}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-weight:700;font-size:.85rem;display:inline-grid;place-items:center}
+.cadre-contenu{max-width:1200px;padding-top:28px}
+.cadre-titre{font-family:var(--f-titre);color:var(--ink);font-size:clamp(1.7rem,4vw,2.1rem);font-weight:700;margin:4px 0 20px}
+.fil{font-size:.82rem;color:var(--muted-2)}
+.fil a{font-weight:500}
+
+/* ---------- réglages d'affichage ---------- */
+.reglages{position:relative}
+.reglages-panneau{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-carte);box-shadow:0 8px 24px rgba(20,27,58,.14);padding:14px;display:grid;gap:12px;min-width:250px}
+.reglages-panneau fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.reglages-panneau legend{font-weight:600;font-size:.9rem;margin-bottom:4px}
+.segments{display:flex;gap:4px;flex-wrap:wrap}
+.segments button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line-fort);background:var(--surface);color:var(--ink);cursor:pointer;font:inherit;font-size:.9rem}
+.segments button[aria-pressed="true"]{background:var(--pen);border-color:var(--pen);color:var(--btn-fg);font-weight:600}
+
+/* ---------- boutons ---------- */
+.btn{border:1px solid var(--pen);background:var(--pen);color:var(--btn-fg);font-weight:600;padding:10px 18px;border-radius:var(--r);min-height:44px;font-family:var(--f-body);display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.2}
+.btn:hover{background:var(--pen-fonce);border-color:var(--pen-fonce);color:var(--btn-fg)}
+.btn.ghost{background:var(--surface);border-color:var(--line-fort);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--pen);color:var(--pen);background:var(--surface)}
+.btn.petit{min-height:36px;padding:6px 12px}
+.btn.danger{background:var(--surface);border-color:var(--rouge);color:var(--rouge)}
+
+/* ---------- cartes, encarts, badges ---------- */
+.encart,.carte,.carte-compte,.carte-classe,.carte-parcours,.carte-choix,.ligne-devoir,.carnet-question,.seance,.chiffres>div,.carte-formulaire{border-radius:var(--r-carte);border-color:var(--line);box-shadow:var(--ombre)}
+.carte{background:var(--surface);border:1px solid var(--line);padding:16px}
+.carte-parcours strong,.carte-formulaire h1,.note-grande{font-family:var(--f-titre);color:var(--ink);font-weight:600}
+.carte-parcours strong{font-size:1.25rem}
+.carte-formulaire h1{font-size:1.9rem}
+.note-grande{color:var(--pen)}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:var(--r-petit);background:var(--pen-bg);color:var(--pen)}
+.badge.succes-badge{background:var(--prof-bg);color:var(--prof)}
+.badge.alerte-badge{background:var(--accent-bg);color:var(--accent)}
+.etiquette-section{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pen)}
+
+/* ---------- onglets ---------- */
+.onglets{display:flex;gap:4px;border-bottom:1px solid var(--line-fort);flex-wrap:wrap;margin:8px 0 18px}
+.onglets [role="tab"]{min-height:44px;padding:10px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-weight:500;cursor:pointer;margin-bottom:-1px}
+.onglets [role="tab"][aria-selected="true"]{color:var(--pen);border-bottom-color:var(--pen);font-weight:600}
+.onglets [role="tab"]:hover{color:var(--pen)}
+
+/* ---------- barres de progression ---------- */
+.barre{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.barre-piste{flex:1 1 160px;max-width:340px;height:8px;background:var(--grid);border-radius:4px;overflow:hidden}
+.barre-remplie{height:100%;background:var(--pen);border-radius:4px;transition:width .3s}
+.barre-texte{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.prog-fill{background:var(--pen)}
+
+/* ---------- écrans vides, squelettes, erreurs ---------- */
+.vide{text-align:center;padding:36px 20px;background:var(--surface);border:1px dashed var(--line-fort);border-radius:var(--r-carte);display:grid;gap:8px;justify-items:center}
+.vide h2{margin:0;font-size:1.15rem}
+.vide p{margin:0;color:var(--muted);max-width:46ch}
+.vide-icone{width:44px;height:44px;border-radius:50%;background:var(--pen-bg);color:var(--pen);display:grid;place-items:center}
+.squelettes{display:grid;gap:12px;padding:12px 0}
+.squelette{height:16px;border-radius:6px;background:linear-gradient(90deg,var(--grid) 0%,var(--line) 50%,var(--grid) 100%);background-size:200% 100%;animation:squelette 1.4s ease-in-out infinite}
+.squelette.titre{height:28px;width:45%}
+.squelette.bloc{height:96px;border-radius:var(--r-carte)}
+@keyframes squelette{from{background-position:200% 0}to{background-position:-200% 0}}
+.erreur{border-radius:var(--r);border:1px solid var(--rouge);background:var(--rouge-bg);color:var(--rouge);padding:12px 14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.erreur strong{display:block}
+.erreur .btn{margin-left:auto}
+.succes{border-radius:var(--r)}
+
+/* ---------- formulaires ---------- */
+input,select,textarea{background:var(--surface);border:1px solid var(--line-fort);border-radius:var(--r);min-height:44px}
+textarea{min-height:88px}
+input:focus,select:focus,textarea:focus{border-color:var(--pen);box-shadow:0 0 0 3px var(--pen-bg)}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+
+/* ---------- lecteur : la barre latérale prend l'identité, le texte de l'étape garde le cahier ---------- */
+.brand{font-family:var(--f-titre);color:var(--ink);font-size:1.4rem}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+@media (max-width: 640px){
+  .cadre-haut-int{gap:10px}
+  .cadre-nav{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap}
+}

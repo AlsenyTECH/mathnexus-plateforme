@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, ErreurApi } from '../api/client'
 import type { CompteEnAttente, GroupeAdmin, ParcoursCatalogue, ResumeVersion } from '../api/types'
-import { Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
+import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { lireListe } from '../utilitaires'
 
 interface Referentiel {
@@ -35,7 +35,7 @@ export function ComptesEnAttente() {
     <Cadre titre="Comptes en attente">
       <MessageErreur erreur={comptes.erreur ?? erreur} />
       {comptes.chargement && <Chargement />}
-      {comptes.donnees?.length === 0 && <p className="encart">Aucun compte en attente.</p>}
+      {comptes.donnees?.length === 0 && <Vide titre="Aucun compte en attente" texte="Les nouvelles inscriptions apparaîtront ici pour être validées." />}
       <ul className="liste-cartes">
         {comptes.donnees?.map((c) => (
           <li key={c.id} className="carte-compte">

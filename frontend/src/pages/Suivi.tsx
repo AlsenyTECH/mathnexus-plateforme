@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Bilan, Carnet, EntreeCarnet, FicheEleve, LigneSuivi, ReponseCarnet, SeanceDuJour as Seance } from '../api/types'
-import { Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
+import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { useSession } from '../session'
 import { rendreFormules } from '../lecteur/maths'
 import { nettoyer } from '../lecteur/nettoyage'
@@ -160,7 +160,7 @@ export function PageCarnet() {
           trois bonnes réponses de suite et la question est maîtrisée. · {donnees.en_cours} en cours, {donnees.maitrisees} maîtrisée{donnees.maitrisees > 1 ? 's' : ''}.
         </p>
       )}
-      {dues && dues.length === 0 && <p className="encart">Rien à revoir aujourd'hui. Bravo !</p>}
+      {dues && dues.length === 0 && <Vide titre="Rien à revoir aujourd'hui" texte="Bravo ! Les questions ratées reviendront ici au bon moment." />}
       {actuelle && (
         <>
           <p><strong>Question {index + 1} sur {dues.length}</strong></p>
@@ -194,7 +194,7 @@ export function TableauDeClasse({ groupe }: { groupe: string }) {
       <h2>Suivi des élèves</h2>
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} />
-      {donnees?.length === 0 && <p className="discret">Aucun élève pour l'instant : donne-leur le code d'inscription de la classe (menu « Classes »).</p>}
+      {donnees?.length === 0 && <Vide titre="Aucun élève pour l'instant" texte="Donne-leur le code d'inscription de la classe (menu « Classes »)." />}
       {!!donnees?.length && (
         <div className="table-wrap">
           <table className="tableau-progression tableau-suivi">
