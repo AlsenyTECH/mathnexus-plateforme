@@ -22,6 +22,7 @@ const SuiviDevoir = lazy(() => devoirs().then((m) => ({ default: m.SuiviDevoir }
 const CorrigerCopie = lazy(() => devoirs().then((m) => ({ default: m.CorrigerCopie })))
 const PageTableauEleve = lazy(() => import('./pages/Tableaux').then((m) => ({ default: m.PageTableauEleve })))
 const PageSeanceEleve = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceEleve })))
+const Securite = lazy(() => import('./pages/Securite').then((m) => ({ default: m.Securite })))
 const PageBanque = lazy(() => import('./pages/Banque').then((m) => ({ default: m.PageBanque })))
 const PageSeanceProf = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceProf })))
 const PageCarnet = lazy(() => suivi().then((m) => ({ default: m.PageCarnet })))
@@ -56,6 +57,7 @@ export function Itineraires() {
       <Route path="/guide" element={<Guide />} />
       <Route path="/attente" element={<Protege><Attente /></Protege>} />
       <Route path="/mot-de-passe" element={<Protege><MotDePasse /></Protege>} />
+      <Route path="/compte/securite" element={<Protege><Securite /></Protege>} />
       <Route path="/choisir" element={<Protege><ChoisirClasse /></Protege>} />
       <Route path="/aucune-classe" element={<Protege><AucuneClasse /></Protege>} />
       <Route path="/classe/:groupe" element={<Protege><TableauDeBordClasse /></Protege>} />

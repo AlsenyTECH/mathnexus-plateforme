@@ -1,3 +1,5 @@
+import time
+
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.sessions.models import Session
@@ -14,6 +16,7 @@ from rest_framework.views import APIView
 from organisations.acces import destination_apres_connexion, groupes_visibles
 from organisations.models import Groupe, Inscription
 
+from . import totp
 from .models import JournalAudit, SessionAppareil, Utilisateur
 from .permissions import EstAdmin
 from .serializers import (
@@ -105,6 +108,10 @@ class Connexion(APIView):
             return Response({"detail": "Identifiants incorrects."}, status=status.HTTP_400_BAD_REQUEST)
         if not utilisateur.peut_utiliser:
             return Response({"detail": "Ce compte est suspendu. Contacte ton prof."}, status=status.HTTP_403_FORBIDDEN)
+        if totp.active(utilisateur):
+            # Lot 5 : pas encore connecté ; le code est demandé par auth/totp/.
+            request.session[totp.SESSION_ATTENTE] = {"id": str(utilisateur.id), "depuis": time.time(), "essais": 0}
+            return Response({"totp": True})
         _ouvrir_session(request, utilisateur)
         return _reponse_session(utilisateur)
 

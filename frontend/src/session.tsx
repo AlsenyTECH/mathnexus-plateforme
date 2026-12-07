@@ -61,6 +61,8 @@ export function routePour(destination: Destination): string {
       return '/attente'
     case 'changer_mot_de_passe':
       return '/mot-de-passe'
+    case 'double_authentification':
+      return '/compte/securite'
     case 'prof':
       return '/prof'
     case 'groupe':

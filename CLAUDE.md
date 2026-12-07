@@ -86,7 +86,7 @@ Commandes de gestion : `initialiser_plateforme` (lancée par `demarrer.sh` à ch
 `preparer_demo`, `paquet_exemple`, `verifier_fichiers` (lecture seule : chaque photo et sujet
 retrouve son fichier ; lancée par l'essai de restauration), `bilan_base [--comptes]`, `exporter_base`,
 `importer_base --remplacer` (copie d'une base, lot 1f ; resserviront pour un changement de serveur),
-`preparer_essai_v1 [--effacer]` (comptes d'essai de `e2e/v1.mjs`, utilisée par `deploiement/serveur/bascule.sh essai-v1`).
+`reinitialiser_totp <téléphone>` (lot 5, téléphone perdu), `preparer_essai_v1 [--effacer]` (comptes d'essai de `e2e/v1.mjs`, utilisée par `deploiement/serveur/bascule.sh essai-v1`).
 
 ## Organisation
 
@@ -224,6 +224,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   formules neutralisées, journal d'audit), duplication d'une classe (`admin/groupes/<id>/dupliquer/` :
   parcours et profs, sans élèves ni séries), objectif de la semaine (`suivi.Objectif`) et félicitations (objectif
   atteint, meilleure note, 3 jours d'affilée) sur le tableau de bord élève.
+- [x] **Lot 5** : double authentification TOTP (`comptes/totp.py`, `vues_totp.py`, `DoubleAuthentification` ;
+  connexion en deux temps, anti-rejeu, 8 codes de secours hachés, middleware qui ferme `/gestion/login/` sans code,
+  `TOTP_OBLIGATOIRE=1` pour l'admin et les profs, `reinitialiser_totp`) ; page « Sécurité » (`pages/Securite.tsx`) ;
+  `docs/securite/` : modèle de menaces (STRIDE), revue ASVS niveau 2, compte rendu publiable.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -335,3 +339,10 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   (Excel en français), cellules commençant par = + - @ préfixées d'une apostrophe ; duplication sans élèves, sans
   séries (fichiers propres à une classe) ni étapes déjà ouvertes, inscriptions fermées ; objectif en étapes
   validées (seule mesure déjà enregistrée), fixé par l'élève, félicitations calculées sans table.
+- 2026-12-07 — Lot 5. Décisions : TOTP par pyotp (dépendance autorisée) sans QR code (il faudrait une
+  bibliothèque) : lien `otpauth://` qui ouvre l'application sur le téléphone + clé à saisir ; connexion en deux
+  temps (le compte n'est connecté qu'après le code, attente 5 min dans la session, 5 essais) ; codes de secours
+  hachés à usage unique ; récupération par `reinitialiser_totp` sur le serveur (l'accès SSH prouve l'identité) ;
+  middleware qui déconnecte toute session sans code (ferme le contournement par `/gestion/login/`) ; obligatoire
+  seulement avec `TOTP_OBLIGATOIRE=1`. Écarts ASVS acceptés et notés : mots de passe ≥ 8 (élèves mineurs au
+  téléphone), secret TOTP en clair dans la base (chiffrée en sauvegarde), dépendances sans `--require-hashes`.

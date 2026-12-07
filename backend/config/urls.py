@@ -9,6 +9,7 @@ from organisations import vues as o
 from progression import vues as pr
 from suivi import vues as sv
 from suivi import tableaux as tb
+from comptes import vues_totp as ct2
 from suivi import outils as so
 from systeme import vues as sy
 from ressources import vues as rs
@@ -27,6 +28,12 @@ api = [
     path("auth/inscription/", c.Inscription_.as_view()),
     path("auth/connexion/", c.Connexion.as_view()),
     path("auth/deconnexion/", c.Deconnexion.as_view()),
+    path("auth/totp/", ct2.CodeConnexion.as_view()),
+    path("moi/totp/", ct2.EtatTotp.as_view()),
+    path("moi/totp/enrolement/", ct2.Enrolement.as_view()),
+    path("moi/totp/activer/", ct2.Activer.as_view()),
+    path("moi/totp/codes-secours/", ct2.NouveauxCodesSecours.as_view()),
+    path("moi/totp/desactiver/", ct2.Desactiver.as_view()),
     # Mon compte
     path("moi/", c.Moi.as_view()),
     path("moi/mot-de-passe/", c.ChangerMotDePasse.as_view()),

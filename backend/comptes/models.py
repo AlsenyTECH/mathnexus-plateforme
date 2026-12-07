@@ -133,3 +133,18 @@ class JournalAudit(models.Model):
         acteur = request.user if request and request.user.is_authenticated else None
         ip = request.META.get("REMOTE_ADDR") if request else None
         return cls.objects.create(acteur=acteur, action=action, cible=str(cible), details=details, adresse_ip=ip)
+
+
+class DoubleAuthentification(models.Model):
+    """Lot 5 : le secret TOTP d'un compte (admin, prof). Inactive tant que le premier code n'est pas confirmé."""
+
+    utilisateur = models.OneToOneField(Utilisateur, on_delete=models.CASCADE, primary_key=True,
+                                       related_name="double_authentification")
+    secret = models.CharField(max_length=64)
+    active_le = models.DateTimeField(null=True, blank=True)
+    dernier_pas = models.BigIntegerField(default=0, help_text="Dernier pas de 30 s accepté (anti-rejeu)")
+    codes_secours = models.JSONField(default=list, blank=True, help_text="Codes de secours hachés, usage unique")
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Double authentification de {self.utilisateur}"

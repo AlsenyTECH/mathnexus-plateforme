@@ -4,6 +4,7 @@ export type Destination =
   | { type: 'admin' }
   | { type: 'attente' }
   | { type: 'changer_mot_de_passe' }
+  | { type: 'double_authentification' }
   | { type: 'prof' }
   | { type: 'groupe'; groupe: string }
   | { type: 'choix_groupe'; groupes: string[] }
@@ -22,6 +23,9 @@ export interface Utilisateur {
   classes_eleve: { id: string; nom: string }[]
   /** Le compte enseigne (ou administre) : bouton « Espace prof ». */
   enseigne: boolean
+  /** Lot 5 : double authentification active ; requise (TOTP_OBLIGATOIRE) mais pas encore activée. */
+  totp_active: boolean
+  totp_requis: boolean
 }
 
 export interface Session {
