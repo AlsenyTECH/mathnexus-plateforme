@@ -28,7 +28,7 @@ en JavaScript et pour Celery.
 | Front | React 19 + TypeScript + Vite ; React Router, `fetch`, KaTeX, DOMPurify. Volontairement simple : pas de gestionnaire d'état ni de bibliothèque de composants |
 | Composants partagés avec le moteur | `frontend/src/partages/` : JavaScript **sans dépendance**, typé par JSDoc (`// @ts-check`, `allowJs` + `checkJs`) |
 | Tests front | Vitest + Testing Library ; bout en bout (Chrome) : `frontend/e2e/scenario.mjs` (parcours complet), `frontend/e2e/evaluation.mjs` (évaluations), `frontend/e2e/devoirs.mjs`, `frontend/e2e/v1.mjs` (V1 complète) |
-| CI | GitHub Actions (`.github/workflows/tests.yml`) : pytest sur SQLite **et** PostgreSQL 16, tests de l'outil de conversion, `manage.py check --deploy`, `tsc -b`, Vitest, build |
+| CI | GitHub Actions (`.github/workflows/tests.yml`) : pytest sur SQLite **et** PostgreSQL 16, `manage.py check --deploy`, `tsc -b`, Vitest, build |
 | Hébergement | Serveur Contabo (UE) : Docker Compose (API gunicorn, PostgreSQL 16, Redis, Caddy qui sert le front et le HTTPS automatique ; worker Celery et Celery Beat au lot 6), `https://app.<domaine>`, déploiement par GitHub Actions (lot 1d), sauvegarde quotidienne chiffrée vers B2 (lot 1e) |
 | Ancien hébergement | Vercel (projets `mathnexus` et `mathnexus-api`, base Neon de l'intégration Vercel) : **en pause** depuis le lot 1f, code retiré ; ni les projets ni la base ne sont supprimés (seulement avec l'accord explicite d'Alseny) |
 
@@ -50,7 +50,6 @@ set DJANGO_DEBUG=1
 python manage.py migrate
 python manage.py createsuperuser          :: téléphone (775148833 ou +221775148833), prénom, nom
 python -m pytest                          :: tests (SQLite)
-python -m pytest ..\outils\tests          :: test de l'outil de conversion
 python manage.py runserver                :: http://localhost:8000 ; admin Django : /gestion/
 python manage.py importer_paquet chemin\paquet.zip [--publier]
 python manage.py preparer_demo            :: classe « Démo évaluations » + parcours d'essai + un élève
@@ -74,13 +73,9 @@ Docker : `docker-compose.yml` est le fichier de **production** (réglé par `.en
 `python -m pytest deploiement/tests` (sautés sans Docker ni `sshd`). Essai local : `DOMAINE=:80`, `PORT_HTTP=8080`,
 `DJANGO_SSL_REDIRECT=0` dans `.env`, puis `docker compose up --build` → http://localhost:8080.
 
-Convertir un parcours « cahier » actuel en paquet, puis l'importer (pont provisoire en attendant le moteur) :
-
-```bash
-python3 outils/convertir_parcours.py chemin/nombres-complexes.html --slug nombres-complexes \
-    --titre "Nombres complexes" --matiere Mathématiques --cycle lycee --public carte -o nc.zip
-cd backend && python manage.py importer_paquet ../nc.zip --publier
-```
+Les parcours viennent du moteur (lot 4) : dans le dépôt du parcours, `moteur paquet --dossier plateforme/<slug>`,
+puis `python manage.py importer_paquet <slug>.zip --publier` ; ou automatiquement, en brouillon, par la tâche
+« Plateforme » du dépôt quand le secret `MATHNEXUS_CLE_DEPLOIEMENT` y est créé.
 
 Commandes de gestion : `initialiser_plateforme` (lancée par `demarrer.sh` à chaque démarrage), `importer_paquet`,
 `preparer_demo`, `paquet_exemple`, `verifier_fichiers` (lecture seule : chaque photo et sujet
@@ -115,7 +110,6 @@ frontend/src/
                    evaluation.ts (évaluations à barème des pages cahier, format 1), figures, KaTeX
   partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
-outils/            convertir_parcours.py (pages cahier → paquet ; à retirer après la migration de Terminale et de la prépa)
 deploiement/       README.md (mise en service, section 6 = déploiement automatique), serveur/ (01_ssh, 02_pare_feu,
                    03_swap, 04_docker, 05_env, 06_deploiement, 07_sauvegarde, deployer = commande forcée de GitHub,
                    sauvegarder et restaurer (lot 1e), unités systemd de la sauvegarde, bascule (lot 1f : domaine, essai-v1),
@@ -232,6 +226,11 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   envoi direct du navigateur à Bunny par TUS écrit à la main (`frontend/src/tus.ts`, signature calculée par le
   serveur), encodage suivi par Celery (`contenus/taches.py`, toutes les 15 min en rattrapage), lecture par jeton
   signé 4 h (`data-composant="video"`), page admin « Vidéos », CSP `frame-src` Bunny. Gestes : section 12.
+- [x] **Lot 4** (moteur, 07/12) : les 13 parcours préchargés migrés au format du moteur dans `plateforme/<slug>/` de
+  leurs dépôts (parcours-algebre-lineaire ×3, mathnexus-terminale ×4, fondements-maths-mcs ×5, reseaux-securite ×1),
+  mêmes clés, texte d'origine, vérifiés paquet contre paquet ; tâche « Plateforme » dans chaque dépôt (envoi en
+  brouillon si le secret existe). `outils/convertir_parcours.py` retiré. Moteur v0.5.0 (importer, envoyer) et
+  v0.6.0 (lot 8 : `moteur pdf`).
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -355,3 +354,7 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   lecteur HLS à écrire ni de dépendance) ; vidéo rattachée à un parcours, lecture pour qui voit le parcours ;
   emplacement `data-composant="video"` sans changement de format ; suivi par tâche relancée chaque minute (2 h) +
   rattrapage toutes les 15 min ; désactivé tant que les trois réglages `BUNNY_*` manquent.
+- 2026-12-07 — Lot 4 (fin). Décisions : migration faite depuis les paquets préchargés (mêmes clés garanties) et
+  rangée dans `plateforme/` des dépôts de parcours, à côté des sites actuels ; prépa limites/suites et physique de
+  Terminale migrées aussi (mêmes dépôts) ; workflows des dépôts épinglés sur le commit de la v0.5.0 en attendant
+  l'étiquette ; `outils/` retiré de la plateforme (CI et documentation mises à jour). Programme carte blanche terminé.

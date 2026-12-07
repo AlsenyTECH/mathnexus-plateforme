@@ -26,7 +26,7 @@ disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 | Évaluations | Format 2 : évaluations en données (choix unique ou multiple, points, seuil, durée, explications). Bonnes réponses gardées sur le serveur jusqu'à la fin de la tentative ; score et échéance calculés par le serveur ; temps par question mesuré par le navigateur (onglet visible) et plafonné par le serveur ; tentatives illimitées, reprise après rechargement ; résultats et temps dans l'admin Django |
 | Partage | Un parcours rattaché à plusieurs classes ; ouverture de toutes les étapes, ou progressive par le prof ; niveaux d'accès public, inscrit, premium ; vitrine publique sans compte |
 | Progression | Étapes ouvertes et validées par élève, accrochées aux clés stables : rien n'est perdu quand une nouvelle version est publiée ; tableau de progression du prof |
-| Conversion | `outils/convertir_parcours.py` transforme un parcours « cahier » actuel en paquet ; testé sur Nombres complexes et Étude de fonction |
+| Parcours | Construits par le moteur (`AlsenyTECH/mathnexus-moteur`) depuis le dossier `plateforme/` de chaque dépôt de parcours (lot 4) ; envoyés en brouillon par la tâche « Plateforme » de ces dépôts |
 | Devoirs | Le prof donne un travail (libre, étape ou évaluation) à la classe ou à un élève, avec date limite ; devoir chronométré avec sujet caché jusqu'à « Commencer » et sujet joint (photo ou PDF) ; l'élève rend un texte et des photos de sa copie ; le prof corrige (note, commentaire, correction, stylo sur la photo, commentaires réutilisables, « copie suivante ») ; liste « À corriger » |
 | Application installable | `manifest.webmanifest` et service worker écrit à la main (`public/sw.js`) : coquille hors ligne, `/assets/` en cache, jamais `/api/` ; rappels en notification quand l'application est ouverte |
 | Séance du jour | En tête de la classe de l'élève : devoirs dus, révisions du carnet, étapes suivantes |
@@ -218,16 +218,13 @@ frontend/
   src/style/       cahier.css, repris des parcours d'origine ; blocs.css, les blocs des fragments du moteur
   e2e/             scénarios de bout en bout dans Chrome (scenario, evaluation, devoirs, v1)
   Caddyfile        service de l'application et relais vers l'API, en-têtes de sécurité
-outils/
-  convertir_parcours.py   parcours « cahier » actuel → paquet
 ```
 
-Importer un parcours existant :
+Importer un parcours à la main (le paquet vient du moteur : `moteur paquet --dossier plateforme/<slug>` dans le
+dépôt du parcours) :
 
 ```bash
-python3 outils/convertir_parcours.py chemin/nombres-complexes.html --slug nombres-complexes \
-    --titre "Nombres complexes" --matiere Mathématiques --cycle lycee --public carte -o nc.zip
-cd backend && python manage.py importer_paquet ../nc.zip --publier
+cd backend && python manage.py importer_paquet chemin/<slug>.zip --publier
 ```
 
 `organisations/acces.py` est le seul endroit qui décide de ce qu'un compte peut voir :
