@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import { Contenu } from '../lecteur/Contenu'
+import { envoyerTus, type AutorisationEnvoi } from '../tus'
 import type { CompteEnAttente, GroupeAdmin, ParcoursCatalogue, ResumeVersion } from '../api/types'
-import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
+import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { lireListe, lienWhatsApp, messageCodeClasse } from '../utilitaires'
 
 interface Referentiel {
@@ -356,6 +357,68 @@ export function ApercuVersion() {
           ))}
         </aside>
       </div>
+    </Cadre>
+  )
+}
+
+interface VideoAdmin { id: string; titre: string; parcours: string | null; bunny_id: string; statut: 'envoi' | 'encodage' | 'prete' | 'echec'; duree_s: number | null; fragment: string }
+const STATUTS_VIDEO: Record<VideoAdmin['statut'], string> = { envoi: 'Envoi', encodage: 'Encodage…', prete: 'Prête', echec: 'Échec' }
+
+/** Lot 7 : les vidéos Bunny Stream. Le fichier part directement du navigateur vers Bunny (tus.ts). */
+export function Videos() {
+  const liste = useDonnees(() => api.get<{ configure: boolean; videos: VideoAdmin[] }>('admin/videos/'), [])
+  const catalogue = useDonnees(() => api.get<{ slug: string; titre: string }[]>('admin/contenus/parcours/'), [])
+  const [progres, setProgres] = useState<number | null>(null)
+  const [erreur, setErreur] = useState<Error | null>(null)
+  async function envoyer(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const formulaire = e.currentTarget
+    const f = new FormData(formulaire)
+    const fichier = f.get('fichier') as File
+    setErreur(null)
+    try {
+      const v = await api.post<VideoAdmin & { envoi: AutorisationEnvoi }>('admin/videos/', { titre: f.get('titre'), parcours: f.get('parcours') || null })
+      setProgres(0)
+      await envoyerTus(fichier, v.envoi, setProgres)
+      await api.post(`admin/videos/${v.id}/envoyee/`)
+      formulaire.reset()
+      liste.recharger()
+    } catch (err) { setErreur(err as Error) } finally { setProgres(null) }
+  }
+  return (
+    <Cadre titre="Vidéos">
+      {liste.donnees && !liste.donnees.configure && (
+        <p className="encart">Bunny Stream n’est pas encore configuré : renseigne BUNNY_BIBLIOTHEQUE, BUNNY_CLE_API et BUNNY_CLE_JETON dans le .env du serveur (deploiement/README.md, section 12).</p>
+      )}
+      {liste.donnees?.configure && (
+        <form className="carte formulaire" onSubmit={(e) => void envoyer(e)}>
+          <h2>Ajouter une vidéo</h2>
+          <div className="grille-2">
+            <label className="champ">Titre<input name="titre" required maxLength={200} /></label>
+            <label className="champ">Parcours
+              <select name="parcours"><option value="">—</option>{catalogue.donnees?.map((p) => <option key={p.slug} value={p.slug}>{p.titre}</option>)}</select>
+            </label>
+          </div>
+          <label className="champ">Fichier vidéo<input type="file" name="fichier" accept="video/*" required /></label>
+          {progres !== null && <BarreProgression valeur={Math.round(progres * 100)} total={100} libelle="Envoi de la vidéo" texte={`${Math.round(progres * 100)} %`} />}
+          <MessageErreur erreur={erreur} />
+          <button className="btn" type="submit" disabled={progres !== null}>Envoyer</button>
+        </form>
+      )}
+      <MessageErreur erreur={liste.erreur} onReessayer={liste.recharger} />
+      {liste.donnees && liste.donnees.videos.length > 0 && (
+        <table className="tableau">
+          <thead><tr><th>Titre</th><th>Parcours</th><th>État</th><th>À mettre dans le contenu</th><th /></tr></thead>
+          <tbody>{liste.donnees.videos.map((v) => (
+            <tr key={v.id}>
+              <td>{v.titre}</td><td>{v.parcours ?? '—'}</td>
+              <td>{STATUTS_VIDEO[v.statut]}{v.duree_s ? ` · ${Math.round(v.duree_s / 60)} min` : ''}</td>
+              <td><code>{v.fragment}</code></td>
+              <td><button type="button" className="btn ghost petit" onClick={() => { if (window.confirm(`Supprimer « ${v.titre} » (chez Bunny aussi) ?`)) void api.delete(`admin/videos/${v.id}/`).then(liste.recharger) }}>Supprimer</button></td>
+            </tr>))}
+          </tbody>
+        </table>
+      )}
     </Cadre>
   )
 }

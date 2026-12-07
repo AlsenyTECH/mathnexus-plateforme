@@ -180,6 +180,7 @@ export function Cadre({ children, titre }: { children: ReactNode; titre?: string
               {u.est_admin && <NavLink to="/admin" end>Comptes</NavLink>}
               {u.est_admin && <NavLink to="/admin/classes">Classes</NavLink>}
               {u.est_admin && <NavLink to="/admin/contenus">Contenus</NavLink>}
+              {u.est_admin && <NavLink to="/admin/videos">Vidéos</NavLink>}
               {(estProf || u.est_admin || u.enseigne) && <NavLink to="/prof">Espace prof</NavLink>}
               {(u.est_admin || u.enseigne) && u.classes_eleve?.length > 0 && (
                 <NavLink to={`/classe/${u.classes_eleve[0].id}`}>Espace élève</NavLink>

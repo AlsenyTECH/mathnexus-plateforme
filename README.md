@@ -144,6 +144,9 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST admin/contenus/import/` | admin, clé de déploiement | Importer un paquet (champ `paquet`) |
 | `GET admin/contenus/parcours/` | admin | Catalogue et versions |
 | `GET admin/contenus/versions/<id>/`, `.../etapes/<cle>/` | admin | Aperçu d'une version, brouillon compris |
+| `GET/POST admin/videos/` | admin | Vidéos Bunny ; POST `{titre, parcours?}` → `envoi` (signature TUS à durée limitée) ; 503 si Bunny n'est pas configuré |
+| `POST admin/videos/<id>/envoyee/`, `DELETE admin/videos/<id>/` | admin | Envoi fini (encodage suivi par Celery) ; supprimer (chez Bunny aussi) |
+| `GET groupes/<id>/parcours/<slug>/videos/<bunny_id>/` | qui voit le parcours | `{url, titre, expire_le}` : lecteur Bunny avec jeton signé (4 h) ; 404 si pas prête ou hors périmètre |
 | `GET admin/contenus/versions/<id>/evaluations/<cle>/` | admin | Aperçu d'une évaluation, bonnes réponses et explications comprises |
 | `POST admin/contenus/versions/<id>/publier/` | admin | Publier (la précédente est archivée) |
 | `POST admin/groupes/<id>/parcours/`, `DELETE .../parcours/<slug>/` | admin | Rattacher, détacher un parcours |

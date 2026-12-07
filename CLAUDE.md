@@ -228,6 +228,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   connexion en deux temps, anti-rejeu, 8 codes de secours hachés, middleware qui ferme `/gestion/login/` sans code,
   `TOTP_OBLIGATOIRE=1` pour l'admin et les profs, `reinitialiser_totp`) ; page « Sécurité » (`pages/Securite.tsx`) ;
   `docs/securite/` : modèle de menaces (STRIDE), revue ASVS niveau 2, compte rendu publiable.
+- [x] **Lot 7** (désactivé tant que Bunny n'est pas réglé) : `contenus/bunny.py` (urllib + hashlib), `Video`,
+  envoi direct du navigateur à Bunny par TUS écrit à la main (`frontend/src/tus.ts`, signature calculée par le
+  serveur), encodage suivi par Celery (`contenus/taches.py`, toutes les 15 min en rattrapage), lecture par jeton
+  signé 4 h (`data-composant="video"`), page admin « Vidéos », CSP `frame-src` Bunny. Gestes : section 12.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -346,3 +350,8 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   middleware qui déconnecte toute session sans code (ferme le contournement par `/gestion/login/`) ; obligatoire
   seulement avec `TOTP_OBLIGATOIRE=1`. Écarts ASVS acceptés et notés : mots de passe ≥ 8 (élèves mineurs au
   téléphone), secret TOTP en clair dans la base (chiffrée en sauvegarde), dépendances sans `--require-hashes`.
+- 2026-12-07 — Lot 7. Décisions : la vidéo ne passe jamais par le serveur (TUS du navigateur vers Bunny, signature
+  à 6 h calculée par le serveur, clé API jamais envoyée) ; lecteur iframe de Bunny avec jeton d'intégration (pas de
+  lecteur HLS à écrire ni de dépendance) ; vidéo rattachée à un parcours, lecture pour qui voit le parcours ;
+  emplacement `data-composant="video"` sans changement de format ; suivi par tâche relancée chaque minute (2 h) +
+  rattrapage toutes les 15 min ; désactivé tant que les trois réglages `BUNNY_*` manquent.

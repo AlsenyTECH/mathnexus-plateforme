@@ -51,6 +51,31 @@ export function monterComposants(
     }
     demontages.push(monterEvaluation(element, { cle }, servicesEvaluation(contexte, rendre)))
   })
+  // Lot 7 : vidéo Bunny Stream. L'adresse du lecteur porte un jeton signé à durée limitée, délivré par le serveur
+  // après le contrôle des droits ; la vidéo elle-même ne passe jamais par la plateforme.
+  racine.querySelectorAll<HTMLElement>('[data-composant="video"]').forEach((element) => {
+    const guid = element.dataset.video ?? ''
+    element.className = 'video-bunny'
+    if (!contexte || !/^[A-Za-z0-9-]{1,64}$/.test(guid)) {
+      element.textContent = 'Vidéo : elle se regarde depuis la classe.'
+      return
+    }
+    let actif = true
+    element.textContent = 'Chargement de la vidéo…'
+    api.get<{ url: string; titre: string }>(`groupes/${contexte.groupe}/parcours/${contexte.slug}/videos/${guid}/`)
+      .then(({ url, titre }) => {
+        if (!actif || !url.startsWith('https://iframe.mediadelivery.net/')) return
+        const cadre = document.createElement('iframe')
+        cadre.src = url
+        cadre.title = titre
+        cadre.loading = 'lazy'
+        cadre.allow = 'encrypted-media; picture-in-picture; fullscreen'
+        cadre.allowFullscreen = true
+        element.replaceChildren(cadre)
+      })
+      .catch(() => { if (actif) element.textContent = 'Vidéo bientôt disponible.' })
+    demontages.push(() => { actif = false })
+  })
   return () => demontages.forEach((demonter) => demonter())
 }
 

@@ -143,6 +143,14 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
 
+# --- Vidéos Bunny Stream (lot 7) : désactivées tant que les trois réglages ne sont pas mis -------------
+# Bibliothèque (Stream → la bibliothèque → API : « Video Library ID » et « API Key ») ; clé de jeton :
+# Stream → Security → « Embed view token authentication » activé, « Token authentication key ».
+BUNNY_BIBLIOTHEQUE = os.environ.get("BUNNY_BIBLIOTHEQUE", "")
+BUNNY_CLE_API = os.environ.get("BUNNY_CLE_API", "")
+BUNNY_CLE_JETON = os.environ.get("BUNNY_CLE_JETON", "")
+BUNNY_DUREE_JETON = int(os.environ.get("BUNNY_DUREE_JETON", str(4 * 3600)))
+
 # --- Double authentification (lot 5) ----------------------------------------------
 # 1 : l'admin et les profs doivent activer la double authentification (TOTP) pour utiliser l'application.
 # À mettre seulement après avoir enrôlé le compte admin (Mon compte → Sécurité).
