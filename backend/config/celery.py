@@ -15,7 +15,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 app = Celery("mathnexus")
 app.config_from_object("django.conf:settings", namespace="CELERY")
-app.autodiscover_tasks(["systeme"], related_name="taches")
+app.autodiscover_tasks(["systeme", "contenus"], related_name="taches")
 
 app.conf.beat_schedule = {
     # La nuit, avant la sauvegarde de 03 h 35 : carnets d'erreurs à jour pour la séance du jour.
@@ -24,4 +24,6 @@ app.conf.beat_schedule = {
     "rappels-du-matin": {"task": "systeme.taches.creer_rappels", "schedule": crontab(hour=6, minute=30)},
     # Le ménage : essais des profs, rappels lus anciens, présences des séances finies.
     "menage": {"task": "systeme.taches.menage", "schedule": crontab(hour=2, minute=40)},
+    # Lot 7 : encodage des vidéos Bunny (ne fait rien tant que Bunny n'est pas configuré)
+    "videos": {"task": "contenus.taches.verifier_videos", "schedule": crontab(minute="*/15")},
 }

@@ -485,6 +485,29 @@ l'API). Tâches planifiées : préparation des carnets à 02 h 10, ménage à 02
 rappels à 06 h 30. Leur journal : admin Django (`/gestion/`) → « Passages d'une tâche » ;
 `docker compose logs --tail 50 worker beat`. `verifier_serveur.sh` contrôle que les deux tournent.
 
+## 12. Vidéos Bunny Stream (lot 7, désactivées par défaut)
+
+1. Crée un compte sur bunny.net, puis **Stream → Add Video Library** (région Europe).
+2. Dans la bibliothèque, **API** : note le « Video Library ID » et l'« API Key ».
+3. **Security** : active « Embed view token authentication », note la « Token authentication key » ; dans
+   « Allowed referrers », mets `app.mathnexus.net`.
+4. Sur le serveur, ajoute à `.env` (`nano ~/mathnexus-plateforme/.env`) :
+   `BUNNY_BIBLIOTHEQUE=…`, `BUNNY_CLE_API=…`, `BUNNY_CLE_JETON=…`, puis
+   `docker compose up -d api worker beat`.
+5. Dans l'application, **Vidéos** (admin) : la page propose « Ajouter une vidéo ». Envoie un petit fichier :
+   l'état passe « Envoi » → « Encodage… » → « Prête » (quelques minutes). Copie la ligne
+   `<div data-composant="video" data-video="…">` dans le contenu du parcours (moteur, lot M6) : l'élève voit le
+   lecteur dans l'étape.
+
+## 13. Double authentification (lot 5)
+
+1. Connecte-toi en admin, bouton **Sécurité** en haut : active la double authentification avec ton application
+   (Google Authenticator, Aegis…). Note les 8 codes de secours sur papier.
+2. Déconnecte-toi puis reconnecte-toi : après le mot de passe, l'écran « Code de vérification » apparaît.
+3. Quand c'est bon (et que chaque prof l'a activée), mets `TOTP_OBLIGATOIRE=1` dans `.env`, puis
+   `docker compose up -d api`. Un prof sans double authentification est alors envoyé sur la page Sécurité.
+4. Téléphone et codes perdus : `docker compose exec api python manage.py reinitialiser_totp <téléphone>`.
+
 ## Au quotidien
 
 ```bash

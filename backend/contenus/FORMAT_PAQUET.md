@@ -169,3 +169,15 @@ Le symbole est écrit en blanc sur la couleur : une couleur trop claire (contras
 est refusée. Pas d'image : rien à téléverser ni à servir. Sans couverture, la plateforme en fabrique une (initiales
 du titre, couleur de sa palette). Un paquet au format 1 ou 2 réimporté **n'efface pas** le thème, le niveau ni la
 couverture posés par une version précédente ou par le catalogue des parcours préchargés (`contenus/catalogue.py`).
+
+## Vidéos (lot 7)
+
+Dans un fragment (tous formats), une vidéo hébergée chez Bunny Stream s'écrit :
+
+```html
+<div data-composant="video" data-video="<identifiant Bunny de la vidéo>"></div>
+```
+
+L'identifiant est donné par la page « Vidéos » de l'administration. La plateforme remplace l'emplacement par le
+lecteur de Bunny, avec un jeton signé à durée limitée, pour les seuls comptes qui voient le parcours ; la vidéo doit
+être rattachée à ce parcours. Aucun changement de `FORMAT_ACTUEL` : ce n'est qu'un emplacement `data-*`.

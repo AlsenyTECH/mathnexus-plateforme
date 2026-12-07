@@ -10,6 +10,7 @@ from progression import vues as pr
 from suivi import vues as sv
 from suivi import tableaux as tb
 from comptes import vues_totp as ct2
+from contenus import vues_videos as vv
 from suivi import outils as so
 from systeme import vues as sy
 from ressources import vues as rs
@@ -58,6 +59,7 @@ api = [
     # Devoirs : le prof donne du travail et corrige, l'élève rend et lit sa correction
     path("groupes/<uuid:pk>/devoirs/", dv.DevoirsDuGroupe.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/evaluations/", dv.EvaluationsDuParcours.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/videos/<str:guid>/", vv.LectureVideo.as_view()),
     path("devoirs/<uuid:pk>/", dv.DetailDevoir.as_view()),
     path("devoirs/<uuid:pk>/rendu/", dv.RendreDevoir.as_view()),
     path("devoirs/<uuid:pk>/rendu/photos/", dv.PhotosDuRendu.as_view()),
@@ -119,6 +121,9 @@ api = [
     path("admin/groupes/<uuid:pk>/parcours/", ct.RattacherParcours.as_view()),
     path("admin/groupes/<uuid:pk>/parcours/<slug:slug>/", ct.DetacherParcours.as_view()),
     path("admin/contenus/import/", ct.ImporterPaquet.as_view()),
+    path("admin/videos/", vv.VideosAdmin.as_view()),
+    path("admin/videos/<uuid:pk>/", vv.DetailVideoAdmin.as_view()),
+    path("admin/videos/<uuid:pk>/envoyee/", vv.VideoEnvoyee.as_view()),
     path("admin/contenus/parcours/", ct.ParcoursAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/", ct.VersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/etapes/<slug:cle>/", ct.EtapeVersionAdmin.as_view()),
