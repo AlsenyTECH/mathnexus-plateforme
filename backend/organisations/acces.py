@@ -38,6 +38,10 @@ def destination_apres_connexion(utilisateur):
     """
     if utilisateur.doit_changer_mot_de_passe:
         return {"type": "changer_mot_de_passe"}
+    from comptes.totp import requise
+
+    if requise(utilisateur):
+        return {"type": "double_authentification"}
     if utilisateur.est_admin:
         return {"type": "admin"}
     if utilisateur.statut == utilisateur.Statut.EN_ATTENTE:

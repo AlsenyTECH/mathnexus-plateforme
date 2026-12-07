@@ -102,14 +102,26 @@ class ChangementMotDePasseSerializer(serializers.Serializer):
 class MoiSerializer(serializers.ModelSerializer):
     classes_eleve = serializers.SerializerMethodField()
     enseigne = serializers.SerializerMethodField()
+    totp_active = serializers.SerializerMethodField()
+    totp_requis = serializers.SerializerMethodField()
 
     class Meta:
         model = Utilisateur
         fields = [
             "id", "prenom", "nom", "telephone", "email", "statut", "doit_changer_mot_de_passe", "est_admin",
-            "classes_eleve", "enseigne",
+            "classes_eleve", "enseigne", "totp_active", "totp_requis",
         ]
         read_only_fields = fields
+
+    def get_totp_active(self, u):
+        from .totp import active
+
+        return active(u)
+
+    def get_totp_requis(self, u):
+        from .totp import requise
+
+        return requise(u)
 
     def get_classes_eleve(self, u):
         """Les classes où le compte travaille comme élève : sert au bouton « Espace élève »."""

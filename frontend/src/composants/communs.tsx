@@ -147,6 +147,8 @@ export function Protege({ children, role }: { children: ReactNode; role?: 'admin
   if (chargement) return <Chargement />
   if (!session) return <Navigate to="/connexion" replace state={{ depuis: lieu.pathname }} />
   if (role === 'admin' && !session.utilisateur.est_admin) return <Navigate to={routePour(session.destination)} replace />
+  // Lot 5 : double authentification obligatoire et pas encore activée → seule la page Sécurité reste ouverte.
+  if (session.utilisateur.totp_requis && lieu.pathname !== '/compte/securite') return <Navigate to="/compte/securite" replace />
   return <>{children}</>
 }
 
@@ -190,6 +192,7 @@ export function Cadre({ children, titre }: { children: ReactNode; titre?: string
               <>
                 <span className="avatar" aria-hidden="true">{initiales(u.prenom, u.nom)}</span>
                 <span className="cadre-nom">{u.prenom}</span>
+                {(u.est_admin || u.enseigne) && <Link className="btn ghost petit" to="/compte/securite">Sécurité</Link>}
                 <button type="button" className="btn ghost petit" onClick={() => void deconnecter()}>
                   Se déconnecter
                 </button>

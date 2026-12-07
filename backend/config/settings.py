@@ -57,6 +57,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "comptes.totp.Middleware",  # lot 5 : double authentification
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -134,12 +135,18 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
         "connexion": os.environ.get("LIMITE_CONNEXION", "5/min"),
+        "totp": os.environ.get("LIMITE_TOTP", "10/min"),
         "inscription": os.environ.get("LIMITE_INSCRIPTION", "10/hour"),
         "erreurs_client": os.environ.get("LIMITE_ERREURS_CLIENT", "20/hour"),
         "je_ne_comprends_pas": os.environ.get("LIMITE_JE_NE_COMPRENDS_PAS", "10/hour"),
     },
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
+
+# --- Double authentification (lot 5) ----------------------------------------------
+# 1 : l'admin et les profs doivent activer la double authentification (TOTP) pour utiliser l'application.
+# À mettre seulement après avoir enrôlé le compte admin (Mon compte → Sécurité).
+TOTP_OBLIGATOIRE = os.environ.get("TOTP_OBLIGATOIRE", "0") == "1"
 
 # --- Sessions et cookies -----------------------------------------------------
 SESSION_COOKIE_HTTPONLY = True

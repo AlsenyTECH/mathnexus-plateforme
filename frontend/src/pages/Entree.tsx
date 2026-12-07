@@ -49,6 +49,8 @@ export function Connexion() {
   const naviguer = useNavigate()
   const [telephone, setTelephone] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
+  const [etapeCode, setEtapeCode] = useState(false)
+  const [code, setCode] = useState('')
   const { envoi, erreur, lancer } = useEnvoi()
 
   if (session) return <Navigate to={routePour(session.destination)} replace />
@@ -56,10 +58,42 @@ export function Connexion() {
   function soumettre(e: FormEvent) {
     e.preventDefault()
     void lancer(async () => {
-      const s = await api.post<Session>('auth/connexion/', { telephone, mot_de_passe: motDePasse })
+      const s = await api.post<Session | { totp: true }>('auth/connexion/', { telephone, mot_de_passe: motDePasse })
+      if ('totp' in s) { setEtapeCode(true); return }   // lot 5 : le code de l'application d'authentification
       definir(s)
       naviguer(routePour(s.destination), { replace: true })
     })
+  }
+
+  function soumettreCode(e: FormEvent) {
+    e.preventDefault()
+    void lancer(async () => {
+      try {
+        const s = await api.post<Session>('auth/totp/', { code })
+        definir(s)
+        naviguer(routePour(s.destination), { replace: true })
+      } catch (err) {
+        if (err instanceof ErreurApi && /Reconnecte/.test(err.message)) { setEtapeCode(false); setCode('') }
+        throw err
+      }
+    })
+  }
+
+  if (etapeCode) {
+    return (
+      <Cadre>
+        <form className="carte-formulaire" onSubmit={soumettreCode} noValidate>
+          <h1>Code de vérification</h1>
+          <p className="discret">Ouvre ton application d’authentification et tape le code à 6 chiffres de MathNexus (ou un code de secours).</p>
+          <Champ id="code-totp" label="Code">
+            <input id="code-totp" inputMode="numeric" autoComplete="one-time-code" required autoFocus maxLength={20}
+              value={code} onChange={(e) => setCode(e.target.value)} />
+          </Champ>
+          <MessageErreur erreur={erreur} />
+          <button className="btn" type="submit" disabled={envoi}>{envoi ? 'Vérification…' : 'Valider'}</button>
+        </form>
+      </Cadre>
+    )
   }
 
   return (
