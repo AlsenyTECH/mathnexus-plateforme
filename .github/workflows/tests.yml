@@ -95,7 +95,7 @@ jobs:
             fi
           done
           docker compose exec -T api python manage.py shell -c "from systeme.taches import menage; menage.delay()"
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             docker compose exec -T api python manage.py shell -c "import sys; from systeme.models import JournalTache; sys.exit(0 if JournalTache.objects.filter(nom='menage', statut='ok').exists() else 1)" && exit 0
             sleep 2
           done
