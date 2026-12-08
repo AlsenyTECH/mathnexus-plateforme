@@ -358,3 +358,9 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   rangée dans `plateforme/` des dépôts de parcours, à côté des sites actuels ; prépa limites/suites et physique de
   Terminale migrées aussi (mêmes dépôts) ; workflows des dépôts épinglés sur le commit de la v0.5.0 en attendant
   l'étiquette ; `outils/` retiré de la plateforme (CI et documentation mises à jour). Programme carte blanche terminé.
+- 2026-12-08 — Correctif : `verifier_serveur.sh` montrait worker et beat en redémarrage en boucle depuis le lot 6
+  (`ModuleNotFoundError: packaging` : kombu 5.7 l'importe pour Redis sans le déclarer ; les tests ne le voyaient pas,
+  pytest l'installant). `packaging` ajouté à `requirements.txt` ; la CI démarre la pile et exige worker et beat en
+  marche **et** une tâche exécutée par le worker via Redis (`JournalTache`) ; `deployer.sh` vérifie aussi worker et
+  beat 20 s après la mise en service (sinon retour automatique). Leçon : « --wait » ne voit pas un conteneur sans
+  contrôle de santé qui plante après son démarrage.

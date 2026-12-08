@@ -25,6 +25,7 @@ SAUVEGARDES="$ETAT/sauvegardes"
 COPIES_GARDEES=5
 ATTENTE_VERROU="${MATHNEXUS_ATTENTE_VERROU:-900}"   # secondes à attendre un déploiement déjà en cours
 ESSAIS_SITE="${MATHNEXUS_ESSAIS_SITE:-30}"          # essais de curl, espacés de 2 s
+ATTENTE_SERVICES="${MATHNEXUS_ATTENTE_SERVICES:-20}" # secondes avant de regarder si worker et beat tiennent
 SHA_VALIDE='^[0-9a-f]{40}$'
 
 refuser() { echo "Refusé : $1" >&2; exit 64; }
@@ -130,9 +131,22 @@ site_repond() {
     return 1
 }
 
+# worker et beat n'ont pas de port ni de contrôle de santé : « --wait » les voit démarrer, pas planter quelques
+# secondes plus tard (redémarrage en boucle). On attend un peu, puis ils doivent être « running ».
+services_tiennent() {
+    local s
+    sleep "$ATTENTE_SERVICES"
+    for s in worker beat; do
+        if [ -z "$(docker compose ps --status running -q "$s")" ]; then
+            erreur "$s n'est pas en marche (voir : docker compose logs --tail=40 $s)."
+            return 1
+        fi
+    done
+}
+
 mettre_en_service() {
     git checkout --quiet --detach "$1"
-    docker compose up -d --build --wait --wait-timeout 300 && site_repond
+    docker compose up -d --build --wait --wait-timeout 300 && site_repond && services_tiennent
 }
 
 dire "Passage de ${ACTUELLE:0:12} à ${CIBLE:0:12}"
