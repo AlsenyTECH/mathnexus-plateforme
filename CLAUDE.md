@@ -110,6 +110,7 @@ frontend/src/
                    evaluation.ts (évaluations à barème des pages cahier, format 1), figures, KaTeX
   partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
+docs/              DEV-APP.md (copie du document Dev-app), GESTES.md (gestes d'Alseny et leur état), securite/ (lot 5)
 deploiement/       README.md (mise en service, section 6 = déploiement automatique), serveur/ (01_ssh, 02_pare_feu,
                    03_swap, 04_docker, 05_env, 06_deploiement, 07_sauvegarde, deployer = commande forcée de GitHub,
                    sauvegarder et restaurer (lot 1e), unités systemd de la sauvegarde, bascule (lot 1f : domaine, essai-v1),
@@ -364,3 +365,9 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   marche **et** une tâche exécutée par le worker via Redis (`JournalTache`) ; `deployer.sh` vérifie aussi worker et
   beat 20 s après la mise en service (sinon retour automatique). Leçon : « --wait » ne voit pas un conteneur sans
   contrôle de santé qui plante après son démarrage.
+- 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
+  (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
+  `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;
+  `deploiement/tests/test_secrets.py` : aucun fichier de secrets suivi, aucune clé privée, DSN Sentry, clé B2 ni
+  jeton GitHub dans le dépôt, `.gitignore` qui protège ces fichiers. Historique vérifié : aucun `.env` ni fichier de
+  réponses n'a jamais été commité. Sentry, UptimeRobot, mises à jour et clé B2 faits par Alseny ; TOTP reporté.
