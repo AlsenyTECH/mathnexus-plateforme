@@ -39,12 +39,18 @@ export const MACROS: Record<string, string> = {
   '\\legendre': '\\left(\\frac{#1}{#2}\\right)',
 }
 
-/** Rend en place les formules \( … \) et \[ … \] d'un élément. */
-export function rendreFormules(racine: HTMLElement): void {
+/**
+ * Rend en place les formules \( … \) et \[ … \] d'un élément. Avec `dollars` (textes écrits par un prof ou un
+ * élève : consignes, banque, questions éclair), aussi $ … $ et $$ … $$, la façon habituelle d'écrire du LaTeX.
+ * Les fragments des parcours ne l'activent pas : un « $ » y reste un dollar.
+ */
+export function rendreFormules(racine: HTMLElement, { dollars = false }: { dollars?: boolean } = {}): void {
   renderMathInElement(racine, {
     delimiters: [
+      ...(dollars ? [{ left: '$$', right: '$$', display: true }] : []),
       { left: '\\[', right: '\\]', display: true },
       { left: '\\(', right: '\\)', display: false },
+      ...(dollars ? [{ left: '$', right: '$', display: false }] : []),
     ],
     macros: { ...MACROS },
     throwOnError: false,

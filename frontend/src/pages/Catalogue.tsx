@@ -1,15 +1,18 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import type { ResumeParcours } from '../api/types'
+import { Link, useSearchParams } from 'react-router-dom'
+import type { RessourceDoc, ResumeParcours } from '../api/types'
+import { LigneRessource } from './Chapitre'
 import { aReprendre, duree, etatCarte, rangerParTheme } from '../catalogue'
 import { BarreProgression, Vide } from '../composants/communs'
+import { assombrir, Illustration, IllustrationParcours } from '../illustrations'
+import { apparenceMatiere, matieresDe } from '../matieres'
 
-/** Tuile de couverture : symbole (texte, jamais du HTML) sur la couleur du parcours. */
+/** Tuile de couverture : le dessin du chapitre sur sa couleur (lot 18 : plus de formule écrite en texte). */
 export function Couverture({ p, grande = false }: { p: ResumeParcours; grande?: boolean }) {
   return (
     <div className={`couverture${grande ? ' grande' : ''}`} style={{ background: p.couverture.couleur }} aria-hidden="true">
+      <IllustrationParcours p={p} />
       {!grande && p.niveau && <span className="couverture-niveau">{p.niveau}</span>}
-      <span className="couverture-symbole">{p.couverture.symbole}</span>
     </div>
   )
 }
@@ -38,21 +41,34 @@ function Carte({ p, groupe }: { p: ResumeParcours; groupe: string }) {
 }
 
 /** La page « Mes cours » de la maquette (écran Main), à partir de la liste des parcours de la classe. */
-export function Catalogue({ groupe, parcours }: { groupe: string; parcours: ResumeParcours[] }) {
+export function Catalogue({ groupe, parcours, sujets = [] }: { groupe: string; parcours: ResumeParcours[]; sujets?: RessourceDoc[] }) {
   const matieres = [...new Set(parcours.map((p) => p.matiere))]
-  const [matiere, setMatiere] = useState(matieres[0] ?? '')
+  const [params, setParams] = useSearchParams()
+  const demandee = params.get('matiere')
+  const [matiere, setMatiereEtat] = useState(demandee && matieres.includes(demandee) ? demandee : matieres[0] ?? '')
+  function setMatiere(m: string) {
+    setMatiereEtat(m)
+    setParams((p) => { p.set('matiere', m); return p }, { replace: true })
+  }
   const reprendre = aReprendre(parcours)
   const themes = rangerParTheme(parcours, matiere)
+  const apparence = apparenceMatiere(matiere)
+  const m = matieresDe(parcours).find((x) => x.nom === matiere)
+  const sujetsMatiere = sujets.filter((r) => r.type === 'sujet' && r.matiere === matiere && r.publiee !== false)
   return (
     <div className="catalogue">
-      <div className="catalogue-tete">
-        <h1 className="cadre-titre">Mes cours</h1>
-        {matieres.length > 1 && (
-          <div className="segments matieres" role="group" aria-label="Matière">
-            {matieres.map((m) => <button key={m} type="button" aria-pressed={m === matiere} onClick={() => setMatiere(m)}>{m}</button>)}
-          </div>
-        )}
-      </div>
+      <section className="banniere banniere-matiere" style={{ background: `linear-gradient(120deg, ${assombrir(apparence.couleur, 0.62)} 0%, ${apparence.couleur} 100%)` }}>
+        <span className="banniere-dessin"><Illustration nom={apparence.illustration} couleur={apparence.couleur} forme="banniere" /></span>
+        <div className="catalogue-tete">
+          <p className="banniere-date">{matiere}{m ? ` · ${m.chapitres} chapitre${m.chapitres > 1 ? 's' : ''} · ${m.pct} % fait` : ''}</p>
+          <h1 className="cadre-titre">Mes cours</h1>
+          {matieres.length > 1 && (
+            <div className="segments matieres" role="group" aria-label="Matière">
+              {matieres.map((x) => <button key={x} type="button" aria-pressed={x === matiere} onClick={() => setMatiere(x)}>{x}</button>)}
+            </div>
+          )}
+        </div>
+      </section>
 
       {reprendre?.reprendre && (
         <section className="reprendre" aria-labelledby="titre-reprendre">
@@ -79,6 +95,15 @@ export function Catalogue({ groupe, parcours }: { groupe: string; parcours: Resu
           </div>
         </section>
       ))}
+      {sujetsMatiere.length > 0 && (
+        <section className="theme" aria-labelledby="titre-examens">
+          <h2 id="titre-examens">Examens et concours</h2>
+          <p className="discret">Sujets d’examen, de concours et devoirs communs en {matiere}, avec leur corrigé quand ton professeur le publie.</p>
+          <div className="liste-series">
+            {sujetsMatiere.map((r) => <LigneRessource key={r.id} r={r} />)}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 # Construit l'application, puis la sert avec Caddy, qui relaie /api et /gestion vers Django.
-FROM node:22-alpine AS construction
+FROM node:24-alpine AS construction
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci

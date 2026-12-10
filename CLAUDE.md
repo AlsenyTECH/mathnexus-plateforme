@@ -23,12 +23,12 @@ en JavaScript et pour Celery.
 
 | Partie | Choix |
 | --- | --- |
-| Backend | Django 5.1 + Django REST Framework, Python 3.13, pytest ; sessions par cookie + CSRF, Argon2id |
+| Backend | Django 5.2 LTS + Django REST Framework, Python 3.13, pytest ; sessions par cookie + CSRF, Argon2id |
 | Base | PostgreSQL 16 en production (`DATABASE_URL`), SQLite par défaut en local |
-| Front | React 19 + TypeScript + Vite ; React Router, `fetch`, KaTeX, DOMPurify. Volontairement simple : pas de gestionnaire d'état ni de bibliothèque de composants |
+| Front | React 19 + TypeScript + Vite (construit avec Node 24 LTS) ; React Router, `fetch`, KaTeX, DOMPurify. Volontairement simple : pas de gestionnaire d'état ni de bibliothèque de composants |
 | Composants partagés avec le moteur | `frontend/src/partages/` : JavaScript **sans dépendance**, typé par JSDoc (`// @ts-check`, `allowJs` + `checkJs`) |
 | Tests front | Vitest + Testing Library ; bout en bout (Chrome) : `frontend/e2e/scenario.mjs` (parcours complet), `frontend/e2e/evaluation.mjs` (évaluations), `frontend/e2e/devoirs.mjs`, `frontend/e2e/v1.mjs` (V1 complète) |
-| CI | GitHub Actions (`.github/workflows/tests.yml`) : pytest sur SQLite **et** PostgreSQL 16, tests de l'outil de conversion, `manage.py check --deploy`, `tsc -b`, Vitest, build |
+| CI | GitHub Actions (`.github/workflows/tests.yml`) : pytest sur SQLite **et** PostgreSQL 16, `manage.py check --deploy`, `tsc -b`, Vitest, build |
 | Hébergement | Serveur Contabo (UE) : Docker Compose (API gunicorn, PostgreSQL 16, Redis, Caddy qui sert le front et le HTTPS automatique ; worker Celery et Celery Beat au lot 6), `https://app.<domaine>`, déploiement par GitHub Actions (lot 1d), sauvegarde quotidienne chiffrée vers B2 (lot 1e) |
 | Ancien hébergement | Vercel (projets `mathnexus` et `mathnexus-api`, base Neon de l'intégration Vercel) : **en pause** depuis le lot 1f, code retiré ; ni les projets ni la base ne sont supprimés (seulement avec l'accord explicite d'Alseny) |
 
@@ -50,7 +50,6 @@ set DJANGO_DEBUG=1
 python manage.py migrate
 python manage.py createsuperuser          :: téléphone (775148833 ou +221775148833), prénom, nom
 python -m pytest                          :: tests (SQLite)
-python -m pytest ..\outils\tests          :: test de l'outil de conversion
 python manage.py runserver                :: http://localhost:8000 ; admin Django : /gestion/
 python manage.py importer_paquet chemin\paquet.zip [--publier]
 python manage.py preparer_demo            :: classe « Démo évaluations » + parcours d'essai + un élève
@@ -74,19 +73,15 @@ Docker : `docker-compose.yml` est le fichier de **production** (réglé par `.en
 `python -m pytest deploiement/tests` (sautés sans Docker ni `sshd`). Essai local : `DOMAINE=:80`, `PORT_HTTP=8080`,
 `DJANGO_SSL_REDIRECT=0` dans `.env`, puis `docker compose up --build` → http://localhost:8080.
 
-Convertir un parcours « cahier » actuel en paquet, puis l'importer (pont provisoire en attendant le moteur) :
-
-```bash
-python3 outils/convertir_parcours.py chemin/nombres-complexes.html --slug nombres-complexes \
-    --titre "Nombres complexes" --matiere Mathématiques --cycle lycee --public carte -o nc.zip
-cd backend && python manage.py importer_paquet ../nc.zip --publier
-```
+Les parcours viennent du moteur (lot 4) : dans le dépôt du parcours, `moteur paquet --dossier plateforme/<slug>`,
+puis `python manage.py importer_paquet <slug>.zip --publier` ; ou automatiquement, en brouillon, par la tâche
+« Plateforme » du dépôt quand le secret `MATHNEXUS_CLE_DEPLOIEMENT` y est créé.
 
 Commandes de gestion : `initialiser_plateforme` (lancée par `demarrer.sh` à chaque démarrage), `importer_paquet`,
 `preparer_demo`, `paquet_exemple`, `verifier_fichiers` (lecture seule : chaque photo et sujet
 retrouve son fichier ; lancée par l'essai de restauration), `bilan_base [--comptes]`, `exporter_base`,
 `importer_base --remplacer` (copie d'une base, lot 1f ; resserviront pour un changement de serveur),
-`preparer_essai_v1 [--effacer]` (comptes d'essai de `e2e/v1.mjs`, utilisée par `deploiement/serveur/bascule.sh essai-v1`).
+`reinitialiser_totp <téléphone>` (lot 5, téléphone perdu), `preparer_essai_v1 [--effacer]` (comptes d'essai de `e2e/v1.mjs`, utilisée par `deploiement/serveur/bascule.sh essai-v1`).
 
 ## Organisation
 
@@ -115,7 +110,7 @@ frontend/src/
                    evaluation.ts (évaluations à barème des pages cahier, format 1), figures, KaTeX
   partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
-outils/            convertir_parcours.py (pages cahier → paquet ; à retirer après la migration de Terminale et de la prépa)
+docs/              DEV-APP.md (copie du document Dev-app), GESTES.md (gestes d'Alseny et leur état), securite/ (lot 5)
 deploiement/       README.md (mise en service, section 6 = déploiement automatique), serveur/ (01_ssh, 02_pare_feu,
                    03_swap, 04_docker, 05_env, 06_deploiement, 07_sauvegarde, deployer = commande forcée de GitHub,
                    sauvegarder et restaurer (lot 1e), unités systemd de la sauvegarde, bascule (lot 1f : domaine, essai-v1),
@@ -163,7 +158,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 06/12/2026)
+## État (au 10/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -224,6 +219,43 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   formules neutralisées, journal d'audit), duplication d'une classe (`admin/groupes/<id>/dupliquer/` :
   parcours et profs, sans élèves ni séries), objectif de la semaine (`suivi.Objectif`) et félicitations (objectif
   atteint, meilleure note, 3 jours d'affilée) sur le tableau de bord élève.
+- [x] **Lot 5** : double authentification TOTP (`comptes/totp.py`, `vues_totp.py`, `DoubleAuthentification` ;
+  connexion en deux temps, anti-rejeu, 8 codes de secours hachés, middleware qui ferme `/gestion/login/` sans code,
+  `TOTP_OBLIGATOIRE=1` pour l'admin et les profs, `reinitialiser_totp`) ; page « Sécurité » (`pages/Securite.tsx`) ;
+  `docs/securite/` : modèle de menaces (STRIDE), revue ASVS niveau 2, compte rendu publiable.
+- [x] **Lot 7** (désactivé tant que Bunny n'est pas réglé) : `contenus/bunny.py` (urllib + hashlib), `Video`,
+  envoi direct du navigateur à Bunny par TUS écrit à la main (`frontend/src/tus.ts`, signature calculée par le
+  serveur), encodage suivi par Celery (`contenus/taches.py`, toutes les 15 min en rattrapage), lecture par jeton
+  signé 4 h (`data-composant="video"`), page admin « Vidéos », CSP `frame-src` Bunny. Gestes : section 12.
+- [x] **Lot 4** (moteur, 07/12) : les 13 parcours préchargés migrés au format du moteur dans `plateforme/<slug>/` de
+  leurs dépôts (parcours-algebre-lineaire ×3, mathnexus-terminale ×4, fondements-maths-mcs ×5, reseaux-securite ×1),
+  mêmes clés, texte d'origine, vérifiés paquet contre paquet ; tâche « Plateforme » dans chaque dépôt (envoi en
+  brouillon si le secret existe). `outils/convertir_parcours.py` retiré. Moteur v0.5.0 (importer, envoyer) et
+  v0.6.0 (lot 8 : `moteur pdf`).
+- [x] **Lot 18** (refonte, 10/12) : coquille `composants/Coquille.tsx` (barre latérale collante sur ordinateur, tiroir +
+  onglets en bas sur téléphone, sélecteur d'espace Administration / Espace prof / Mes études), `navigation.ts` (espace et
+  liens, testés), fonds sans quadrillé (`composants/Decor.tsx`, `style/coquille.css`), illustrations SVG par chapitre
+  (`illustrations/index.tsx`, choix par slug, mots-clés puis matière) à la place des formules sur les tuiles ; accueil élève
+  (bandeau, reprendre, objectif en anneau, cartes matières), « Mes cours » et chapitre en bandeaux illustrés, lecteur sans
+  quadrillé ; nouveau logo (`public/logo.svg`).
+- [x] **Lot 19** : `organisations.Enseignement` (prof + classe + matière) et `InvitationProf` (code `PROF-…` haché,
+  7 jours, une fois) ; `matieres_enseignees`/`enseigne_matiere` (organisations/acces.py) ; `est_prof_ou_admin(u, g, parcours)`
+  exige la matière du parcours (progression, ouverture, séries, séances, essais, vue privilégiée) ; migration qui affecte les
+  profs existants aux matières de leur classe ; `organisations/vues_profs.py` (admin : profs, affectations, invitations) ;
+  inscription avec un code de prof ; page admin « Profs » (`pages/Profs.tsx`) ; `enseigne` et `mes_matieres` dans l'API.
+- [x] **Lot 20** : bibliothèque (`ressources.Ressource` : série, fiche, ressource, sujet d'examen ; par matière et
+  chapitre ; brouillon/publié ; corrigé publié par bouton ou date ; masquable par classe) ; `ressources/bibliotheque.py`
+  (droits : matière enseignée, auteur, classe) ; page prof « Bibliothèque » (`pages/Bibliotheque.tsx`, glisser-déposer) ;
+  onglets « Séries » et « Ressources » du chapitre ; « Examens et concours » dans « Mes cours ».
+- [x] **Lot 21** : publication en quatre étapes (`VersionParcours.relecture_le`, `admin/contenus/versions/<id>/relecture/`,
+  `changements` depuis la version publiée, `publication.ts`) : page « Parcours » (frise par parcours, « Relire », import
+  manuel sous « Avancé ») et relecture (ce qui change, contrôles, « Publier » après les cases) ; accueil admin
+  (`admin/tableau/`, comptes en attente, serveur et tâches de nuit) ; accueil prof (« Aujourd'hui », classes avec matières) ;
+  page classe du prof en onglets (vue d'ensemble, élèves, devoirs, chapitres de sa matière).
+- [x] **Lot 22** (finitions) : formules `$…$` et `$$…$$` mises en forme dans les textes des profs (consignes, banque,
+  questions éclair : `rendreFormules(…, { dollars: true })`, `lecteur/TexteMath.tsx`) ; 404 de l'API en français sans nom de
+  table (`config/exceptions.py`) ; arbre de la bibliothèque non collant sur téléphone ; vérification visuelle (ordinateur,
+  téléphone, sombre) de tous les écrans refaits. **Refonte (lots 17 à 22) terminée.**
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -335,3 +367,57 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   (Excel en français), cellules commençant par = + - @ préfixées d'une apostrophe ; duplication sans élèves, sans
   séries (fichiers propres à une classe) ni étapes déjà ouvertes, inscriptions fermées ; objectif en étapes
   validées (seule mesure déjà enregistrée), fixé par l'élève, félicitations calculées sans table.
+- 2026-12-07 — Lot 5. Décisions : TOTP par pyotp (dépendance autorisée) sans QR code (il faudrait une
+  bibliothèque) : lien `otpauth://` qui ouvre l'application sur le téléphone + clé à saisir ; connexion en deux
+  temps (le compte n'est connecté qu'après le code, attente 5 min dans la session, 5 essais) ; codes de secours
+  hachés à usage unique ; récupération par `reinitialiser_totp` sur le serveur (l'accès SSH prouve l'identité) ;
+  middleware qui déconnecte toute session sans code (ferme le contournement par `/gestion/login/`) ; obligatoire
+  seulement avec `TOTP_OBLIGATOIRE=1`. Écarts ASVS acceptés et notés : mots de passe ≥ 8 (élèves mineurs au
+  téléphone), secret TOTP en clair dans la base (chiffrée en sauvegarde), dépendances sans `--require-hashes`.
+- 2026-12-07 — Lot 7. Décisions : la vidéo ne passe jamais par le serveur (TUS du navigateur vers Bunny, signature
+  à 6 h calculée par le serveur, clé API jamais envoyée) ; lecteur iframe de Bunny avec jeton d'intégration (pas de
+  lecteur HLS à écrire ni de dépendance) ; vidéo rattachée à un parcours, lecture pour qui voit le parcours ;
+  emplacement `data-composant="video"` sans changement de format ; suivi par tâche relancée chaque minute (2 h) +
+  rattrapage toutes les 15 min ; désactivé tant que les trois réglages `BUNNY_*` manquent.
+- 2026-12-07 — Lot 4 (fin). Décisions : migration faite depuis les paquets préchargés (mêmes clés garanties) et
+  rangée dans `plateforme/` des dépôts de parcours, à côté des sites actuels ; prépa limites/suites et physique de
+  Terminale migrées aussi (mêmes dépôts) ; workflows des dépôts épinglés sur le commit de la v0.5.0 en attendant
+  l'étiquette ; `outils/` retiré de la plateforme (CI et documentation mises à jour). Programme carte blanche terminé.
+- 2026-12-08 — Correctif : `verifier_serveur.sh` montrait worker et beat en redémarrage en boucle depuis le lot 6
+  (`ModuleNotFoundError: packaging` : kombu 5.7 l'importe pour Redis sans le déclarer ; les tests ne le voyaient pas,
+  pytest l'installant). `packaging` ajouté à `requirements.txt` ; la CI démarre la pile et exige worker et beat en
+  marche **et** une tâche exécutée par le worker via Redis (`JournalTache`) ; `deployer.sh` vérifie aussi worker et
+  beat 20 s après la mise en service (sinon retour automatique). Leçon : « --wait » ne voit pas un conteneur sans
+  contrôle de santé qui plante après son démarrage.
+- 2026-12-10 — Lot 17 (maquette, projet Claude) puis **refonte en code, carte blanche** (lots 18 à 22). Décisions validées en
+  QCM le 09/12 : barre latérale + onglets en bas sur téléphone ; « Mes études » séparé ; documents PDF par chapitre, visibles
+  pour toutes les classes (masquables) ; maquette d'abord. Remarques d'Alseny sur la maquette : barre latérale fixe, plus de
+  quadrillé, des images à la place des formules, formules en vraie écriture mathématique, profs affectés à **une matière dans
+  une classe**, un seul admin. Lot 18 : illustrations en **SVG dessinés dans le code** plutôt qu'images générées par un
+  service (rien à télécharger en 3G, nettes à toute taille, CSP inchangée, thème sombre possible) ; le texte des étapes garde
+  KaTeX (déjà juste) ; menu du téléphone ouvert « sur » une adresse (se referme en changeant de page).
+- 2026-12-10 — Lot 19. Décisions : affectation dans un modèle à part (`Enseignement`) plutôt qu'une colonne de
+  l'inscription (un prof peut enseigner deux matières dans la même classe) ; droit **fermé par défaut** (un prof sans
+  affectation n'a aucun droit de prof sur un parcours) avec migration des profs existants ; le prof reste un lecteur des
+  parcours des autres matières de sa classe (le contenu n'est pas secret) et voit tous les élèves de la classe ; code
+  d'invitation stocké par son empreinte SHA-256, montré une seule fois, verrouillé à l'usage (`select_for_update`), compte
+  actif tout de suite (l'admin l'a voulu en créant le code) ; un compte de prof ne peut pas être déclaré mineur.
+- 2026-12-10 — Lot 20. Décisions : un nouveau modèle `Ressource` plutôt qu'élargir `Serie` (la série du lot 10 est propre
+  à une classe, la ressource est partagée par toutes les classes du chapitre ; les deux s'affichent ensemble) ; la ressource
+  appartient à une **organisation** (prête pour plusieurs écoles) ; un sujet d'examen n'a pas de chapitre (niveau matière) ;
+  les collègues de la même matière voient les documents mais seul l'auteur (ou l'admin) les modifie ; masquage par classe
+  réservé aux profs qui y enseignent la matière ; mêmes PDF que le lot 10 (contrôle `%PDF-`, 10 Mo, dossier privé).
+- 2026-12-10 — Lot 21. Décisions : la relecture est une **date** sur la version (`relecture_le`) plutôt qu'un nouveau
+  statut (la contrainte « une seule version publiée » et `publier()` ne changent pas) ; ouvrir l'aperçu d'un brouillon
+  commence la relecture ; « Publier » attend deux cases cochées par l'admin (relu, évaluations faites) — contrôle humain,
+  le serveur garde ses propres contrôles à l'import ; la rédaction reste hors plateforme (projet Claude + dépôt GitHub).
+- 2026-12-10 — Lot 22. Décisions : `$…$` seulement dans les textes écrits sur la plateforme (un « $ » des fragments du moteur
+  reste un dollar) ; message 404 unique et neutre (on ne révèle ni l'existence ni la table) ; captures d'écran faites avec
+  une plateforme locale (SQLite, comptes d'essai) et Playwright, pas d'outil ajouté au dépôt. Gestes d'Alseny après la
+  refonte : créer les comptes ou codes des profs (Administration › Profs), déposer les premiers PDF (Bibliothèque).
+- 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
+  (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
+  `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;
+  `deploiement/tests/test_secrets.py` : aucun fichier de secrets suivi, aucune clé privée, DSN Sentry, clé B2 ni
+  jeton GitHub dans le dépôt, `.gitignore` qui protège ces fichiers. Historique vérifié : aucun `.env` ni fichier de
+  réponses n'a jamais été commité. Sentry, UptimeRobot, mises à jour et clé B2 faits par Alseny ; TOTP reporté.

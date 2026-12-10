@@ -26,6 +26,9 @@ IP = "203.0.113.10"
 NOM = "app.exemple.com"
 NEON = "postgresql://neondb_owner:Secret-Neon-123@ep-calme-1234-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require"
 MDP = "MotDePasseEssai42"
+# Version de Playwright lue comme le fait bascule.sh : le test suit les mises à jour de Dependabot.
+PLAYWRIGHT = json.loads((RACINE / "frontend" / "package-lock.json").read_text(encoding="utf-8"))[
+    "packages"]["node_modules/playwright-core"]["version"]
 DATE_COPIE = "2026-12-05T213000Z"
 
 pytestmark = pytest.mark.skipif(
@@ -242,7 +245,7 @@ def test_essai_v1_sur_le_domaine_puis_comptes_effaces(serveur):
     assert MDP not in r.stdout + r.stderr                         # jamais affiché
     assert not any(MDP in l for l in serveur.appels())            # jamais sur une ligne de commande
     appels = serveur.appels()
-    assert "mcr.microsoft.com/playwright:v1.65.1-noble" in appels[serveur.indice("--network host")]
+    assert f"mcr.microsoft.com/playwright:v{PLAYWRIGHT}-noble" in appels[serveur.indice("--network host")]
     assert serveur.indice("--network host") < serveur.indice("preparer_essai_v1 --effacer")
     assert not (serveur.travail / "essai-v1.env").exists()
 

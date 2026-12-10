@@ -72,12 +72,20 @@ def creer_eleve(db):
 
     compteur = {"n": 0}
 
-    def fabrique(*groupes, telephone=None, role="eleve", statut="actif"):
+    def fabrique(*groupes, telephone=None, role="eleve", statut="actif", matieres=None):
+        """Un prof (lot 19) est affecté aux matières données, sinon à celles des parcours déjà rattachés au groupe."""
+        from contenus.models import Matiere
+        from organisations.models import Enseignement
+
         compteur["n"] += 1
         tel = telephone or f"77200{compteur['n']:04d}"
         u = Utilisateur.objects.create_user(tel, MDP, prenom=f"Élève{compteur['n']}", nom="Test", statut=statut)
         for g in groupes:
             Inscription.objects.create(utilisateur=u, groupe=g, role=role).valider(par=None)
+            if role == "prof":
+                liste = matieres if matieres is not None else Matiere.objects.filter(parcours__rattachements__groupe=g).distinct()
+                for m in liste:
+                    Enseignement.objects.get_or_create(utilisateur=u, groupe=g, matiere=m)
         return u
 
     return fabrique
