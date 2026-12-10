@@ -5,7 +5,7 @@ import type { DevoirEleve, EvaluationChapitre, Serie, Sommaire } from '../api/ty
 import { BarreProgression, Cadre, Chargement, MessageErreur, Onglets, useDonnees, Vide } from '../composants/communs'
 import { duree, etatCarte } from '../catalogue'
 import { numeroterEtapes } from '../utilitaires'
-import { Couverture } from './Catalogue'
+import { assombrir, IllustrationParcours } from '../illustrations'
 import { BandeauVueEleve, useVue } from '../vueEleve'
 
 type Onglet = 'parcours' | 'series' | 'evaluations'
@@ -23,8 +23,8 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe =
   return (
     <div className="chapitre">
       <nav className="fil" aria-label="Fil d'Ariane"><Link to={`/classe/${groupe}`}>Mes cours</Link> › {s.matiere} › {s.titre}</nav>
-      <section className="chapitre-tete">
-        <Couverture p={s} grande />
+      <section className="chapitre-tete banniere-chapitre" style={{ background: `linear-gradient(120deg, ${assombrir(s.couverture.couleur, 0.6)} 0%, ${s.couverture.couleur} 100%)` }}>
+        <span className="banniere-dessin"><IllustrationParcours p={s} forme="banniere" /></span>
         <div className="chapitre-tete-corps">
           <div className="badges">
             {s.niveau && <span className="badge">{s.niveau}</span>}

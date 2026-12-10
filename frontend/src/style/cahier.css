@@ -66,7 +66,6 @@ button{font:inherit;color:inherit}
 .main{min-width:0;padding-block:0 60px}
 .lesson{max-width:860px;margin:0 auto;padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px))}
 .lhead{padding:30px 0 16px;margin:0 0 6px;
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;
   border-bottom:2px solid var(--rouge)}
 .eyebrow{margin:0 0 4px;font-size:.84rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
 .eyebrow .meta{letter-spacing:0;text-transform:none;font-weight:600;color:var(--prof)}
@@ -93,8 +92,7 @@ mjx-container{color:inherit}
 .prof p,.prof ul{margin:4px 0}
 .prof ul{padding-left:1.2em}
 .copie{border:1px solid var(--line);border-radius:3px;padding:14px 16px 12px;color:var(--pen);font-family:var(--f-hand);font-size:1.42rem;line-height:1.5;min-width:0;
-  background-color:var(--surface);
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+  background-color:var(--surface);}
 .copie .lab{color:var(--muted)}
 .copie p{margin:4px 0}
 .copie mjx-container{font-size:.82em}
