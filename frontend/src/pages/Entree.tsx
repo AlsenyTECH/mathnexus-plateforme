@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import type { Groupe, Session } from '../api/types'
 import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
+import { CadreNexus } from '../composants/Nexus'
 import { routePour, useSession } from '../session'
 
 function Champ({
@@ -81,7 +82,7 @@ export function Connexion() {
 
   if (etapeCode) {
     return (
-      <Cadre>
+      <CadreNexus>
         <form className="carte-formulaire" onSubmit={soumettreCode} noValidate>
           <h1>Code de vérification</h1>
           <p className="discret">Ouvre ton application d’authentification et tape le code à 6 chiffres de MathNexus (ou un code de secours).</p>
@@ -92,14 +93,14 @@ export function Connexion() {
           <MessageErreur erreur={erreur} />
           <button className="btn" type="submit" disabled={envoi}>{envoi ? 'Vérification…' : 'Valider'}</button>
         </form>
-      </Cadre>
+      </CadreNexus>
     )
   }
 
   return (
-    <Cadre>
+    <CadreNexus>
       <form className="carte-formulaire" onSubmit={soumettre} noValidate>
-        <h1>Se connecter</h1>
+        <h1>Se connecter à MathNexus</h1>
         <Champ id="telephone" label="Numéro de téléphone">
           <input id="telephone" type="tel" autoComplete="tel" inputMode="tel" required
             value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="77 123 45 67" />
@@ -116,7 +117,7 @@ export function Connexion() {
           Pas encore de compte ? <Link to="/inscription">Inscris-toi</Link>
         </p>
       </form>
-    </Cadre>
+    </CadreNexus>
   )
 }
 
@@ -147,9 +148,9 @@ export function Inscription() {
   }
 
   return (
-    <Cadre>
+    <CadreNexus>
       <form className="carte-formulaire large" onSubmit={soumettre} noValidate>
-        <h1>Créer mon compte</h1>
+        <h1>Créer mon compte MathNexus</h1>
         <p className="lead">Ton prof valide ton compte, puis tu arrives directement dans ta classe.</p>
         <div className="grille-2">
           <Champ id="prenom" label="Prénom" erreur={champs.prenom}>
@@ -201,7 +202,7 @@ export function Inscription() {
           Déjà inscrit ? <Link to="/connexion">Connecte-toi</Link>
         </p>
       </form>
-    </Cadre>
+    </CadreNexus>
   )
 }
 

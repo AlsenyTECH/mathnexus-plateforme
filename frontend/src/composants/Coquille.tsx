@@ -8,6 +8,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useSession } from '../session'
 import { classeDeLAdresse, espaceDe, espacesPour, liensPour, lienActif, NOMS_ESPACES, type Espace, type Icone } from '../navigation'
 import { Decor } from './Decor'
+import { SymboleMathNexus } from './Logo'
 import { ReglagesAffichage } from './communs'
 
 // Chargé à la demande (lot 15) : le bandeau « En direct » interroge le serveur toutes les 15 s dans une classe.
@@ -45,9 +46,7 @@ const initiales = (prenom?: string, nom?: string) => `${(prenom ?? '')[0] ?? ''}
 export function Marque({ clair = false }: { clair?: boolean }) {
   return (
     <Link to="/" className={`marque${clair ? ' claire' : ''}`} aria-label="MathNexus, accueil">
-      <span className="marque-logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" rx="9" fill="#2f55e4" /><path d="M8 22V10l8 8 8-8v12" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /><circle cx="24" cy="10" r="2.6" fill="#ffd166" /></svg>
-      </span>
+      <span className="marque-logo" aria-hidden="true"><SymboleMathNexus taille={26} /></span>
       <span className="marque-nom">MathNexus</span>
     </Link>
   )

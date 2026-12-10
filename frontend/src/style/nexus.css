@@ -1,0 +1,93 @@
+/* Pages de connexion et d'inscription (lot 23) : la constellation MathNexus et le formulaire.
+   Couleurs tirées du logo : bleu #0e6293, cyan des pages du livre #3fd6ff, nuit #061a2e.
+   Une seule animation, en boucle de 24 s : une impulsion par science, l'une après l'autre (3 s chacune). */
+
+.nexus{
+  --nexus-nuit:#061a2e; --nexus-bleu:#0e6293; --nexus-cyan:#3fd6ff; --nexus-formule:#8eeaff;
+  display:grid;grid-template-columns:minmax(0,1.1fr) minmax(380px,1fr);min-height:100vh;min-height:100dvh;background:var(--paper)
+}
+
+/* ---------- la scène ---------- */
+.nexus-scene{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;color:#fff;overflow:hidden;
+  padding:28px clamp(24px,3.5vw,48px);box-sizing:border-box;
+  background:radial-gradient(circle at 50% 50%,#0f4a76 0%,#0a2c4b 38%,var(--nexus-nuit) 78%)}
+.nexus-haut{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nexus-haut .reglages .btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);color:#fff}
+.nexus-mot{margin:0;font-family:var(--f-titre);font-weight:700;font-size:1.55rem;letter-spacing:.07em;text-transform:uppercase;line-height:1}
+.nexus-accroche{margin:0;max-width:34ch;font-size:1.02rem;line-height:1.5;color:rgba(255,255,255,.86)}
+.constellation{flex:1;min-height:0;width:100%;margin:8px 0;display:block;overflow:visible}
+
+/* tracés */
+.nexus-voisins path{fill:none;stroke:#fff;stroke-opacity:.13;stroke-width:1.5;stroke-dasharray:2 7;stroke-linecap:round}
+.nexus-lien{fill:none;stroke:var(--nexus-cyan);stroke-opacity:.26;stroke-width:1.6}
+.nexus-impulsion{fill:none;stroke:var(--nexus-cyan);stroke-width:4.2;stroke-linecap:round;stroke-dasharray:24 200;stroke-dashoffset:24;opacity:0}
+.nexus-point{fill:var(--nexus-cyan)}
+.nexus-halo{fill:none;stroke:var(--nexus-cyan);stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center}
+.nexus-disque{fill:#fff;stroke:var(--nexus-cyan);stroke-opacity:.5;stroke-width:6;paint-order:stroke}
+.nexus-nom{font-family:var(--f-titre);font-weight:600;font-size:25px;fill:#fff;fill-opacity:.9}
+.nexus-formule{font-family:var(--f-body);font-weight:500;font-size:23px;fill:var(--nexus-formule);opacity:0}
+.nexus-maths{font-family:var(--f-titre);font-weight:700;font-size:27px;fill:#fff}
+
+/* l'animation : chaque science attend son tour (--i × 3 s) dans une boucle de 24 s. pathLength=100 : le trait fait
+   100 unités ; le tiret (24) part avant le début (décalage 24) et finit au bout (décalage -100). */
+@media (prefers-reduced-motion: no-preference){
+  .nexus-science .nexus-impulsion,.nexus-science .nexus-halo,.nexus-science .nexus-formule,.nexus-science .nexus-point{
+    animation-duration:24s;animation-iteration-count:infinite;animation-timing-function:ease-out;
+    animation-delay:calc(var(--i) * 3s)}
+  .nexus-science .nexus-impulsion{animation-name:nexus-impulsion;animation-timing-function:ease-in-out}
+  .nexus-science .nexus-halo{animation-name:nexus-halo}
+  .nexus-science .nexus-formule{animation-name:nexus-formule}
+  .nexus-science .nexus-point{animation-name:nexus-point}
+}
+@keyframes nexus-impulsion{
+  0%{stroke-dashoffset:24;opacity:0} 1%{opacity:1} 6%{stroke-dashoffset:-100;opacity:1} 7.5%,100%{stroke-dashoffset:-100;opacity:0}
+}
+@keyframes nexus-halo{
+  0%,5.5%{opacity:0;transform:scale(.4)} 7%{opacity:.9;transform:scale(1)} 13%,100%{opacity:0;transform:scale(2.2)}
+}
+@keyframes nexus-point{
+  0%,5.5%{fill:var(--nexus-cyan)} 7%,15%{fill:#fff} 18%,100%{fill:var(--nexus-cyan)}
+}
+@keyframes nexus-formule{
+  0%,5.5%{opacity:0} 8%,17%{opacity:1} 20%,100%{opacity:0}
+}
+/* « Réduire les animations » : tout est montré, rien ne bouge. */
+@media (prefers-reduced-motion: reduce){
+  .nexus-formule{opacity:.85}
+  .nexus-lien{stroke-opacity:.45}
+}
+
+/* ---------- le formulaire ---------- */
+.nexus-cote{display:flex;flex-direction:column;padding:28px clamp(20px,4vw,56px) 40px;box-sizing:border-box;min-width:0}
+.nexus-formulaire{flex:1;display:flex;flex-direction:column;justify-content:center;padding:4vh 0}
+.nexus .carte-formulaire{width:100%;max-width:420px;margin:0 auto;padding:0;border:0;box-shadow:none;background:transparent;gap:14px}
+.nexus .carte-formulaire.large{max-width:560px}
+.nexus .carte-formulaire h1{font-family:var(--f-titre);font-weight:700;font-size:2rem;line-height:1.15;color:var(--ink);margin:0 0 4px}
+.nexus .carte-formulaire input:not([type=checkbox]){min-height:46px}
+.nexus .carte-formulaire .btn[type=submit]{min-height:48px;font-size:1.02rem}
+
+/* ---------- téléphone et tablette : la scène devient un bandeau ----------
+   Les noms seraient trop petits tous ensemble : seule la science allumée montre son nom et sa formule, en grand. */
+@media (max-width: 900px){
+  .nexus{grid-template-columns:1fr}
+  .nexus-scene{position:relative;height:auto;padding:14px 16px 12px}
+  .constellation{height:clamp(240px,74vw,330px);flex:none;margin:6px 0 4px}
+  .nexus-mot{font-size:1.25rem}
+  .nexus-accroche{font-size:.95rem}
+  .nexus-nom{font-size:34px;opacity:0}
+  .nexus-formule{font-size:33px}
+  .nexus-maths{font-size:36px}
+  .nexus-cote{padding:20px 18px 32px}
+  .nexus-formulaire{padding:0}
+  .nexus .carte-formulaire h1{font-size:1.65rem}
+}
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference){
+  .nexus-science .nexus-nom{animation:nexus-formule 24s ease-out calc(var(--i) * 3s) infinite}
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce){
+  .nexus-nom{opacity:.9;font-size:30px}
+  .nexus-formule{display:none}
+}
+@media (max-width: 420px){
+  .nexus-accroche{display:none}
+}
