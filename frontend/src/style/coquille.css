@@ -277,6 +277,18 @@ form.objectif-semaine .btn{justify-self:start}
 .liste-parcours-admin ul{list-style:none;margin:0;padding:0}
 .liste-parcours-admin li{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}
 .liste-parcours-admin li.a-relire{background:color-mix(in srgb,#5a35a0 6%,var(--surface))}
+/* Lot 24 : recherche, filtres et groupes par matière */
+.barre-filtres{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.barre-filtres input[type=search]{flex:1 1 240px;width:auto;min-height:40px}
+.barre-filtres select{min-height:40px;width:auto;flex:0 1 210px}
+.barre-filtres input[type=checkbox]{width:auto;min-height:0}
+.barre-filtres .case{display:inline-flex;gap:6px;align-items:center;font-weight:600}
+.liste-parcours-admin > .discret,.vide-recherche{margin:0;padding:10px 20px}
+.groupe-matiere > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 20px;background:var(--surface-2,var(--paper));border-bottom:1px solid var(--line);font-weight:700}
+.groupe-matiere > summary::-webkit-details-marker{display:none}
+.groupe-matiere > summary::before{content:"▸";transition:transform .15s}
+.groupe-matiere[open] > summary::before{transform:rotate(90deg)}
+@media (prefers-reduced-motion: reduce){.groupe-matiere > summary::before{transition:none}}
 .vignette-parcours{position:relative;flex:0 0 64px;height:44px;border-radius:10px;overflow:hidden}
 .vignette-parcours .illustration{position:absolute;inset:0}
 .liste-parcours-titre{flex:1 1 260px;min-width:0;display:grid;gap:2px}

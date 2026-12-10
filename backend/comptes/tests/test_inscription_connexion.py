@@ -184,7 +184,8 @@ def test_mot_de_passe_provisoire_force_le_changement(client_api, terminale, cree
 
 
 def test_etat_de_session_sans_erreur(client_api, terminale, creer_eleve):
-    assert client_api.get("/api/auth/session/").data == {"utilisateur": None, "destination": None}
+    # Lot 24 : « expiree » dit si une session vient d'être fermée pour inactivité.
+    assert client_api.get("/api/auth/session/").data == {"utilisateur": None, "destination": None, "expiree": False}
     eleve = creer_eleve(terminale)
     connecter(client_api, eleve)
     r = client_api.get("/api/auth/session/")

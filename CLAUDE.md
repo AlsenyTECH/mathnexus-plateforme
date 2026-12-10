@@ -265,6 +265,14 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   (scène « MathNexus » + formulaire ; bandeau sur téléphone) avec la **constellation** : les mathématiques au centre,
   reliées à 8 sciences qui s'allument tour à tour avec une formule (SVG + CSS `style/nexus.css`, géométrie dans
   `constellation.ts`, « Réduire les animations » respecté, dessin `aria-hidden`).
+- [x] **Lot 24** (10/12, après le premier essai d'Alseny) : sessions selon le rôle (`comptes/sessions.py` : admin et
+  profs 30 min sans activité / 12 h au plus, élèves 7 j / 30 j ; réglages `SESSION_*`), message « Ta session a expiré »
+  (401 `session_expiree` → événement → page de connexion), « Déconnecter mes autres appareils » (`moi/deconnecter-autres/`,
+  page Sécurité ouverte à tous) ; lien d'invitation ouvert en étant connecté → « Tu es déjà connecté » ; 8 niveaux de
+  classe (`niveaux.ts`, migration `0003`) ; recherche, filtres et groupes par matière des parcours (`rechercheParcours.ts`,
+  page Parcours et « Rattacher ») ; macros KaTeX de la physique (`\U`, `\ms`, `\mss`, `\dd`) et test qui passe toutes les
+  formules des parcours préchargés dans KaTeX (`formules-parcours.test.ts`) ; leçon gardée dans sa colonne (formules larges
+  qui défilent) ; titre du parcours dans la relecture.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -440,6 +448,17 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   Unicode (pas de KaTeX sur la page de connexion) ; tracés du logo dans un fichier `.ts` dont les SVG publics sont une
   copie vérifiée par test ; nom de fichier `logo-traces.ts` (pas `logo.ts` : Windows confondrait avec `Logo.tsx`).
   Captures vérifiées : ordinateur, téléphone, sombre, animations réduites. Aucune route, aucune dépendance.
+- 2026-12-10 (soir) — Lot 24, après le premier essai d'Alseny en production (QCM, options recommandées). Trouvé : aucune
+  durée de session réglée, donc le défaut de Django (14 jours pour tous, sans condition d'inactivité) ; un lien
+  d'invitation ouvert sur un téléphone connecté renvoyait sans rien dire vers l'espace admin. Décisions : durées selon le
+  rôle plutôt que 30 min pour tous (un élève sur son téléphone ne retape pas son mot de passe à chaque séance) ; l'heure
+  de la connexion et de la dernière activité vivent dans la session (aucune table), réécrites au plus une fois par
+  minute ; le cookie suit l'inactivité permise ; session fermée → 401 `session_expiree` pour l'API, `expiree` une fois dans
+  `auth/session/` ; niveaux de classe propres à la classe (le `cycle` des paquets ne change pas : rien pour le moteur) ;
+  recherche sans accents, mot par mot, dans le navigateur (quelques dizaines de parcours, aucune route). Cause des
+  `\U{s}` en rouge : les sites des parcours avaient leurs macros MathJax (`physique/build.py` de mathnexus-terminale),
+  jamais reprises pour KaTeX ; le nouveau test les aurait vues. Cause du sommaire qui recouvrait le texte : `.lesson`
+  (marges automatiques) prenait la largeur de sa plus longue formule dans la grille.
 - 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
   (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
   `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;

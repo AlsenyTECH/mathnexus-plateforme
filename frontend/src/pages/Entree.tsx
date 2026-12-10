@@ -46,7 +46,7 @@ function useEnvoi() {
 }
 
 export function Connexion() {
-  const { session, definir } = useSession()
+  const { session, definir, expiree } = useSession()
   const naviguer = useNavigate()
   const [telephone, setTelephone] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
@@ -101,6 +101,11 @@ export function Connexion() {
     <CadreNexus>
       <form className="carte-formulaire" onSubmit={soumettre} noValidate>
         <h1>Se connecter à MathNexus</h1>
+        {expiree && (
+          <p className="encart" role="status">
+            Ta session a expiré : par sécurité, MathNexus te déconnecte après un moment sans activité. Reconnecte-toi.
+          </p>
+        )}
         <Champ id="telephone" label="Numéro de téléphone">
           <input id="telephone" type="tel" autoComplete="tel" inputMode="tel" required
             value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="77 123 45 67" />
@@ -121,6 +126,29 @@ export function Connexion() {
   )
 }
 
+/** Lot 24 : la page d'inscription ouverte par un compte déjà connecté. */
+export function DejaConnecte({ session, code }: { session: Session; code: string | null }) {
+  const { deconnecter } = useSession()
+  const [envoi, setEnvoi] = useState(false)
+  const u = session.utilisateur
+  return (
+    <CadreNexus>
+      <div className="carte-formulaire">
+        <h1>Tu es déjà connecté</h1>
+        <p>
+          Ce téléphone est connecté au compte de <strong>{u.prenom} {u.nom}</strong> ({u.telephone}).
+          {code ? <> Ce lien sert à créer un <strong>nouveau compte</strong> avec le code de classe <code>{code}</code>.</> : ' Cette page sert à créer un nouveau compte.'}
+        </p>
+        <button type="button" className="btn" disabled={envoi} onClick={async () => {
+          setEnvoi(true)
+          try { await deconnecter() } finally { setEnvoi(false) }
+        }}>{envoi ? 'Déconnexion…' : 'Me déconnecter et créer le compte'}</button>
+        <Link className="btn ghost" to={routePour(session.destination)}>Revenir à mon espace</Link>
+      </div>
+    </CadreNexus>
+  )
+}
+
 export function Inscription() {
   const { session, definir } = useSession()
   const naviguer = useNavigate()
@@ -131,7 +159,9 @@ export function Inscription() {
     accepte_conditions: false,
   })
   const { envoi, erreur, champs, lancer } = useEnvoi()
-  if (session) return <Navigate to={routePour(session.destination)} replace />
+  // Lot 24 : déjà connecté (le lien d'invitation est souvent ouvert sur un téléphone déjà connecté) : on dit qui,
+  // au lieu de renvoyer sans rien dire vers son espace.
+  if (session) return <DejaConnecte session={session} code={params.get('code')} />
 
   const estProf = f.code_classe.trim().toUpperCase().startsWith('PROF-')
   const maj = (cle: keyof typeof f) => (e: { target: HTMLInputElement }) =>

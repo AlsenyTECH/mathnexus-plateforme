@@ -54,7 +54,7 @@ describe('lot 18 : navigation', () => {
 
 function avecSession(u: Partial<Session['utilisateur']> | null) {
   vi.spyOn(session, 'useSession').mockReturnValue({
-    chargement: false,
+    chargement: false, expiree: false,
     session: u ? { utilisateur: { id: 'u', prenom: 'Élève', nom: 'Essai', telephone: '', email: '', statut: 'actif', doit_changer_mot_de_passe: false, totp_active: false, totp_requis: false, ...eleve, ...u }, destination: { type: 'groupe', groupe: 'g1' } } as Session : null,
     rafraichir: vi.fn(), definir: vi.fn(), deconnecter: vi.fn(async () => {}),
   })
@@ -69,7 +69,8 @@ describe('lot 18 : coquille', () => {
     const bas = screen.getByRole('navigation', { name: 'Navigation rapide' })
     expect(within(bas).getByRole('link', { name: /Accueil/ }).getAttribute('href')).toBe('/classe/g1/tableau')
     expect(screen.queryByRole('navigation', { name: "Changer d'espace" })).toBeNull()
-    expect(screen.queryByRole('link', { name: /Sécurité/ })).toBeNull()
+    // Lot 24 : l'élève a aussi « Sécurité du compte » (déconnecter ses autres appareils).
+    expect(screen.getByRole('link', { name: /Sécurité/ }).getAttribute('href')).toBe('/compte/securite')
   })
 
   it('le bouton « Plus » ouvre le menu, Échap le referme', () => {

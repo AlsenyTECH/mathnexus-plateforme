@@ -16,7 +16,7 @@ from rest_framework.views import APIView
 from organisations.acces import destination_apres_connexion, groupes_visibles
 from organisations.models import Groupe, Inscription
 
-from . import totp
+from . import sessions, totp
 from .models import JournalAudit, SessionAppareil, Utilisateur
 from .permissions import EstAdmin
 from .serializers import (
@@ -38,6 +38,7 @@ def _reponse_session(utilisateur, code=status.HTTP_200_OK):
 def _ouvrir_session(request, utilisateur):
     """Connecte le compte et garde au plus MAX_SESSIONS_PAR_COMPTE appareils actifs."""
     login(request, utilisateur, backend="django.contrib.auth.backends.ModelBackend")
+    sessions.demarrer(request, utilisateur)   # lot 24 : durée selon le rôle
     SessionAppareil.objects.create(
         utilisateur=utilisateur,
         cle_session=request.session.session_key,
@@ -159,7 +160,9 @@ class EtatSession(APIView):
     def get(self, request):
         u = request.user
         if not (u.is_authenticated and u.peut_utiliser):
-            return Response({"utilisateur": None, "destination": None})
+            # Lot 24 : « expiree » une seule fois, juste après qu'une session trop vieille a été fermée.
+            return Response({"utilisateur": None, "destination": None,
+                             "expiree": bool(request.session.pop(sessions.EXPIREE, False))})
         return _reponse_session(u)
 
 
@@ -176,14 +179,22 @@ class ChangerMotDePasse(APIView):
         u.set_password(s.validated_data["nouveau"])
         u.doit_changer_mot_de_passe = False
         u.save(update_fields=["password", "doit_changer_mot_de_passe"])
+        ancienne = request.session.session_key
         update_session_auth_hash(request, u)
-        # Les autres appareils sont déconnectés.
-        autres = u.appareils.exclude(cle_session=request.session.session_key)
-        Session.objects.filter(session_key__in=autres.values_list("cle_session", flat=True)).delete()
-        autres.delete()
-        SessionAppareil.objects.filter(utilisateur=u).update(cle_session=request.session.session_key)
+        # La clé de cette session vient de changer : l'appareil suit. Les autres appareils sont déconnectés.
+        SessionAppareil.objects.filter(cle_session=ancienne).update(cle_session=request.session.session_key)
+        sessions.fermer_les_autres(request, u)
         JournalAudit.noter(request, "mot_de_passe_change", u.id)
         return _reponse_session(u)
+
+
+class DeconnecterAutres(APIView):
+    """Lot 24 : « Déconnecter mes autres appareils » (téléphone perdu ou prêté). Ce appareil reste connecté."""
+
+    def post(self, request):
+        n = sessions.fermer_les_autres(request, request.user)
+        JournalAudit.noter(request, "autres_appareils_deconnectes", request.user.id, nombre=n)
+        return Response({"deconnectes": n})
 
 
 class GroupeCourant(APIView):

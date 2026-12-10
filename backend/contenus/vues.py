@@ -24,8 +24,8 @@ from .permissions import EstAdminOuCleDeploiement
 
 def _resume_version(v):
     return {
-        "id": str(v.id), "parcours": v.parcours.slug, "numero": v.numero, "statut": v.statut,
-        "importee_le": v.importee_le, "publiee_le": v.publiee_le, "relecture_le": v.relecture_le,
+        "id": str(v.id), "parcours": v.parcours.slug, "parcours_titre": v.parcours.titre,  # titre : lot 24
+        "numero": v.numero, "statut": v.statut, "importee_le": v.importee_le, "publiee_le": v.publiee_le, "relecture_le": v.relecture_le,
         "nombre_etapes": v.etapes.count(),
     }
 
@@ -81,6 +81,7 @@ class ParcoursAdmin(APIView):
         return Response([
             {
                 "slug": p.slug, "titre": p.titre, "matiere": p.matiere.nom, "cycle": p.cycle,
+                "theme": p.theme, "niveau": p.niveau,  # lot 24 : recherche et filtres
                 "versions": [_resume_version(v) for v in p.versions.all()],
                 "groupes": [str(r.groupe_id) for r in p.rattachements.all()],
             }

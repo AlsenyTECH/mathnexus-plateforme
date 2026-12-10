@@ -114,6 +114,40 @@ function GererTotp({ etat, change }: { etat: EtatTotp; change: () => void }) {
   )
 }
 
+/** Lot 24 : téléphone perdu ou prêté. Cet appareil reste connecté. */
+export function AutresAppareils() {
+  const [resultat, setResultat] = useState<number | null>(null)
+  const [erreur, setErreur] = useState<Error | null>(null)
+  const [envoi, setEnvoi] = useState(false)
+  return (
+    <section className="carte" aria-labelledby="titre-appareils">
+      <h2 id="titre-appareils">Mes appareils</h2>
+      <p className="discret">
+        Ton compte peut rester ouvert sur deux appareils. Un téléphone perdu ou prêté ? Ferme ton compte partout ailleurs
+        qu’ici. Sans activité, MathNexus te déconnecte de lui-même : après 30 minutes pour les profs et l’admin, après
+        7 jours pour les élèves.
+      </p>
+      <button type="button" className="btn ghost" disabled={envoi} onClick={async () => {
+        setEnvoi(true); setErreur(null)
+        try {
+          const r = await api.post<{ deconnectes: number }>('moi/deconnecter-autres/')
+          setResultat(r.deconnectes)
+        } catch (e) {
+          setErreur(e as Error)
+        } finally {
+          setEnvoi(false)
+        }
+      }}>{envoi ? 'Déconnexion…' : 'Déconnecter mes autres appareils'}</button>
+      {resultat !== null && (
+        <p className="done-note" role="status">
+          {resultat === 0 ? 'Aucun autre appareil n’était connecté.' : `${resultat} autre${resultat > 1 ? 's' : ''} appareil${resultat > 1 ? 's' : ''} déconnecté${resultat > 1 ? 's' : ''}.`}
+        </p>
+      )}
+      <MessageErreur erreur={erreur} />
+    </section>
+  )
+}
+
 export function Securite() {
   const etat = useDonnees(() => api.get<EtatTotp>('moi/totp/'), [])
   const { session, rafraichir } = useSession()
@@ -125,7 +159,10 @@ export function Securite() {
       )}
       {etat.chargement && <Chargement />}
       <MessageErreur erreur={etat.erreur} onReessayer={etat.recharger} />
-      {etat.donnees && (etat.donnees.active ? <GererTotp etat={etat.donnees} change={change} /> : <EnrolementTotp fini={change} />)}
+      {etat.donnees && (etat.donnees.concerne || etat.donnees.active) && (
+        etat.donnees.active ? <GererTotp etat={etat.donnees} change={change} /> : <EnrolementTotp fini={change} />
+      )}
+      <AutresAppareils />
     </Cadre>
   )
 }

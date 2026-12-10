@@ -59,7 +59,7 @@ describe('lot 19 : profs', () => {
 describe('lot 19 : inscription avec un code de prof', () => {
   it('le code PROF- cache les questions d’élève et envoie un compte d’adulte', async () => {
     const session = await import('../session')
-    vi.spyOn(session, 'useSession').mockReturnValue({ chargement: false, session: null, rafraichir: vi.fn(), definir: vi.fn(), deconnecter: vi.fn() })
+    vi.spyOn(session, 'useSession').mockReturnValue({ chargement: false, expiree: false, session: null, rafraichir: vi.fn(), definir: vi.fn(), deconnecter: vi.fn() })
     const post = vi.spyOn(api, 'post').mockRejectedValue(new Error('stop'))
     const { Inscription } = await import('../pages/Entree')
     render(<MemoryRouter initialEntries={['/inscription?code=PROF-ABCD-EFGH']}><Inscription /></MemoryRouter>)

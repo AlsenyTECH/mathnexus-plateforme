@@ -57,6 +57,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "comptes.sessions.Middleware",  # lot 24 : durée des sessions selon le rôle
     "comptes.totp.Middleware",  # lot 5 : double authentification
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -160,6 +161,13 @@ TOTP_OBLIGATOIRE = os.environ.get("TOTP_OBLIGATOIRE", "0") == "1"
 # --- Sessions et cookies -----------------------------------------------------
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+# Lot 24 (comptes/sessions.py) : durée des sessions selon le rôle, en secondes. Le cookie suit l'inactivité permise ;
+# SESSION_COOKIE_AGE n'est qu'un plafond de secours (la durée maximale la plus longue).
+SESSION_INACTIVITE_PRIVILEGIE = int(os.environ.get("SESSION_INACTIVITE_PRIVILEGIE", str(30 * 60)))
+SESSION_DUREE_MAX_PRIVILEGIE = int(os.environ.get("SESSION_DUREE_MAX_PRIVILEGIE", str(12 * 3600)))
+SESSION_INACTIVITE_ELEVE = int(os.environ.get("SESSION_INACTIVITE_ELEVE", str(7 * 24 * 3600)))
+SESSION_DUREE_MAX_ELEVE = int(os.environ.get("SESSION_DUREE_MAX_ELEVE", str(30 * 24 * 3600)))
+SESSION_COOKIE_AGE = max(SESSION_DUREE_MAX_PRIVILEGIE, SESSION_DUREE_MAX_ELEVE)
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14  # 14 jours
 CSRF_COOKIE_SAMESITE = "Lax"
 
