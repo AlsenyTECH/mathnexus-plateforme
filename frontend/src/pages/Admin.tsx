@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import { Contenu } from '../lecteur/Contenu'
 import { envoyerTus, type AutorisationEnvoi } from '../tus'
-import type { CompteEnAttente, GroupeAdmin, ParcoursCatalogue, ResumeVersion } from '../api/types'
+import type { Changements, CompteEnAttente, GroupeAdmin, ParcoursCatalogue, ResumeVersion, TableauAdmin } from '../api/types'
+import { Decor } from '../composants/Decor'
+import { choisirIllustration, Illustration } from '../illustrations'
+import { apparenceMatiere } from '../matieres'
+import { ETAPES_PUBLICATION, etatPublication, type EtapePublication } from '../publication'
 import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { lireListe, lienWhatsApp, messageCodeClasse } from '../utilitaires'
 
@@ -16,7 +20,8 @@ const CYCLES = { lycee: 'Lycée', prepa: 'Prépa', universite: 'Université' } a
 
 // --- Comptes en attente --------------------------------------------------------------
 
-export function ComptesEnAttente() {
+/** Les comptes en attente, à valider (dans l'accueil de l'administration). */
+export function ListeComptesEnAttente({ change }: { change?: () => void }) {
   const comptes = useDonnees(() => api.get<CompteEnAttente[]>('admin/comptes-en-attente/'), [])
   const groupes = useDonnees(() => api.get<GroupeAdmin[]>('admin/groupes/'), [])
   const [choix, setChoix] = useState<Record<string, string>>({})
@@ -27,6 +32,7 @@ export function ComptesEnAttente() {
     try {
       await api.post(`admin/comptes/${id}/${action}/`, action === 'valider' && choix[id] ? { groupe: choix[id] } : undefined)
       comptes.recharger()
+      change?.()
     } catch (e) {
       if (e instanceof ErreurApi && e.champs().groupe) setErreur(new Error(e.champs().groupe))
       else setErreur(e as Error)
@@ -35,7 +41,8 @@ export function ComptesEnAttente() {
 
   const actifs = groupes.donnees?.filter((g) => !g.archive) ?? []
   return (
-    <Cadre titre="Comptes en attente">
+    <section className="carte comptes-attente" aria-labelledby="titre-attente">
+      <h2 id="titre-attente">Comptes en attente</h2>
       <MessageErreur erreur={comptes.erreur ?? erreur} />
       {comptes.chargement && <Chargement />}
       {comptes.donnees?.length === 0 && <Vide titre="Aucun compte en attente" texte="Les nouvelles inscriptions apparaîtront ici pour être validées." />}
@@ -67,6 +74,73 @@ export function ComptesEnAttente() {
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+const NOMS_TACHES: Record<string, string> = { preparer_nuit: 'Carnets d’erreurs (nuit)', menage: 'Ménage (nuit)', creer_rappels: 'Rappels du matin' }
+
+export function VueAccueilAdmin({ t }: { t: TableauAdmin }) {
+  const indicateurs = [
+    { nom: 'Comptes en attente', valeur: t.comptes_en_attente, note: t.comptes_en_attente ? 'à valider ci-dessous' : 'rien à valider', alerte: t.comptes_en_attente > 0 },
+    { nom: 'Élèves actifs (7 j)', valeur: `${t.eleves_actifs_7j} / ${t.eleves}`, note: 'connectés cette semaine' },
+    { nom: 'Parcours publiés', valeur: t.parcours_publies, note: t.versions_a_relire ? `${t.versions_a_relire} version${t.versions_a_relire > 1 ? 's' : ''} à relire` : 'rien à relire', alerte: t.versions_a_relire > 0 },
+    { nom: 'Classes et profs', valeur: `${t.classes} · ${t.profs}`, note: 'classes · profs' },
+  ]
+  return (
+    <div className="indicateurs">
+      {indicateurs.map((k) => (
+        <div key={k.nom} className={`indicateur${k.alerte ? ' alerte' : ''}`}>
+          <span className="indicateur-nom">{k.nom}</span>
+          <strong className="indicateur-valeur">{k.valeur}</strong>
+          <span className="discret">{k.note}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Lot 21 : l'accueil de l'administration. */
+export function AccueilAdmin() {
+  const t = useDonnees(() => api.get<TableauAdmin>('admin/tableau/'), [])
+  const sante = useDonnees(() => api.get<{ etat: string; base: string; cache: string; disque: string }>('sante/'), [])
+  const s = sante.donnees
+  return (
+    <Cadre>
+      <section className="banniere banniere-accueil" aria-labelledby="titre-admin">
+        <Decor />
+        <div className="banniere-accueil-texte">
+          <p className="banniere-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 id="titre-admin" className="cadre-titre">Administration</h1>
+          <p>Comptes, classes, profs, parcours et état du serveur, au même endroit.</p>
+        </div>
+        <div className="raccourcis">
+          <Link className="btn" to="/admin/profs">Ajouter un prof</Link>
+          <Link className="btn ghost" to="/admin/contenus">Parcours à relire</Link>
+        </div>
+      </section>
+      {t.chargement && <Chargement lignes={1} />}
+      <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />
+      {t.donnees && <VueAccueilAdmin t={t.donnees} />}
+      <div className="accueil-haut">
+        <ListeComptesEnAttente change={t.recharger} />
+        <section className="carte" aria-labelledby="titre-serveur">
+          <h2 id="titre-serveur">Serveur</h2>
+          <ul className="etat-serveur">
+            {(['base', 'cache', 'disque'] as const).map((k) => (
+              <li key={k}><span className={`voyant ${s?.[k] === 'ok' ? 'ok' : s ? 'ko' : ''}`} aria-hidden="true" />
+                <span>{{ base: 'Base de données', cache: 'Cache (Redis)', disque: 'Disque' }[k]}</span>
+                <span className="discret">{s ? (s[k] === 'ok' ? 'bon' : 'problème') : '…'}</span></li>
+            ))}
+            {t.donnees?.taches.map((x) => (
+              <li key={x.nom}><span className={`voyant ${x.statut === 'ok' ? 'ok' : x.statut ? 'ko' : ''}`} aria-hidden="true" />
+                <span>{NOMS_TACHES[x.nom] ?? x.nom}</span>
+                <span className="discret">{x.debut ? new Date(x.debut).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'pas encore passée'}</span></li>
+            ))}
+          </ul>
+          <p className="discret">Sauvegarde, erreurs et disponibilité : suivies sur le serveur (B2, Sentry, UptimeRobot).</p>
+        </section>
+      </div>
     </Cadre>
   )
 }
@@ -246,12 +320,27 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
 
 // --- Contenus --------------------------------------------------------------------------
 
-export function Contenus() {
-  const catalogue = useDonnees(() => api.get<ParcoursCatalogue[]>('admin/contenus/parcours/'), [])
+const COULEURS_ETAPES = ['#5b6382', '#b3400a', '#5a35a0', '#1b7a43']
+const TEXTES_ETAPES = [
+  ['Rédaction', 'Le cours s’écrit dans le projet Claude du parcours, puis se range dans son dépôt GitHub.', 'Hors de la plateforme'],
+  ['Brouillon', 'Le dépôt envoie le paquet tout seul : une nouvelle version arrive ici, invisible des élèves.', 'Automatique'],
+  ['Relecture', 'Tu parcours la version comme un élève, avec la liste de ce qui change et les contrôles.', 'Bouton « Relire »'],
+  ['Publié', 'Un clic : les classes rattachées voient la nouvelle version ; la progression des élèves est gardée.', 'Bouton « Publier »'],
+] as const
+
+/** La frise d'un parcours : quatre traits, colorés jusqu'à l'étape atteinte. */
+export function Frise({ etape }: { etape: EtapePublication }) {
+  return (
+    <span className="frise" role="img" aria-label={`Étape : ${ETAPES_PUBLICATION[etape]}`}>
+      {[0, 1, 2, 3].map((i) => <span key={i} style={{ background: i <= etape ? COULEURS_ETAPES[etape] : undefined }} />)}
+    </span>
+  )
+}
+
+function ImportManuel({ fini }: { fini: () => void }) {
   const [problemes, setProblemes] = useState<string[]>([])
   const [erreur, setErreur] = useState<Error | null>(null)
   const [envoi, setEnvoi] = useState(false)
-
   async function importer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const champ = e.currentTarget.elements.namedItem('paquet') as HTMLInputElement
@@ -265,7 +354,7 @@ export function Contenus() {
     try {
       await api.post<ResumeVersion>('admin/contenus/import/', donnees)
       champ.value = ''
-      catalogue.recharger()
+      fini()
     } catch (err) {
       if (err instanceof ErreurApi && Array.isArray(err.donnees.problemes)) setProblemes(err.donnees.problemes as string[])
       setErreur(err as Error)
@@ -273,77 +362,158 @@ export function Contenus() {
       setEnvoi(false)
     }
   }
-
   return (
-    <Cadre titre="Contenus">
-      <section className="encart">
-        <p>
-          Tes parcours sont <strong>déjà chargés</strong> : ils sont listés ci-dessous et rattachés à tes classes.
-          Tu n'as rien à importer pour commencer.
-        </p>
-        <p className="discret">
-          Ce formulaire sert seulement à ajouter une nouvelle version d'un parcours : un <strong>paquet</strong> (.zip)
-          construit par le moteur de contenu (<code>moteur paquet</code>). Ce n'est ni un PDF, ni une image, ni le
-          dossier d'un site. Une version importée arrive en <em>brouillon</em> : tu la vérifies, puis tu la publies.
-        </p>
-      </section>
-      <h2>Ajouter une version (paquet du moteur)</h2>
+    <details className="carte avance">
+      <summary>Avancé : importer un paquet à la main</summary>
+      <p className="discret">
+        Un <strong>paquet</strong> est le fichier .zip que le moteur fabrique à partir du dépôt d’un parcours. D’habitude il arrive tout seul
+        (étape « Brouillon ») ; ce formulaire sert seulement si l’envoi automatique n’est pas réglé. Ce n’est ni un PDF ni une image :
+        pour les séries et fiches en PDF, c’est la <Link to="/prof/bibliotheque">Bibliothèque</Link>.
+      </p>
       <form className="ligne-formulaire" onSubmit={importer}>
         <input type="file" name="paquet" accept=".zip,application/zip" aria-label="Paquet de parcours (.zip)" required />
         <button className="btn" type="submit" disabled={envoi}>{envoi ? 'Import…' : 'Importer le paquet'}</button>
       </form>
-      <MessageErreur erreur={catalogue.erreur ?? erreur} />
-      {problemes.length > 0 && (
-        <ul className="erreur liste-simple">{problemes.map((p) => <li key={p}>{p}</li>)}</ul>
-      )}
-      {catalogue.chargement && <Chargement />}
-      <ul className="liste-cartes">
-        {catalogue.donnees?.map((p) => (
-          <li key={p.slug} className="carte-classe">
-            <p><strong>{p.titre}</strong> · {p.matiere} · {p.groupes.length} classe{p.groupes.length > 1 ? 's' : ''}</p>
-            <table>
-              <thead><tr><th>Version</th><th>Statut</th><th>Étapes</th><th>Importée le</th><th /></tr></thead>
-              <tbody>
-                {p.versions.map((v) => (
-                  <tr key={v.id}>
-                    <td>v{v.numero}</td>
-                    <td><span className={`badge ${v.statut === 'publiee' ? 'ok' : 'soon'}`}>{
-                      { brouillon: 'Brouillon', publiee: 'Publiée', archivee: 'Archivée' }[v.statut]}</span></td>
-                    <td>{v.nombre_etapes}</td>
-                    <td>{new Date(v.importee_le).toLocaleString('fr-FR')}</td>
-                    <td>
-                      <Link className="btn ghost petit" to={`/admin/contenus/versions/${v.id}`}>Aperçu</Link>{' '}
-                      {v.statut !== 'publiee' && (
-                        <button type="button" className="btn petit" onClick={async () => {
-                          await api.post(`admin/contenus/versions/${v.id}/publier/`)
-                          catalogue.recharger()
-                        }}>Publier</button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <MessageErreur erreur={erreur} />
+      {problemes.length > 0 && <ul className="erreur liste-simple">{problemes.map((x) => <li key={x}>{x}</li>)}</ul>}
+    </details>
+  )
+}
+
+export function VueContenus({ catalogue, recharger }: { catalogue: ParcoursCatalogue[]; recharger: () => void }) {
+  return (
+    <div className="publication">
+      <p className="discret intro-publication">Un parcours passe par quatre étapes. Rien n’arrive chez les élèves tant que tu n’as pas cliqué sur « Publier ».</p>
+      <ol className="etapes-publication" aria-label="Les quatre étapes">
+        {TEXTES_ETAPES.map(([nom, texte, ou], i) => (
+          <li key={nom} className="carte" style={{ borderTopColor: COULEURS_ETAPES[i] }}>
+            <span className="etape-num" style={{ background: COULEURS_ETAPES[i] }} aria-hidden="true">{i + 1}</span>
+            <strong>{nom}</strong>
+            <span className="discret">{texte}</span>
+            <span className="etape-ou" style={{ color: COULEURS_ETAPES[i] }}>{ou}</span>
           </li>
         ))}
-      </ul>
+      </ol>
+      <section className="carte liste-parcours-admin" aria-labelledby="titre-mes-parcours">
+        <h2 id="titre-mes-parcours">Mes parcours ({catalogue.length})</h2>
+        <ul>
+          {catalogue.map((p) => {
+            const e = etatPublication(p.versions)
+            const derniere = e.aRelire ?? e.publiee
+            return (
+              <li key={p.slug} className={e.aRelire ? 'a-relire' : ''}>
+                <span className="vignette-parcours" aria-hidden="true">
+                  <Illustration nom={choisirIllustration(p)} couleur={apparenceMatiere(p.matiere).couleur} />
+                </span>
+                <span className="liste-parcours-titre">
+                  <strong>{p.titre}</strong>
+                  <span className="discret">
+                    {p.matiere} · {p.groupes.length} classe{p.groupes.length > 1 ? 's' : ''}
+                    {e.publiee ? ` · v${e.publiee.numero} publiée` : ''}
+                    {e.aRelire ? ` · v${e.aRelire.numero} reçue le ${new Date(e.aRelire.importee_le).toLocaleDateString('fr-FR')}` : ''}
+                  </span>
+                </span>
+                <Frise etape={e.etape} />
+                <span className="etat-publication" style={{ color: COULEURS_ETAPES[e.etape] }}>{ETAPES_PUBLICATION[e.etape]}</span>
+                {derniere && (
+                  <Link className={`btn petit${e.aRelire ? '' : ' ghost'}`} to={`/admin/contenus/versions/${derniere.id}`}>
+                    {e.aRelire ? (e.etape === 2 ? 'Continuer la relecture' : 'Relire') : 'Voir'}<span className="sr-only"> : {p.titre}</span>
+                  </Link>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <ImportManuel fini={recharger} />
+    </div>
+  )
+}
+
+export function Contenus() {
+  const catalogue = useDonnees(() => api.get<ParcoursCatalogue[]>('admin/contenus/parcours/'), [])
+  return (
+    <Cadre titre="Parcours : de la rédaction aux élèves">
+      {catalogue.chargement && <Chargement />}
+      <MessageErreur erreur={catalogue.erreur} onReessayer={catalogue.recharger} />
+      {catalogue.donnees && <VueContenus catalogue={catalogue.donnees} recharger={catalogue.recharger} />}
     </Cadre>
   )
 }
 
-/** Lot 9 : aperçu d'une version (brouillon compris), étape par étape, évaluations avec leurs bonnes réponses. */
+interface VersionDetail extends ResumeVersion { changements: Changements | null; parties: { cle: string; titre: string; etapes: { cle: string; titre: string }[] }[] }
+
+/** Lot 21 : la relecture d'un brouillon — ce qui change, les contrôles, puis « Publier ». */
+export function PanneauRelecture({ v, publier }: { v: VersionDetail; publier: () => Promise<void> }) {
+  const [relu, setRelu] = useState(false)
+  const [evals, setEvals] = useState(false)
+  const [erreur, setErreur] = useState<Error | null>(null)
+  const c = v.changements
+  const aEvals = !c || c.evaluations_ajoutees.length > 0
+  const pret = relu && (evals || !aEvals)
+  return (
+    <section className="carte relecture" aria-labelledby="titre-relecture">
+      <p className="etiquette-section">En relecture · version {v.numero}</p>
+      <h2 id="titre-relecture">Avant de publier</h2>
+      <div className="relecture-grille">
+        <div>
+          <h3>{c ? `Ce qui change depuis la version ${c.depuis}` : 'Première version de ce parcours'}</h3>
+          {c && (
+            <ul className="liste-changements">
+              {c.ajoutees.map((e) => <li key={`a${e.cle}`}><span className="chg ajout">Ajoutée</span>{e.titre}</li>)}
+              {c.modifiees.map((e) => <li key={`m${e.cle}`}><span className="chg modif">Modifiée</span>{e.titre}</li>)}
+              {c.retirees.map((e) => <li key={`r${e.cle}`}><span className="chg retrait">Retirée</span>{e.titre} <span className="discret">(la progression des élèves sur cette étape est gardée)</span></li>)}
+              {c.evaluations_ajoutees.length > 0 && <li><span className="chg ajout">Évaluations</span>{c.evaluations_ajoutees.length} nouvelle{c.evaluations_ajoutees.length > 1 ? 's' : ''}</li>}
+              {!c.ajoutees.length && !c.modifiees.length && !c.retirees.length && !c.evaluations_ajoutees.length && <li className="discret">Aucune étape changée (mise en page ou réglages seulement).</li>}
+            </ul>
+          )}
+          {!c && <p className="discret">{v.nombre_etapes} étapes : relis-les dans la colonne de droite.</p>}
+        </div>
+        <fieldset className="controles">
+          <legend>Contrôles</legend>
+          <p className="controle ok"><span aria-hidden="true">✓</span> Le paquet est valide (contrôlé à la réception)</p>
+          <p className="controle ok"><span aria-hidden="true">✓</span> Les clés des étapes publiées sont gardées (la progression suit)</p>
+          <label className="case-ligne"><input type="checkbox" checked={relu} onChange={(e) => setRelu(e.target.checked)} /> J’ai relu les étapes nouvelles ou modifiées</label>
+          {aEvals && <label className="case-ligne"><input type="checkbox" checked={evals} onChange={(e) => setEvals(e.target.checked)} /> J’ai fait les évaluations nouvelles</label>}
+        </fieldset>
+      </div>
+      <MessageErreur erreur={erreur} />
+      <div className="relecture-pied">
+        <button type="button" className="btn succes-btn" disabled={!pret} onClick={() => { setErreur(null); publier().catch((e) => setErreur(e as Error)) }}>
+          Publier la version {v.numero}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** Aperçu d'une version (brouillon compris), étape par étape ; ouvrir un brouillon commence sa relecture. */
 export function ApercuVersion() {
   const { version = '' } = useParams()
-  const v = useDonnees(() => api.get<{ parcours: string; numero: number; statut: string; parties: { cle: string; titre: string; etapes: { cle: string; titre: string }[] }[] }>(`admin/contenus/versions/${version}/`), [version])
+  const naviguer = useNavigate()
+  const v = useDonnees(async () => {
+    const d = await api.get<VersionDetail>(`admin/contenus/versions/${version}/`)
+    if (d.statut === 'brouillon' && !d.relecture_le) {
+      const r = await api.post<ResumeVersion>(`admin/contenus/versions/${version}/relecture/`)
+      return { ...d, relecture_le: r.relecture_le }
+    }
+    return d
+  }, [version])
   const [cle, setCle] = useState<string | null>(null)
   const etape = useDonnees(() => (cle ? api.get<{ titre: string; html: string }>(`admin/contenus/versions/${version}/etapes/${cle}/`) : Promise.resolve(undefined)), [version, cle])
+  async function publier() {
+    await api.post(`admin/contenus/versions/${version}/publier/`)
+    naviguer('/admin/contenus')
+  }
   return (
-    <Cadre titre={v.donnees ? `Aperçu · ${v.donnees.parcours} v${v.donnees.numero}` : 'Aperçu'}>
-      <p className="fil"><Link to="/admin/contenus">← Contenus</Link></p>
+    <Cadre titre={v.donnees ? `Relecture · ${v.donnees.parcours} v${v.donnees.numero}` : 'Aperçu'}>
+      <p className="fil"><Link to="/admin/contenus">← Parcours</Link></p>
       <MessageErreur erreur={v.erreur ?? etape.erreur} />
+      {v.donnees?.statut === 'brouillon' && <PanneauRelecture v={v.donnees} publier={publier} />}
+      {v.donnees?.statut === 'publiee' && <p className="encart">Version publiée : c’est celle que voient les élèves.</p>}
       <div className="chapitre-grille">
         <section className="lesson carte">
-          {!cle && <p className="discret">Choisis une étape.</p>}
+          {!cle && <p className="discret">Choisis une étape à droite pour la lire comme un élève.</p>}
           {etape.donnees && <><h2>{etape.donnees.titre}</h2><Contenu html={etape.donnees.html} prefixeNotes="apercu" apercuVersion={version} /></>}
         </section>
         <aside className="carte">
@@ -351,7 +521,10 @@ export function ApercuVersion() {
             <div key={p.cle}>
               <p className="nav-part">{p.titre}</p>
               <ul className="liste-simple">
-                {p.etapes.map((e) => <li key={e.cle}><button type="button" className="lien-bouton" aria-pressed={cle === e.cle} onClick={() => setCle(e.cle)}>{e.titre}</button></li>)}
+                {p.etapes.map((e) => {
+                  const change = v.donnees?.changements && [...v.donnees.changements.ajoutees, ...v.donnees.changements.modifiees].some((x) => x.cle === e.cle)
+                  return <li key={e.cle}><button type="button" className="lien-bouton" aria-pressed={cle === e.cle} onClick={() => setCle(e.cle)}>{e.titre}{change ? ' ·  à relire' : ''}</button></li>
+                })}
               </ul>
             </div>
           ))}

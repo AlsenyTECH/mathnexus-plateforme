@@ -66,6 +66,11 @@ class VersionParcours(models.Model):
     )
     importee_le = models.DateTimeField(auto_now_add=True)
     publiee_le = models.DateTimeField(null=True, blank=True)
+    # Lot 21 : la relecture (étape 3 de « rédaction → brouillon → relecture → publié ») a commencé.
+    relecture_le = models.DateTimeField(null=True, blank=True)
+    relecture_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     class Meta:
         ordering = ["parcours", "-numero"]

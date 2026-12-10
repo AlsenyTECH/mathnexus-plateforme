@@ -142,6 +142,8 @@ api = [
     path("admin/contenus/versions/<uuid:pk>/", ct.VersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/etapes/<slug:cle>/", ct.EtapeVersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/publier/", ct.PublierVersion.as_view()),
+    path("admin/contenus/versions/<uuid:pk>/relecture/", ct.RelireVersion.as_view()),
+    path("admin/tableau/", sy.TableauAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/evaluations/<slug:cle>/", ct.EvaluationVersionAdmin.as_view()),
 ]
 

@@ -153,6 +153,8 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET groupes/<id>/parcours/<slug>/videos/<bunny_id>/` | qui voit le parcours | `{url, titre, expire_le}` : lecteur Bunny avec jeton signé (4 h) ; 404 si pas prête ou hors périmètre |
 | `GET admin/contenus/versions/<id>/evaluations/<cle>/` | admin | Aperçu d'une évaluation, bonnes réponses et explications comprises |
 | `POST admin/contenus/versions/<id>/publier/` | admin | Publier (la précédente est archivée) |
+| `POST admin/contenus/versions/<id>/relecture/` | admin | Lot 21 : commencer la relecture d'un brouillon (étape 3) ; `GET admin/contenus/versions/<id>/` donne aussi `changements` (étapes ajoutées, retirées, modifiées depuis la version publiée) |
+| `GET admin/tableau/` | admin | Lot 21 : accueil de l'administration (comptes en attente, élèves actifs, parcours à relire, tâches de nuit) |
 | `POST admin/groupes/<id>/parcours/`, `DELETE .../parcours/<slug>/` | admin | Rattacher, détacher un parcours |
 | `GET/POST groupes/<id>/devoirs/` | prof du groupe, admin | Devoirs donnés (avec le suivi : rendus, à corriger) ; donner un travail `{type, titre, consigne, eleve?, parcours?, cle_etape?, cle_evaluation?, serie?, date_limite?, note_sur?, bareme?}` (`type` : etape, evaluation, libre, serie ; `bareme` : `[{intitule, points}]`, 30 lignes, somme ≤ `note_sur`) |
 | `GET groupes/<id>/parcours/<slug>/evaluations/` | prof du groupe, admin | Évaluations d'un parcours, pour les donner en devoir |
