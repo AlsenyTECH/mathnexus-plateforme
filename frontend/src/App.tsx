@@ -31,6 +31,7 @@ const ComptesEnAttente = lazy(() => admin().then((m) => ({ default: m.ComptesEnA
 const Classes = lazy(() => admin().then((m) => ({ default: m.Classes })))
 const Contenus = lazy(() => admin().then((m) => ({ default: m.Contenus })))
 const Videos = lazy(() => admin().then((m) => ({ default: m.Videos })))
+const PageBibliotheque = lazy(() => import('./pages/Bibliotheque').then((m) => ({ default: m.PageBibliotheque })))
 const PageProfs = lazy(() => import('./pages/Profs').then((m) => ({ default: m.PageProfs })))
 const ApercuVersion = lazy(() => admin().then((m) => ({ default: m.ApercuVersion })))
 
@@ -71,6 +72,7 @@ export function Itineraires() {
       <Route path="/classe/:groupe/:slug/:cle" element={<Protege><LecteurEtape /></Protege>} />
       <Route path="/prof" element={<Protege><MesClasses /></Protege>} />
       <Route path="/prof/banque" element={<Protege><PageBanque /></Protege>} />
+      <Route path="/prof/bibliotheque" element={<Protege><PageBibliotheque /></Protege>} />
       <Route path="/prof/:groupe" element={<Protege><ClasseProf /></Protege>} />
       <Route path="/prof/:groupe/direct" element={<Protege><PageSeanceProf /></Protege>} />
       <Route path="/prof/:groupe/devoirs/:devoir" element={<Protege><SuiviDevoir /></Protege>} />

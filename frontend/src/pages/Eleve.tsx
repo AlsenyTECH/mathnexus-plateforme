@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
-import type { EtapeLue, EtapeSommaire, Groupe, ResumeParcours, Sommaire } from '../api/types'
+import type { EtapeLue, EtapeSommaire, Groupe, RessourceDoc, ResumeParcours, Sommaire } from '../api/types'
 import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
 import { Contenu } from '../lecteur/Contenu'
 import { useSession } from '../session'
@@ -31,13 +31,14 @@ export function TableauDeBordClasse() {
   const { groupe = '' } = useParams()
   const g = useDonnees(() => api.get<Groupe>(`groupes/${groupe}/`), [groupe])
   const parcours = useDonnees(() => api.get<ResumeParcours[]>(`groupes/${groupe}/parcours/`), [groupe])
+  const sujets = useDonnees(() => api.get<RessourceDoc[]>(`groupes/${groupe}/ressources/?type=sujet`), [groupe])
   return (
     <Cadre>
       {g.donnees && <p className="fil">{g.donnees.nom} · {g.donnees.annee_libelle}</p>}
       <AujourdhuiEleve groupe={groupe} />
       {(g.chargement || parcours.chargement) && <Chargement />}
       <MessageErreur erreur={g.erreur ?? parcours.erreur} onReessayer={() => { g.recharger(); parcours.recharger() }} />
-      {parcours.donnees && <Catalogue groupe={groupe} parcours={parcours.donnees} />}
+      {parcours.donnees && <Catalogue groupe={groupe} parcours={parcours.donnees} sujets={sujets.donnees ?? []} />}
     </Cadre>
   )
 }

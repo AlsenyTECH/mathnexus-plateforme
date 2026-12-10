@@ -7,6 +7,7 @@ from devoirs import vues as dv
 from evaluations import vues as ev
 from organisations import vues as o
 from organisations import vues_profs as op
+from ressources import bibliotheque as bi
 from progression import vues as pr
 from suivi import vues as sv
 from suivi import tableaux as tb
@@ -93,6 +94,12 @@ api = [
     path("groupes/<uuid:pk>/parcours/<slug:slug>/series/", rs.SeriesDuParcours.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/evaluations-chapitre/", ev.EvaluationsDuChapitre.as_view()),
     path("series/<uuid:pk>/", rs.DetailSerie.as_view()),
+    path("groupes/<uuid:pk>/ressources/", bi.RessourcesDeLaClasse.as_view()),
+    path("ressources/<uuid:pk>/enonce/", bi.EnonceRessource.as_view()),
+    path("ressources/<uuid:pk>/corrige/", bi.CorrigeRessource.as_view()),
+    path("bibliotheque/", bi.Bibliotheque.as_view()),
+    path("bibliotheque/ressources/", bi.RessourcesBibliotheque.as_view()),
+    path("bibliotheque/ressources/<uuid:pk>/", bi.DetailRessource.as_view()),
     path("series/<uuid:pk>/enonce/", rs.EnonceSerie.as_view()),
     path("series/<uuid:pk>/corrige/", rs.CorrigeSerie.as_view()),
     # Séance en direct et « Je ne comprends pas » (lot 15)

@@ -1,21 +1,24 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
-import type { DevoirEleve, EvaluationChapitre, Serie, Sommaire } from '../api/types'
+import type { DevoirEleve, EvaluationChapitre, RessourceDoc, Serie, Sommaire } from '../api/types'
 import { BarreProgression, Cadre, Chargement, MessageErreur, Onglets, useDonnees, Vide } from '../composants/communs'
 import { duree, etatCarte } from '../catalogue'
 import { numeroterEtapes } from '../utilitaires'
 import { assombrir, IllustrationParcours } from '../illustrations'
 import { BandeauVueEleve, useVue } from '../vueEleve'
 
-type Onglet = 'parcours' | 'series' | 'evaluations'
+type Onglet = 'parcours' | 'series' | 'ressources' | 'evaluations'
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${n} ${n > 1 ? motPluriel : mot}`
 const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 /** Lot 10 : la page chapitre de la maquette (écran Chapitre), sans appel réseau (testée seule). */
-export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe = '' }: {
-  groupe: string; s: Sommaire; series: Serie[]; evaluations: EvaluationChapitre[]; devoirs: DevoirEleve[]; suffixe?: string
+export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe = '', ressources = [] }: {
+  groupe: string; s: Sommaire; series: Serie[]; evaluations: EvaluationChapitre[]; devoirs: DevoirEleve[]; suffixe?: string; ressources?: RessourceDoc[]
 }) {
+  const seriesBiblio = ressources.filter((r) => r.type === 'serie')
+  const autres = ressources.filter((r) => r.type === 'fiche' || r.type === 'ressource')
+  const nbSeries = series.length + seriesBiblio.length
   const [onglet, setOnglet] = useState<Onglet>('parcours')
   const numeros = numeroterEtapes(s)
   const e = etatCarte(s)
@@ -49,7 +52,8 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe =
 
       <Onglets libelle="Sections du chapitre" actif={onglet} changer={setOnglet} onglets={[
         { id: 'parcours', nom: 'Parcours' },
-        { id: 'series', nom: `Séries d’exercices (${series.length})` },
+        { id: 'series', nom: `Séries d’exercices (${nbSeries})` },
+        { id: 'ressources', nom: `Ressources (${autres.length})` },
         { id: 'evaluations', nom: `Évaluations (${evaluations.length})` },
       ]} />
 
@@ -117,8 +121,17 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe =
       {onglet === 'series' && (
         <section role="tabpanel" id="panneau-series" aria-labelledby="onglet-series" className="liste-series">
           <p className="discret">Télécharge l’énoncé, travaille sur ta copie, puis compare avec le corrigé quand ton professeur le publie.</p>
-          {series.length === 0 && <Vide titre="Aucune série pour l’instant" texte="Ton professeur déposera ici les séries d’exercices du chapitre." />}
+          {nbSeries === 0 && <Vide titre="Aucune série pour l’instant" texte="Ton professeur déposera ici les séries d’exercices du chapitre." />}
           {series.map((x) => <LigneSerie key={x.id} serie={x} />)}
+          {seriesBiblio.map((r) => <LigneRessource key={r.id} r={r} />)}
+        </section>
+      )}
+
+      {onglet === 'ressources' && (
+        <section role="tabpanel" id="panneau-ressources" aria-labelledby="onglet-ressources" className="liste-series">
+          <p className="discret">Fiches de cours, méthodes et documents du chapitre, déposés par tes professeurs.</p>
+          {autres.length === 0 && <Vide titre="Aucune ressource pour l’instant" texte="Les fiches et documents du chapitre apparaîtront ici." />}
+          {autres.map((r) => <LigneRessource key={r.id} r={r} />)}
         </section>
       )}
 
@@ -168,6 +181,33 @@ export function LigneSerie({ serie, actions }: { serie: Serie; actions?: React.R
   )
 }
 
+const NOMS_TYPES: Record<RessourceDoc['type'], string> = { serie: 'Série', fiche: 'Fiche', ressource: 'Document', sujet: 'Sujet' }
+
+/** Lot 20 : un document de la bibliothèque (énoncé, corrigé s'il est publié). */
+export function LigneRessource({ r, actions }: { r: RessourceDoc; actions?: React.ReactNode }) {
+  const id = `ressource-${r.id}`
+  return (
+    <article className={`ligne-serie type-${r.type}`} aria-labelledby={id}>
+      <span className="pdf" aria-hidden="true">{NOMS_TYPES[r.type]}</span>
+      <div className="ligne-serie-corps">
+        <h3 id={id}>{r.titre}</h3>
+        <span className="discret">
+          {[r.examen, r.annee, r.description].filter(Boolean).join(' · ') || `déposé le ${new Date(r.cree_le).toLocaleDateString('fr-FR')}`}
+        </span>
+        {r.publiee === false && <span className="badge alerte-badge">Brouillon</span>}
+        {r.masquee && <span className="badge">Masqué pour cette classe</span>}
+      </div>
+      <div className="ligne-serie-actions">
+        <a className="btn ghost petit" href={r.enonce} target="_blank" rel="noopener">{r.type === 'serie' || r.type === 'sujet' ? 'Énoncé' : 'Ouvrir'}</a>
+        {r.corrige
+          ? <a className="btn ghost petit" href={r.corrige} target="_blank" rel="noopener">Corrigé</a>
+          : (r.type === 'serie' || r.type === 'sujet') && <span className="discret">Corrigé bientôt</span>}
+        {actions}
+      </div>
+    </article>
+  )
+}
+
 /** La page de l'élève : charge le sommaire, les séries, les évaluations et ses devoirs. */
 export function PageChapitre() {
   const { groupe = '', slug = '' } = useParams()
@@ -176,6 +216,7 @@ export function PageChapitre() {
   const series = useDonnees(() => api.get<Serie[]>(`groupes/${groupe}/parcours/${slug}/series/`), [groupe, slug])
   const evals = useDonnees(() => api.get<EvaluationChapitre[]>(`groupes/${groupe}/parcours/${slug}/evaluations-chapitre/`), [groupe, slug])
   const devoirs = useDonnees(() => api.get<DevoirEleve[]>(`mes-devoirs/?groupe=${groupe}`), [groupe])
+  const ressources = useDonnees(() => api.get<RessourceDoc[]>(`groupes/${groupe}/ressources/?parcours=${slug}`), [groupe, slug])
   const erreur = s.erreur ?? series.erreur ?? evals.erreur
   return (
     <Cadre>
@@ -183,7 +224,8 @@ export function PageChapitre() {
       {(s.chargement || series.chargement || evals.chargement) && <Chargement />}
       <MessageErreur erreur={erreur} onReessayer={() => { s.recharger(); series.recharger(); evals.recharger() }} />
       {s.donnees && series.donnees && evals.donnees && (
-        <VueChapitre groupe={groupe} s={s.donnees} series={series.donnees} evaluations={evals.donnees} devoirs={vue.eleve ? [] : devoirs.donnees ?? []} suffixe={vue.suffixe} />
+        <VueChapitre groupe={groupe} s={s.donnees} series={series.donnees} evaluations={evals.donnees} devoirs={vue.eleve ? [] : devoirs.donnees ?? []} suffixe={vue.suffixe}
+          ressources={(ressources.donnees ?? []).filter((r) => !vue.eleve || (r.publiee !== false && !r.masquee))} />
       )}
     </Cadre>
   )

@@ -216,3 +216,31 @@ form.objectif-semaine .btn{justify-self:start}
 .puces-affectations button:hover{background:rgba(0,0,0,.08)}
 .formulaire-ligne{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .formulaire-ligne .champ{flex:1 1 180px}
+
+/* ---------- bibliothèque (lot 20) ---------- */
+.bibliotheque{display:grid;grid-template-columns:minmax(230px,280px) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width: 900px){.bibliotheque{grid-template-columns:1fr}}
+.arbre{position:sticky;top:76px;display:grid;gap:6px;padding:14px}
+.arbre-matiere ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:2px}
+.arbre-titre{display:flex;align-items:center;gap:8px;margin:6px 6px 6px;font-weight:700;font-size:.95rem}
+.arbre-pastille{width:12px;height:12px;border-radius:4px;flex:none}
+.arbre button{width:100%;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
+.arbre button > span:first-child{flex:1}
+.arbre button:hover{background:var(--pen-bg)}
+.arbre button[aria-current]{background:var(--pen-bg);color:var(--pen);font-weight:700}
+.arbre-compte{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bibliotheque-corps{display:grid;gap:16px;min-width:0}
+.bibliotheque-titre{margin:2px 0 4px;font-size:1.6rem}
+.depot{display:grid;gap:14px}
+.zone-depot{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:20px;border:2px dashed var(--line-fort);border:2px dashed color-mix(in srgb,var(--pen) 45%,transparent);border-radius:14px;background:var(--pen-bg);cursor:pointer;transition:background .15s,border-color .15s}
+.zone-depot.survol{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 14%,var(--surface))}
+.zone-depot.pleine{border-style:solid}
+.zone-depot:focus-within{outline:3px solid var(--pen);outline-offset:2px}
+.zone-depot-icone{width:50px;height:50px;border-radius:14px;background:var(--pen);color:var(--btn-fg);display:grid;place-items:center;flex:none}
+.zone-depot-texte{display:grid;gap:2px}
+.depot-champs{display:grid;gap:12px}
+.depot-pied{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ligne-serie .pdf{font-size:.66rem;width:56px;text-transform:uppercase;letter-spacing:.03em}
+.ligne-serie.type-fiche .pdf{background:var(--pen-bg);color:var(--pen)}
+.ligne-serie.type-ressource .pdf{background:var(--prof-bg);color:var(--prof)}
+.ligne-serie.type-sujet .pdf{background:var(--accent-bg);color:var(--accent)}
