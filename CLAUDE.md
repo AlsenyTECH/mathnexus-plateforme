@@ -158,7 +158,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 10/12/2026)
+## État (au 10/12/2026, soir)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -256,6 +256,15 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   questions éclair : `rendreFormules(…, { dollars: true })`, `lecteur/TexteMath.tsx`) ; 404 de l'API en français sans nom de
   table (`config/exceptions.py`) ; arbre de la bibliothèque non collant sur téléphone ; vérification visuelle (ordinateur,
   téléphone, sombre) de tous les écrans refaits. **Refonte (lots 17 à 22) terminée.**
+- [x] **Revue Dependabot** (10/12) : actions v7 (#21, #22, #23), psycopg ≥ 3.3.9 (#26), redis ≥ 8.2.0 (#27) et 6 mineures
+  front (#28, dont DOMPurify 3.5.1) fusionnées ; **Django 5.2 LTS** + DRF 3.18.3 et **Node 24 LTS** (PR #51, remplace #25
+  et #24) ; Python reste en 3.13 (#20 fermée), `@types/node` en 24 (#29 fermée) ; Dependabot ne propose plus les nouvelles
+  versions de Python, de Node ni les majeures de `@types/node` (changées à la main, partout à la fois).
+- [x] **Lot 23** (10/12, demandé par Alseny) : logo d'Alseny redessiné en SVG (`composants/Logo.tsx`, `logo-traces.ts`,
+  `public/logo.svg`, `favicon.svg`, icônes 192/512, service worker v2) ; connexion et inscription dans `composants/Nexus.tsx`
+  (scène « MathNexus » + formulaire ; bandeau sur téléphone) avec la **constellation** : les mathématiques au centre,
+  reliées à 8 sciences qui s'allument tour à tour avec une formule (SVG + CSS `style/nexus.css`, géométrie dans
+  `constellation.ts`, « Réduire les animations » respecté, dessin `aria-hidden`).
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -415,6 +424,22 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   reste un dollar) ; message 404 unique et neutre (on ne révèle ni l'existence ni la table) ; captures d'écran faites avec
   une plateforme locale (SQLite, comptes d'essai) et Playwright, pas d'outil ajouté au dépôt. Gestes d'Alseny après la
   refonte : créer les comptes ou codes des profs (Administration › Profs), déposer les premiers PDF (Bibliothèque).
+- 2026-12-10 — Revue des PR Dependabot #20 à #29 (QCM). Les PR dataient d'avant la refonte : chacune mise à jour avec
+  `main` et repassée en CI avant fusion ; conflits de lignes voisines (requirements, workflow) résolus à la main sur les
+  branches de Dependabot. Décisions : Django 5.2 LTS (5.1 sans correctifs de sécurité depuis décembre 2025 ; DRF 3.18.3
+  l'exige) ; Node 24 LTS (25 est impaire et en fin de vie) ; Python 3.13 gardé (CI, image et PC alignés) ; les montées de
+  Python et de Node se font à la main, partout à la fois. Deux défauts de tests trouvés : `test_bascule` figeait la
+  version de Playwright (lue maintenant dans `package-lock.json`) ; `test_un_code_ne_sert_qu_une_fois` échouait quand
+  30 s tournaient pendant le test (code relu dans la base ; l'anti-rejeu n'était pas en cause). Une CI de `main` a aussi
+  échoué une fois sur `apt-get` (paquets `age`, `rclone` introuvables : miroir), sans lien avec le code.
+- 2026-12-10 — Lot 23 (hors feuille de route, demandé par Alseny avec son logo). Décisions en QCM : logo **redessiné en
+  SVG** plutôt que l'image (léger en 3G, net, fond qui suit le thème) ; fond animé en **SVG + CSS** plutôt qu'un canvas
+  (rien ne tourne sur le processeur du téléphone entre deux images) ; 8 sciences (physique, chimie, biologie, médecine,
+  économie, informatique, cryptographie, astronomie). Une seule animation orchestrée (une impulsion toutes les 3 s,
+  boucle de 24 s) ; sur téléphone, seule la science allumée montre son nom et sa formule (lisibles) ; formules en
+  Unicode (pas de KaTeX sur la page de connexion) ; tracés du logo dans un fichier `.ts` dont les SVG publics sont une
+  copie vérifiée par test ; nom de fichier `logo-traces.ts` (pas `logo.ts` : Windows confondrait avec `Logo.tsx`).
+  Captures vérifiées : ordinateur, téléphone, sombre, animations réduites. Aucune route, aucune dépendance.
 - 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
   (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
   `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;

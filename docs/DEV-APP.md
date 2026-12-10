@@ -1,31 +1,40 @@
-<!-- Copie du document du projet Claude « dev-app » (au 7 décembre 2026 ; la refonte des 9–10 décembre, lots 17 à 22, est dans le document du projet et
-     dans le CLAUDE.md), pour qu'il vive aussi sur GitHub.
+<!-- Copie du document du projet Claude « dev-app » (au 10 décembre 2026, soir), pour qu'il vive aussi sur GitHub.
      La référence reste le document du projet : en cas d'écart, c'est lui qui compte. Mettre cette copie à jour en
      même temps que lui. -->
 
 # Dev-app — organisation et travail restant (MathNexus)
 
-Dec 3, 2026 · @MathNexus · mis à jour le 7 décembre 2026 (programme complet terminé, carte blanche)
+Dec 3, 2026 · @MathNexus · mis à jour le 10 décembre 2026 (refonte de l'interface, lots 17 à 22, terminée ; revue des PR
+Dependabot ; lot 23 : logo et pages de connexion)
 
 ## Par où commencer
 
-La V1 tourne sur **https://app.mathnexus.net**. Tous les lots de la V1 sont livrés (plus bas) : chaque lot s'est
-terminé par une PR fusionnée, une CI verte et la tâche « deployer » verte (le site répond, `/api/sante/` compris).
-Le fil de chaque dépôt est son `CLAUDE.md` (État, Journal). Ce qui reste, ce sont **les gestes d'Alseny** (comptes,
-réglages, étiquettes du moteur, invitation des élèves) : liste dans le dernier message de la conversation du
-programme complet et dans `deploiement/README.md` (sections 9 à 13).
+La V1 tourne sur **https://app.mathnexus.net**. Tous les lots de la V1 sont livrés, puis la **refonte de
+l'interface** (lots 17 à 22, 9–10 décembre) : chaque lot s'est terminé par une PR fusionnée, une CI verte et la tâche
+« deployer » verte (le site répond, `/api/sante/` compris). Le 10 décembre au soir : **revue des PR Dependabot**
+(Django 5.2 LTS, Node 24 LTS) et **lot 23** (logo MathNexus redessiné, connexion et inscription avec la constellation
+des sciences). Le fil de chaque dépôt est son `CLAUDE.md` (État, Journal). Ce qui reste, ce sont **les gestes
+d'Alseny** (comptes, réglages, étiquettes du moteur, invitation des profs et des élèves) : `docs/GESTES.md` et
+`deploiement/README.md` (sections 9 à 13).
 
-Les maquettes validées sont sur [MathNexus — maquettes catalogue et tableaux de bord](https://claude.ai/artifact/Gdy5s6VdE7X93FaCUDy18R).
+Les maquettes validées sont sur [MathNexus — maquettes catalogue et tableaux de bord](https://claude.ai/artifact/Gdy5s6VdE7X93FaCUDy18R)
+(page « Refonte (lot 17) »).
 
 **Programme complet (6–7 décembre 2026, carte blanche)** : plateforme 1g+1h → 12 → 13 → 2 → 10 → 11 → 14 → 15 → 6 →
 9 → 16 → 5 → 7 ; moteur 3, 4, 8. Aucune question : l'option recommandée a été prise et notée au Journal du
 `CLAUDE.md`. Ce qui demande un compte ou un geste d'Alseny est codé, testé et laissé désactivé par une variable
 d'environnement (Sentry, TOTP obligatoire, Bunny Stream, envoi automatique des paquets).
 
+**Refonte (9–10 décembre 2026)** : maquette validée en QCM (barre latérale + onglets en bas sur téléphone, espace
+« Mes études » séparé, documents PDF par chapitre visibles dans toutes les classes, maquette d'abord), puis code en
+carte blanche après les remarques d'Alseny (barre latérale fixe, plus de quadrillé, des images à la place des formules,
+formules en vraie écriture mathématique, profs affectés à une matière dans une classe, un seul admin).
+
 Décisions prises faute de réponse (champs du message restés vides) : pilote sans date ni effectif (rien n'en
 dépend dans le code) ; Supabase sans accès → import préparé, lancé par Alseny ; double authentification TOTP
 codée, obligatoire seulement avec `TOTP_OBLIGATOIRE=1` (après enrôlement) ; Bunny Stream sans compte → lot 7
-désactivé par défaut. Dépendances autorisées et utilisées : celery, redis, sentry-sdk, pyotp, openpyxl.
+désactivé par défaut. Dépendances autorisées et utilisées : celery, redis, sentry-sdk, pyotp, openpyxl (et packaging,
+demandée par kombu).
 
 ## Organisation : un atelier de code, des ateliers de contenu
 
@@ -91,16 +100,18 @@ CLAUDE.md : ils vivent dans les dépôts et changent à chaque session.
 - **Demander seulement le changement** plutôt que tout régénérer.
 - **Le bon modèle pour la bonne tâche** ; **ne pas mélanger** contenu et code.
 
-## État (mis à jour le 7 décembre 2026)
+## État (mis à jour le 10 décembre 2026, soir)
 
 La V1 tourne en production sur **https://app.mathnexus.net** (serveur Contabo, Docker Compose : API, PostgreSQL 16,
 Redis, Caddy, worker et Beat Celery) ; Vercel est en pause (projets et base Neon gardés, rien de supprimé).
 
 | Élément | État |
 | --- | --- |
-| Plateforme, `main` | Tous les lots de la V1 livrés ; déploiement automatique vert après chaque fusion |
-| Tests | 361 serveur (SQLite et PostgreSQL 16), 92 Vitest, 205 de déploiement ; CI verte |
-| Sécurité | TOTP prêt (obligatoire avec `TOTP_OBLIGATOIRE=1`) ; `docs/securite/` : modèle de menaces, revue ASVS 2, compte rendu publiable |
+| Plateforme, `main` | Tous les lots de la V1, de la refonte et le lot 23 livrés ; déploiement automatique vert après chaque fusion |
+| Tests | 382 serveur (SQLite et PostgreSQL 16), 126 Vitest, tests de déploiement ; CI verte |
+| Dépendances | Django 5.2 LTS + DRF 3.18, Python 3.13, Node 24 LTS ; Dependabot ne propose plus les montées de Python et de Node (faites à la main) |
+| Interface | Coquille à barre latérale fixe et onglets du téléphone, illustrations SVG par chapitre, accueils élève, prof et admin, bibliothèque, publication en 4 étapes ; logo MathNexus en SVG ; connexion et inscription avec la constellation des sciences |
+| Sécurité | TOTP prêt (obligatoire avec `TOTP_OBLIGATOIRE=1`) ; profs limités à leurs matières ; `docs/securite/` : modèle de menaces, revue ASVS 2, compte rendu publiable |
 | Format des paquets | **Format 3** (thème, niveau, couverture) ; formats 1 et 2 toujours acceptés ; emplacement vidéo `data-composant="video"` |
 | Moteur | v0.6.0 : `importer` (migration), `envoyer` (API d'import), `pdf` (XeLaTeX), workflow réutilisable ; 272 tests |
 | Parcours | Les 13 parcours préchargés sont au format du moteur dans `plateforme/` de leurs 4 dépôts (mêmes clés, texte d'origine) |
@@ -110,7 +121,7 @@ Redis, Caddy, worker et Beat Celery) ; Vercel est en pause (projets et base Neon
 
 Tous faits.
 
-- [x] **Lot 0** — ménage (reste à Alseny : supprimer les 7 branches fusionnées sur GitHub).
+- [x] **Lot 0** — ménage (reste à Alseny : supprimer les branches fusionnées sur GitHub).
 - [x] **Lot 1** — mise sur serveur : 1a choix, 1b Docker Compose, 1c fichiers, 1d déploiement, 1e sauvegarde,
   1f bascule, 1g surveillance (`/api/sante/`, Sentry, erreurs du navigateur, mises à jour, Dependabot), 1h photos légères.
 - [x] **Lot 12** — système de design (palette et polices de la maquette, composants, mode sombre, taille du texte, AA).
@@ -134,6 +145,27 @@ Tous faits.
   `outils/convertir_parcours.py` retiré de la plateforme.
 - [x] **Lot 8 (moteur)** — `moteur pdf` au style maison (XeLaTeX) ; les 13 parcours compilent.
 
+## La refonte de l'interface, en lots (9–10 décembre 2026)
+
+Toutes faites.
+
+- [x] **Lot 17** — maquette complète dans le canevas (page « Refonte (lot 17) ») : 12 écrans élève, prof, admin,
+  « Mes études », téléphone.
+- [x] **Lot 18** — coquille : barre latérale fixe sur ordinateur, tiroir et onglets en bas sur téléphone, sélecteur
+  d'espace (Administration, Espace prof, Mes études) ; fonds sans quadrillé ; un dessin SVG par chapitre à la place des
+  formules ; accueil élève, « Mes cours » et chapitre en bandeaux illustrés ; nouveau logo.
+- [x] **Lot 19** — profs affectés à **une matière dans une classe** (droits limités à leurs matières) ; l'admin crée
+  leur compte ou leur donne un code d'invitation `PROF-…` (7 jours, une fois) ; page Administration › Profs.
+- [x] **Lot 20** — bibliothèque : PDF (séries, fiches, ressources, sujets d'examen) par matière et chapitre, visibles
+  dans toutes les classes du chapitre, masquables par classe ; onglets « Séries » et « Ressources » du chapitre ;
+  « Examens et concours » dans « Mes cours ».
+- [x] **Lot 21** — publication en quatre étapes (rédaction → brouillon → relecture → publié) ; accueil admin ;
+  accueil prof « Aujourd'hui » ; page classe du prof en onglets.
+- [x] **Lot 22** — formules `$…$` dans les textes des profs, 404 en français, finitions et vérification visuelle.
+- [x] **Lot 23** (10 décembre, demandé par Alseny) — logo MathNexus d'Alseny redessiné en SVG (application, favicon,
+  icônes) ; connexion et inscription : la scène « MathNexus » avec la constellation des sciences (les mathématiques au
+  centre, reliées à 8 sciences qui s'allument tour à tour avec une formule), en bandeau sur téléphone.
+
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après
 les gestes : la session n'atteint pas le domaine), une restauration de sauvegarde a réussi (fait), et chaque écran de
 la maquette existe dans l'application (fait).
@@ -146,7 +178,7 @@ Trois versions sont décidées : **V1 pilote** (parcours prépa et Terminale S2,
 Reste noté pour plus tard (CLAUDE.md, « À reprendre plus tard ») : questions à barème auto-corrigées dans le paquet,
 atelier Pyodide interactif dans une iframe isolée, passage des sites des parcours au moteur (parcours par parcours),
 notifications « push » (clés VAPID), mot de passe ≥ 12 pour les profs, chiffrement du secret TOTP,
-`--require-hashes`.
+`--require-hashes`, Python 3.14 partout (image, CI, PC) quand ce sera utile.
 
 **V3** : correction proposée par l'IA sur la photo d'une copie et validée par le prof (après un test sur de vraies
 copies), accès des parents, paiement, pgvector.
@@ -193,10 +225,14 @@ ne jamais renommer la clé d'une étape publiée ; corrigés vérifiés avant pu
 Réponds en français.
 ```
 
-**Le circuit d'un contenu** : rédaction dans le projet Cours · … → dépôt du parcours (`plateforme/<slug>/`) →
+**Le circuit d'un parcours** : rédaction dans le projet Cours · … → dépôt du parcours (`plateforme/<slug>/`) →
 `moteur verifier` → poussée sur `main` : la tâche « Plateforme » construit le paquet et l'envoie en brouillon (si le
-secret `MATHNEXUS_CLE_DEPLOIEMENT` existe) → tu relis l'aperçu (admin → Contenus → Aperçu) et tu publies.
-PDF : `moteur pdf --dossier plateforme/<slug>`.
+secret `MATHNEXUS_CLE_DEPLOIEMENT` existe) → Administration › Parcours › « Relire » (ce qui change, contrôles) →
+« Publier ». PDF : `moteur pdf --dossier plateforme/<slug>`.
+
+**Le circuit d'une série ou d'une fiche en PDF** : Espace prof › Bibliothèque → matière → chapitre (ou « Examens et
+concours ») → glisser le PDF, le corrigé et sa date de publication → « Déposer ». Le document apparaît dans toutes les
+classes qui suivent le chapitre.
 
 ## Gabarits de conversation
 
