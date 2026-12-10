@@ -232,6 +232,12 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   mêmes clés, texte d'origine, vérifiés paquet contre paquet ; tâche « Plateforme » dans chaque dépôt (envoi en
   brouillon si le secret existe). `outils/convertir_parcours.py` retiré. Moteur v0.5.0 (importer, envoyer) et
   v0.6.0 (lot 8 : `moteur pdf`).
+- [x] **Lot 18** (refonte, 10/12) : coquille `composants/Coquille.tsx` (barre latérale collante sur ordinateur, tiroir +
+  onglets en bas sur téléphone, sélecteur d'espace Administration / Espace prof / Mes études), `navigation.ts` (espace et
+  liens, testés), fonds sans quadrillé (`composants/Decor.tsx`, `style/coquille.css`), illustrations SVG par chapitre
+  (`illustrations/index.tsx`, choix par slug, mots-clés puis matière) à la place des formules sur les tuiles ; accueil élève
+  (bandeau, reprendre, objectif en anneau, cartes matières), « Mes cours » et chapitre en bandeaux illustrés, lecteur sans
+  quadrillé ; nouveau logo (`public/logo.svg`).
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -365,6 +371,13 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   marche **et** une tâche exécutée par le worker via Redis (`JournalTache`) ; `deployer.sh` vérifie aussi worker et
   beat 20 s après la mise en service (sinon retour automatique). Leçon : « --wait » ne voit pas un conteneur sans
   contrôle de santé qui plante après son démarrage.
+- 2026-12-10 — Lot 17 (maquette, projet Claude) puis **refonte en code, carte blanche** (lots 18 à 22). Décisions validées en
+  QCM le 09/12 : barre latérale + onglets en bas sur téléphone ; « Mes études » séparé ; documents PDF par chapitre, visibles
+  pour toutes les classes (masquables) ; maquette d'abord. Remarques d'Alseny sur la maquette : barre latérale fixe, plus de
+  quadrillé, des images à la place des formules, formules en vraie écriture mathématique, profs affectés à **une matière dans
+  une classe**, un seul admin. Lot 18 : illustrations en **SVG dessinés dans le code** plutôt qu'images générées par un
+  service (rien à télécharger en 3G, nettes à toute taille, CSP inchangée, thème sombre possible) ; le texte des étapes garde
+  KaTeX (déjà juste) ; menu du téléphone ouvert « sur » une adresse (se referme en changeant de page).
 - 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
   (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
   `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;
