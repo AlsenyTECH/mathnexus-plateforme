@@ -42,6 +42,8 @@ export interface Groupe {
   annee: number
   annee_libelle: string
   mon_role: 'eleve' | 'prof' | 'admin' | null
+  /** Lot 19 : les matières que le compte enseigne dans ce groupe (vide pour un élève). */
+  mes_matieres?: string[]
 }
 
 export interface Avancement {
@@ -66,6 +68,8 @@ export interface ResumeParcours {
   duree_min: number
   reprendre: { cle: string; titre: string; partie: string } | null
   derniere_activite: string | null
+  /** Lot 19 : le compte enseigne ce parcours (sa matière, dans ce groupe). */
+  enseigne?: boolean
 }
 
 export type Acces = 'public' | 'inscrit' | 'premium'
@@ -152,6 +156,8 @@ export interface ResumeVersion {
   statut: 'brouillon' | 'publiee' | 'archivee'
   importee_le: string
   publiee_le: string | null
+  /** Lot 21 : la relecture a commencé (étape 3). */
+  relecture_le?: string | null
   nombre_etapes: number
 }
 
@@ -454,3 +460,37 @@ export interface EtatDirect {
 
 /** Lot 6 : un rappel de l'élève. */
 export interface Rappel { id: string; type: 'devoir' | 'revision'; texte: string; lien: string; cree_le: string; lu: boolean }
+
+// --- Lot 19 : profs affectés à une matière dans une classe ---------------------------------
+export interface Affectation { id: string; groupe: string; groupe_nom: string; matiere: number; matiere_nom: string }
+export interface ProfAdmin { id: string; prenom: string; nom: string; telephone: string; statut: string; affectations: Affectation[]; mot_de_passe_provisoire?: string }
+export interface InvitationProfAdmin { id: string; groupe: string; groupe_nom: string; matiere_nom: string; cree_le: string; expire_le: string; etat: 'active' | 'utilisee' | 'expiree'; utilisee_par: string | null; code?: string }
+
+// --- Lot 20 : bibliothèque (documents par matière et par chapitre) -------------------------
+export type TypeRessource = 'serie' | 'fiche' | 'ressource' | 'sujet'
+export interface RessourceDoc {
+  id: string; type: TypeRessource; titre: string; description: string; examen: string; annee: number | null
+  matiere: string; matiere_id: number; parcours: string | null; parcours_titre: string | null
+  enonce: string; corrige: string | null; corrige_disponible: boolean; cree_le: string
+  // Ce que seul le prof voit
+  publiee?: boolean; a_corrige?: boolean; corrige_publie_le?: string | null; modifiable?: boolean; masquee?: boolean; masquee_pour?: string[]
+}
+export interface MatiereBibliotheque {
+  id: number; nom: string; classes: { id: string; nom: string }[]
+  chapitres: { slug: string; titre: string; theme: string; documents: number }[]; sans_chapitre: number
+}
+
+// --- Lot 21 : publication en quatre étapes, accueil de l'admin ------------------------------
+export interface Changements {
+  depuis: number
+  ajoutees: { cle: string; titre: string }[]
+  retirees: { cle: string; titre: string }[]
+  modifiees: { cle: string; titre: string }[]
+  evaluations_ajoutees: string[]
+  evaluations_retirees: string[]
+}
+export interface TableauAdmin {
+  comptes_en_attente: number; eleves: number; eleves_actifs_7j: number; profs: number; classes: number
+  parcours_publies: number; versions_a_relire: number
+  taches: { nom: string; debut: string | null; statut: string | null }[]
+}

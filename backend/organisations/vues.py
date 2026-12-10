@@ -160,7 +160,18 @@ class AjouterProf(APIView):
             utilisateur=prof, groupe=groupe, defaults={"role": Inscription.Role.PROF}
         )
         inscription.valider(par=request.user)
-        JournalAudit.noter(request, "prof_ajoute", groupe.id, prof=str(prof.id))
+        # Lot 19 : affecté aux matières données, sinon (ancien formulaire) à toutes celles de la classe.
+        from contenus.models import Matiere
+
+        from .models import Enseignement
+
+        ids = request.data.get("matieres")
+        matieres = Matiere.objects.filter(parcours__rattachements__groupe=groupe).distinct()
+        if isinstance(ids, list) and ids:
+            matieres = Matiere.objects.filter(id__in=[i for i in ids if str(i).isdigit()])
+        for m in matieres:
+            Enseignement.objects.get_or_create(utilisateur=prof, groupe=groupe, matiere=m)
+        JournalAudit.noter(request, "prof_ajoute", groupe.id, prof=str(prof.id), matieres=[m.id for m in matieres])
         return Response(MembreSerializer(inscription).data, status=status.HTTP_201_CREATED)
 
 

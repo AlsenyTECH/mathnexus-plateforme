@@ -27,10 +27,12 @@ const PageBanque = lazy(() => import('./pages/Banque').then((m) => ({ default: m
 const PageSeanceProf = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceProf })))
 const PageCarnet = lazy(() => suivi().then((m) => ({ default: m.PageCarnet })))
 const PageFicheEleve = lazy(() => suivi().then((m) => ({ default: m.PageFicheEleve })))
-const ComptesEnAttente = lazy(() => admin().then((m) => ({ default: m.ComptesEnAttente })))
+const AccueilAdmin = lazy(() => admin().then((m) => ({ default: m.AccueilAdmin })))
 const Classes = lazy(() => admin().then((m) => ({ default: m.Classes })))
 const Contenus = lazy(() => admin().then((m) => ({ default: m.Contenus })))
 const Videos = lazy(() => admin().then((m) => ({ default: m.Videos })))
+const PageBibliotheque = lazy(() => import('./pages/Bibliotheque').then((m) => ({ default: m.PageBibliotheque })))
+const PageProfs = lazy(() => import('./pages/Profs').then((m) => ({ default: m.PageProfs })))
 const ApercuVersion = lazy(() => admin().then((m) => ({ default: m.ApercuVersion })))
 
 /** L'accueil envoie chacun là où l'API l'attend. */
@@ -70,15 +72,17 @@ export function Itineraires() {
       <Route path="/classe/:groupe/:slug/:cle" element={<Protege><LecteurEtape /></Protege>} />
       <Route path="/prof" element={<Protege><MesClasses /></Protege>} />
       <Route path="/prof/banque" element={<Protege><PageBanque /></Protege>} />
+      <Route path="/prof/bibliotheque" element={<Protege><PageBibliotheque /></Protege>} />
       <Route path="/prof/:groupe" element={<Protege><ClasseProf /></Protege>} />
       <Route path="/prof/:groupe/direct" element={<Protege><PageSeanceProf /></Protege>} />
       <Route path="/prof/:groupe/devoirs/:devoir" element={<Protege><SuiviDevoir /></Protege>} />
       <Route path="/prof/:groupe/eleves/:eleve" element={<Protege><PageFicheEleve /></Protege>} />
       <Route path="/prof/:groupe/devoirs/:devoir/:eleve" element={<Protege><CorrigerCopie /></Protege>} />
       <Route path="/prof/:groupe/:slug" element={<Protege><ProgressionProf /></Protege>} />
-      <Route path="/admin" element={<Protege role="admin"><ComptesEnAttente /></Protege>} />
+      <Route path="/admin" element={<Protege role="admin"><AccueilAdmin /></Protege>} />
       <Route path="/admin/classes" element={<Protege role="admin"><Classes /></Protege>} />
       <Route path="/admin/contenus" element={<Protege role="admin"><Contenus /></Protege>} />
+      <Route path="/admin/profs" element={<Protege role="admin"><PageProfs /></Protege>} />
       <Route path="/admin/videos" element={<Protege role="admin"><Videos /></Protege>} />
       <Route path="/admin/contenus/versions/:version" element={<Protege role="admin"><ApercuVersion /></Protege>} />
       <Route path="*" element={<Introuvable />} />

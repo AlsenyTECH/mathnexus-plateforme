@@ -105,7 +105,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 
 | Route | Qui | Rôle |
 | --- | --- | --- |
-| `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe`) |
+| `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe` ; un code `PROF-…` d'invitation crée un prof actif, lot 19) |
 | `GET auth/session/` | public | Qui est connecté (200 même sans session) |
 | `POST auth/connexion/` | public | Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification |
 | `POST auth/totp/` | public (après le mot de passe) | `{code}` : code TOTP ou code de secours ; ouvre la session (10/min, 5 essais) |
@@ -128,7 +128,11 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST admin/groupes/<id>/dupliquer/` | admin | `{nom, annee}` : nouvelle classe, mêmes parcours et profs, sans élèves, nouveau code |
 | `POST admin/groupes/<id>/regenerer-code/` | admin | Nouveau code d'inscription |
 | `POST admin/groupes/<id>/importer/` | admin | Importer une liste d'élèves |
-| `POST admin/groupes/<id>/profs/` | admin | Ajouter un prof au groupe |
+| `POST admin/groupes/<id>/profs/` | admin | Ajouter un prof au groupe (`matieres` : ids ; sinon toutes celles de la classe) |
+| `GET admin/matieres/` | admin | Les matières (formulaires d'affectation) |
+| `GET/POST admin/profs/` | admin | Lot 19 : profs et leurs affectations ; créer un compte de prof (`affectations: [{groupe, matiere}]`, mot de passe provisoire renvoyé une fois) |
+| `POST admin/profs/<id>/affectations/`, `DELETE .../affectations/<id>/` | admin | Affecter un prof à une matière dans une classe, retirer (la dernière matière retire la classe) |
+| `GET/POST admin/invitations-profs/`, `DELETE .../<id>/` | admin | Codes d'invitation des profs (classe + matière, 7 jours, une fois ; code montré une seule fois) |
 | `GET groupes/<id>/parcours/` | connecté | « Mes cours » : parcours de la classe, avancement, `theme`, `niveau`, `couverture`, `nb_parties`, `nb_etapes`, `duree_min`, `reprendre`, `derniere_activite` |
 | `GET groupes/<id>/parcours/<slug>/` | connecté | Sommaire : parties, étapes, ouvertes, accessibles, validées ; `?vue=eleve` (prof) : comme ses élèves |
 | `GET groupes/<id>/parcours/<slug>/etapes/<cle>/` | connecté | Lire une étape (403 avec `raison` : `premium` ou `pas_encore_ouverte`) |
@@ -149,6 +153,8 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET groupes/<id>/parcours/<slug>/videos/<bunny_id>/` | qui voit le parcours | `{url, titre, expire_le}` : lecteur Bunny avec jeton signé (4 h) ; 404 si pas prête ou hors périmètre |
 | `GET admin/contenus/versions/<id>/evaluations/<cle>/` | admin | Aperçu d'une évaluation, bonnes réponses et explications comprises |
 | `POST admin/contenus/versions/<id>/publier/` | admin | Publier (la précédente est archivée) |
+| `POST admin/contenus/versions/<id>/relecture/` | admin | Lot 21 : commencer la relecture d'un brouillon (étape 3) ; `GET admin/contenus/versions/<id>/` donne aussi `changements` (étapes ajoutées, retirées, modifiées depuis la version publiée) |
+| `GET admin/tableau/` | admin | Lot 21 : accueil de l'administration (comptes en attente, élèves actifs, parcours à relire, tâches de nuit) |
 | `POST admin/groupes/<id>/parcours/`, `DELETE .../parcours/<slug>/` | admin | Rattacher, détacher un parcours |
 | `GET/POST groupes/<id>/devoirs/` | prof du groupe, admin | Devoirs donnés (avec le suivi : rendus, à corriger) ; donner un travail `{type, titre, consigne, eleve?, parcours?, cle_etape?, cle_evaluation?, serie?, date_limite?, note_sur?, bareme?}` (`type` : etape, evaluation, libre, serie ; `bareme` : `[{intitule, points}]`, 30 lignes, somme ≤ `note_sur`) |
 | `GET groupes/<id>/parcours/<slug>/evaluations/` | prof du groupe, admin | Évaluations d'un parcours, pour les donner en devoir |
@@ -179,6 +185,11 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `PATCH/DELETE series/<id>/` | prof de la classe | Modifier, `publier_corrige: true`, supprimer (fichiers compris) |
 | `GET series/<id>/enonce/` | classe | L'énoncé (PDF, après les droits) |
 | `GET/POST series/<id>/corrige/` | classe une fois publié (GET), prof (POST) | Le corrigé ; 403 avant publication |
+| `GET groupes/<id>/ressources/?parcours=&matiere=&type=` | classe | Lot 20 : documents de la bibliothèque visibles dans la classe (publiés, non masqués ; le prof de la matière voit aussi brouillons et masqués) |
+| `GET ressources/<id>/enonce/`, `GET ressources/<id>/corrige/` | classe, auteur, profs de la matière | Le PDF après les droits ; corrigé : 403 avant publication |
+| `GET bibliotheque/` | prof, admin | Ses matières, leurs classes et chapitres, nombre de documents |
+| `GET/POST bibliotheque/ressources/?matiere=&parcours=` | prof de la matière, admin | Lister ; déposer (multipart : `matiere`, `parcours?`, `type`, `titre`, `examen?`, `annee?`, `enonce`, `corrige?`, `publier`, `corrige_maintenant`, `corrige_publie_le?`) |
+| `PATCH/DELETE bibliotheque/ressources/<id>/` | auteur, admin ; `masquer_pour` : prof de la matière dans la classe | Modifier, publier, publier le corrigé, masquer/afficher pour une classe, supprimer |
 | `GET groupes/<id>/parcours/<slug>/evaluations-chapitre/` | classe | Évaluations du parcours, tentatives et meilleur résultat du compte |
 | `GET tableau-eleve/?groupe=<id>` | élève de la classe | Tableau de bord : indicateurs, travail, notes, chapitres, points faibles |
 | `GET groupes/<id>/tableau-prof/` | prof de la classe, admin | Tableau de bord prof : copies, résultats, questions ratées, élèves à suivre |

@@ -6,6 +6,8 @@ from contenus import vues as ct
 from devoirs import vues as dv
 from evaluations import vues as ev
 from organisations import vues as o
+from organisations import vues_profs as op
+from ressources import bibliotheque as bi
 from progression import vues as pr
 from suivi import vues as sv
 from suivi import tableaux as tb
@@ -92,6 +94,12 @@ api = [
     path("groupes/<uuid:pk>/parcours/<slug:slug>/series/", rs.SeriesDuParcours.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/evaluations-chapitre/", ev.EvaluationsDuChapitre.as_view()),
     path("series/<uuid:pk>/", rs.DetailSerie.as_view()),
+    path("groupes/<uuid:pk>/ressources/", bi.RessourcesDeLaClasse.as_view()),
+    path("ressources/<uuid:pk>/enonce/", bi.EnonceRessource.as_view()),
+    path("ressources/<uuid:pk>/corrige/", bi.CorrigeRessource.as_view()),
+    path("bibliotheque/", bi.Bibliotheque.as_view()),
+    path("bibliotheque/ressources/", bi.RessourcesBibliotheque.as_view()),
+    path("bibliotheque/ressources/<uuid:pk>/", bi.DetailRessource.as_view()),
     path("series/<uuid:pk>/enonce/", rs.EnonceSerie.as_view()),
     path("series/<uuid:pk>/corrige/", rs.CorrigeSerie.as_view()),
     # Séance en direct et « Je ne comprends pas » (lot 15)
@@ -118,6 +126,12 @@ api = [
     path("admin/groupes/<uuid:pk>/dupliquer/", o.DupliquerGroupe.as_view()),
     path("admin/groupes/<uuid:pk>/importer/", o.ImporterEleves.as_view()),
     path("admin/groupes/<uuid:pk>/profs/", o.AjouterProf.as_view()),
+    path("admin/matieres/", op.MatieresAdmin.as_view()),
+    path("admin/profs/", op.ProfsAdmin.as_view()),
+    path("admin/profs/<uuid:pk>/affectations/", op.AffectationsProf.as_view()),
+    path("admin/profs/<uuid:pk>/affectations/<uuid:affectation>/", op.AffectationProf.as_view()),
+    path("admin/invitations-profs/", op.InvitationsProfs.as_view()),
+    path("admin/invitations-profs/<uuid:pk>/", op.InvitationProfAdmin.as_view()),
     path("admin/groupes/<uuid:pk>/parcours/", ct.RattacherParcours.as_view()),
     path("admin/groupes/<uuid:pk>/parcours/<slug:slug>/", ct.DetacherParcours.as_view()),
     path("admin/contenus/import/", ct.ImporterPaquet.as_view()),
@@ -128,6 +142,8 @@ api = [
     path("admin/contenus/versions/<uuid:pk>/", ct.VersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/etapes/<slug:cle>/", ct.EtapeVersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/publier/", ct.PublierVersion.as_view()),
+    path("admin/contenus/versions/<uuid:pk>/relecture/", ct.RelireVersion.as_view()),
+    path("admin/tableau/", sy.TableauAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/evaluations/<slug:cle>/", ct.EvaluationVersionAdmin.as_view()),
 ]
 

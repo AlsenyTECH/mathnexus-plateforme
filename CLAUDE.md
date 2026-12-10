@@ -110,6 +110,7 @@ frontend/src/
                    evaluation.ts (évaluations à barème des pages cahier, format 1), figures, KaTeX
   partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
+docs/              DEV-APP.md (copie du document Dev-app), GESTES.md (gestes d'Alseny et leur état), securite/ (lot 5)
 deploiement/       README.md (mise en service, section 6 = déploiement automatique), serveur/ (01_ssh, 02_pare_feu,
                    03_swap, 04_docker, 05_env, 06_deploiement, 07_sauvegarde, deployer = commande forcée de GitHub,
                    sauvegarder et restaurer (lot 1e), unités systemd de la sauvegarde, bascule (lot 1f : domaine, essai-v1),
@@ -157,7 +158,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 06/12/2026)
+## État (au 10/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -231,6 +232,30 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   mêmes clés, texte d'origine, vérifiés paquet contre paquet ; tâche « Plateforme » dans chaque dépôt (envoi en
   brouillon si le secret existe). `outils/convertir_parcours.py` retiré. Moteur v0.5.0 (importer, envoyer) et
   v0.6.0 (lot 8 : `moteur pdf`).
+- [x] **Lot 18** (refonte, 10/12) : coquille `composants/Coquille.tsx` (barre latérale collante sur ordinateur, tiroir +
+  onglets en bas sur téléphone, sélecteur d'espace Administration / Espace prof / Mes études), `navigation.ts` (espace et
+  liens, testés), fonds sans quadrillé (`composants/Decor.tsx`, `style/coquille.css`), illustrations SVG par chapitre
+  (`illustrations/index.tsx`, choix par slug, mots-clés puis matière) à la place des formules sur les tuiles ; accueil élève
+  (bandeau, reprendre, objectif en anneau, cartes matières), « Mes cours » et chapitre en bandeaux illustrés, lecteur sans
+  quadrillé ; nouveau logo (`public/logo.svg`).
+- [x] **Lot 19** : `organisations.Enseignement` (prof + classe + matière) et `InvitationProf` (code `PROF-…` haché,
+  7 jours, une fois) ; `matieres_enseignees`/`enseigne_matiere` (organisations/acces.py) ; `est_prof_ou_admin(u, g, parcours)`
+  exige la matière du parcours (progression, ouverture, séries, séances, essais, vue privilégiée) ; migration qui affecte les
+  profs existants aux matières de leur classe ; `organisations/vues_profs.py` (admin : profs, affectations, invitations) ;
+  inscription avec un code de prof ; page admin « Profs » (`pages/Profs.tsx`) ; `enseigne` et `mes_matieres` dans l'API.
+- [x] **Lot 20** : bibliothèque (`ressources.Ressource` : série, fiche, ressource, sujet d'examen ; par matière et
+  chapitre ; brouillon/publié ; corrigé publié par bouton ou date ; masquable par classe) ; `ressources/bibliotheque.py`
+  (droits : matière enseignée, auteur, classe) ; page prof « Bibliothèque » (`pages/Bibliotheque.tsx`, glisser-déposer) ;
+  onglets « Séries » et « Ressources » du chapitre ; « Examens et concours » dans « Mes cours ».
+- [x] **Lot 21** : publication en quatre étapes (`VersionParcours.relecture_le`, `admin/contenus/versions/<id>/relecture/`,
+  `changements` depuis la version publiée, `publication.ts`) : page « Parcours » (frise par parcours, « Relire », import
+  manuel sous « Avancé ») et relecture (ce qui change, contrôles, « Publier » après les cases) ; accueil admin
+  (`admin/tableau/`, comptes en attente, serveur et tâches de nuit) ; accueil prof (« Aujourd'hui », classes avec matières) ;
+  page classe du prof en onglets (vue d'ensemble, élèves, devoirs, chapitres de sa matière).
+- [x] **Lot 22** (finitions) : formules `$…$` et `$$…$$` mises en forme dans les textes des profs (consignes, banque,
+  questions éclair : `rendreFormules(…, { dollars: true })`, `lecteur/TexteMath.tsx`) ; 404 de l'API en français sans nom de
+  table (`config/exceptions.py`) ; arbre de la bibliothèque non collant sur téléphone ; vérification visuelle (ordinateur,
+  téléphone, sombre) de tous les écrans refaits. **Refonte (lots 17 à 22) terminée.**
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -364,3 +389,35 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   marche **et** une tâche exécutée par le worker via Redis (`JournalTache`) ; `deployer.sh` vérifie aussi worker et
   beat 20 s après la mise en service (sinon retour automatique). Leçon : « --wait » ne voit pas un conteneur sans
   contrôle de santé qui plante après son démarrage.
+- 2026-12-10 — Lot 17 (maquette, projet Claude) puis **refonte en code, carte blanche** (lots 18 à 22). Décisions validées en
+  QCM le 09/12 : barre latérale + onglets en bas sur téléphone ; « Mes études » séparé ; documents PDF par chapitre, visibles
+  pour toutes les classes (masquables) ; maquette d'abord. Remarques d'Alseny sur la maquette : barre latérale fixe, plus de
+  quadrillé, des images à la place des formules, formules en vraie écriture mathématique, profs affectés à **une matière dans
+  une classe**, un seul admin. Lot 18 : illustrations en **SVG dessinés dans le code** plutôt qu'images générées par un
+  service (rien à télécharger en 3G, nettes à toute taille, CSP inchangée, thème sombre possible) ; le texte des étapes garde
+  KaTeX (déjà juste) ; menu du téléphone ouvert « sur » une adresse (se referme en changeant de page).
+- 2026-12-10 — Lot 19. Décisions : affectation dans un modèle à part (`Enseignement`) plutôt qu'une colonne de
+  l'inscription (un prof peut enseigner deux matières dans la même classe) ; droit **fermé par défaut** (un prof sans
+  affectation n'a aucun droit de prof sur un parcours) avec migration des profs existants ; le prof reste un lecteur des
+  parcours des autres matières de sa classe (le contenu n'est pas secret) et voit tous les élèves de la classe ; code
+  d'invitation stocké par son empreinte SHA-256, montré une seule fois, verrouillé à l'usage (`select_for_update`), compte
+  actif tout de suite (l'admin l'a voulu en créant le code) ; un compte de prof ne peut pas être déclaré mineur.
+- 2026-12-10 — Lot 20. Décisions : un nouveau modèle `Ressource` plutôt qu'élargir `Serie` (la série du lot 10 est propre
+  à une classe, la ressource est partagée par toutes les classes du chapitre ; les deux s'affichent ensemble) ; la ressource
+  appartient à une **organisation** (prête pour plusieurs écoles) ; un sujet d'examen n'a pas de chapitre (niveau matière) ;
+  les collègues de la même matière voient les documents mais seul l'auteur (ou l'admin) les modifie ; masquage par classe
+  réservé aux profs qui y enseignent la matière ; mêmes PDF que le lot 10 (contrôle `%PDF-`, 10 Mo, dossier privé).
+- 2026-12-10 — Lot 21. Décisions : la relecture est une **date** sur la version (`relecture_le`) plutôt qu'un nouveau
+  statut (la contrainte « une seule version publiée » et `publier()` ne changent pas) ; ouvrir l'aperçu d'un brouillon
+  commence la relecture ; « Publier » attend deux cases cochées par l'admin (relu, évaluations faites) — contrôle humain,
+  le serveur garde ses propres contrôles à l'import ; la rédaction reste hors plateforme (projet Claude + dépôt GitHub).
+- 2026-12-10 — Lot 22. Décisions : `$…$` seulement dans les textes écrits sur la plateforme (un « $ » des fragments du moteur
+  reste un dollar) ; message 404 unique et neutre (on ne révèle ni l'existence ni la table) ; captures d'écran faites avec
+  une plateforme locale (SQLite, comptes d'essai) et Playwright, pas d'outil ajouté au dépôt. Gestes d'Alseny après la
+  refonte : créer les comptes ou codes des profs (Administration › Profs), déposer les premiers PDF (Bibliothèque).
+- 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
+  (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
+  `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;
+  `deploiement/tests/test_secrets.py` : aucun fichier de secrets suivi, aucune clé privée, DSN Sentry, clé B2 ni
+  jeton GitHub dans le dépôt, `.gitignore` qui protège ces fichiers. Historique vérifié : aucun `.env` ni fichier de
+  réponses n'a jamais été commité. Sentry, UptimeRobot, mises à jour et clé B2 faits par Alseny ; TOTP reporté.
