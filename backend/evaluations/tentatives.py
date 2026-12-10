@@ -40,7 +40,7 @@ def commencer(utilisateur, groupe, evaluation, maintenant=None):
             return en_cours, False
     from contenus.acces import est_prof_ou_admin
 
-    essai = est_prof_ou_admin(utilisateur, groupe)
+    essai = est_prof_ou_admin(utilisateur, groupe, evaluation.version.parcours)
     if essai:  # lot 11 : un nouvel essai du prof efface les précédents (aucune trace qui s'accumule)
         Tentative.objects.filter(utilisateur=utilisateur, groupe=groupe, cle_evaluation=evaluation.cle,
                                  parcours=evaluation.version.parcours, essai=True).delete()

@@ -79,6 +79,9 @@ class TableauEleve(APIView):
                       .aggregate(s=Sum("temps_ms"))["s"] or 0) / 1000
         dues = regles_carnet.a_revoir(eleve, groupe, maintenant).count()
 
+        from .outils import etat_objectif, felicitations
+
+        objectif = etat_objectif(eleve, groupe)
         faibles = []
         for entree in (EntreeCarnet.objects.filter(utilisateur=eleve, groupe=groupe, maitrisee_le__isnull=True)
                        .select_related("question__evaluation").order_by("a_revoir_le")[:5]):
@@ -103,6 +106,8 @@ class TableauEleve(APIView):
             "chapitres": [{"slug": p["slug"], "titre": p["titre"], "pct": round(100 * p["validees"] / p["total"]) if p["total"] else 0}
                           for p in progression],
             "points_faibles": faibles,
+            "objectif": objectif,
+            "felicitations": felicitations(eleve, groupe, objectif, notes, maintenant),
         })
 
 

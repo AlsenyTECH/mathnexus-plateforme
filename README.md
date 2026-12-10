@@ -26,8 +26,9 @@ disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 | Évaluations | Format 2 : évaluations en données (choix unique ou multiple, points, seuil, durée, explications). Bonnes réponses gardées sur le serveur jusqu'à la fin de la tentative ; score et échéance calculés par le serveur ; temps par question mesuré par le navigateur (onglet visible) et plafonné par le serveur ; tentatives illimitées, reprise après rechargement ; résultats et temps dans l'admin Django |
 | Partage | Un parcours rattaché à plusieurs classes ; ouverture de toutes les étapes, ou progressive par le prof ; niveaux d'accès public, inscrit, premium ; vitrine publique sans compte |
 | Progression | Étapes ouvertes et validées par élève, accrochées aux clés stables : rien n'est perdu quand une nouvelle version est publiée ; tableau de progression du prof |
-| Conversion | `outils/convertir_parcours.py` transforme un parcours « cahier » actuel en paquet ; testé sur Nombres complexes et Étude de fonction |
+| Parcours | Construits par le moteur (`AlsenyTECH/mathnexus-moteur`) depuis le dossier `plateforme/` de chaque dépôt de parcours (lot 4) ; envoyés en brouillon par la tâche « Plateforme » de ces dépôts |
 | Devoirs | Le prof donne un travail (libre, étape ou évaluation) à la classe ou à un élève, avec date limite ; devoir chronométré avec sujet caché jusqu'à « Commencer » et sujet joint (photo ou PDF) ; l'élève rend un texte et des photos de sa copie ; le prof corrige (note, commentaire, correction, stylo sur la photo, commentaires réutilisables, « copie suivante ») ; liste « À corriger » |
+| Application installable | `manifest.webmanifest` et service worker écrit à la main (`public/sw.js`) : coquille hors ligne, `/assets/` en cache, jamais `/api/` ; rappels en notification quand l'application est ouverte |
 | Séance du jour | En tête de la classe de l'élève : devoirs dus, révisions du carnet, étapes suivantes |
 | Carnet d'erreurs | Questions ratées des évaluations format 2 ; révisions à 1, 3 et 7 jours, maîtrisée après 3 réussites (synchronisé à la lecture, sans tâche planifiée) |
 | Suivi | Tableau de classe, fiche élève, bilan parent prêt à envoyer par WhatsApp (calculés, rien de stocké) ; mot de passe provisoire donné par l'admin |
@@ -104,10 +105,16 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 
 | Route | Qui | Rôle |
 | --- | --- | --- |
-| `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe`) |
+| `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe` ; un code `PROF-…` d'invitation crée un prof actif, lot 19) |
 | `GET auth/session/` | public | Qui est connecté (200 même sans session) |
-| `POST auth/connexion/` | public | Ouvrir une session ; renvoie `destination` |
+| `POST auth/connexion/` | public | Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification |
+| `POST auth/totp/` | public (après le mot de passe) | `{code}` : code TOTP ou code de secours ; ouvre la session (10/min, 5 essais) |
 | `POST auth/deconnexion/` | connecté | Fermer la session |
+| `GET moi/totp/` | connecté | `{active, concerne, obligatoire, codes_secours_restants}` |
+| `POST moi/totp/enrolement/` | connecté | `{mot_de_passe}` → `{secret, uri}` (clé à saisir, lien otpauth://) |
+| `POST moi/totp/activer/` | connecté | `{code}` → `{codes_secours}` (montrés une seule fois) |
+| `POST moi/totp/codes-secours/` | connecté, TOTP actif | `{code}` → nouveaux codes de secours |
+| `POST moi/totp/desactiver/` | connecté, TOTP non obligatoire | `{mot_de_passe, code}` |
 | `GET moi/` | connecté | Profil et `destination` |
 | `POST moi/mot-de-passe/` | connecté | Changer le mot de passe (déconnecte les autres appareils) |
 | `POST moi/groupe-courant/` | élève | Choisir la classe de travail |
@@ -118,9 +125,14 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST admin/comptes/<id>/refuser/` | admin | Refuser et supprimer |
 | `POST admin/comptes/<id>/suspendre/`, `.../reactiver/` | admin | Suspendre, réactiver |
 | `GET/POST admin/groupes/`, `GET/PATCH admin/groupes/<id>/` | admin | Gérer les classes |
+| `POST admin/groupes/<id>/dupliquer/` | admin | `{nom, annee}` : nouvelle classe, mêmes parcours et profs, sans élèves, nouveau code |
 | `POST admin/groupes/<id>/regenerer-code/` | admin | Nouveau code d'inscription |
 | `POST admin/groupes/<id>/importer/` | admin | Importer une liste d'élèves |
-| `POST admin/groupes/<id>/profs/` | admin | Ajouter un prof au groupe |
+| `POST admin/groupes/<id>/profs/` | admin | Ajouter un prof au groupe (`matieres` : ids ; sinon toutes celles de la classe) |
+| `GET admin/matieres/` | admin | Les matières (formulaires d'affectation) |
+| `GET/POST admin/profs/` | admin | Lot 19 : profs et leurs affectations ; créer un compte de prof (`affectations: [{groupe, matiere}]`, mot de passe provisoire renvoyé une fois) |
+| `POST admin/profs/<id>/affectations/`, `DELETE .../affectations/<id>/` | admin | Affecter un prof à une matière dans une classe, retirer (la dernière matière retire la classe) |
+| `GET/POST admin/invitations-profs/`, `DELETE .../<id>/` | admin | Codes d'invitation des profs (classe + matière, 7 jours, une fois ; code montré une seule fois) |
 | `GET groupes/<id>/parcours/` | connecté | « Mes cours » : parcours de la classe, avancement, `theme`, `niveau`, `couverture`, `nb_parties`, `nb_etapes`, `duree_min`, `reprendre`, `derniere_activite` |
 | `GET groupes/<id>/parcours/<slug>/` | connecté | Sommaire : parties, étapes, ouvertes, accessibles, validées ; `?vue=eleve` (prof) : comme ses élèves |
 | `GET groupes/<id>/parcours/<slug>/etapes/<cle>/` | connecté | Lire une étape (403 avec `raison` : `premium` ou `pas_encore_ouverte`) |
@@ -136,15 +148,21 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST admin/contenus/import/` | admin, clé de déploiement | Importer un paquet (champ `paquet`) |
 | `GET admin/contenus/parcours/` | admin | Catalogue et versions |
 | `GET admin/contenus/versions/<id>/`, `.../etapes/<cle>/` | admin | Aperçu d'une version, brouillon compris |
+| `GET/POST admin/videos/` | admin | Vidéos Bunny ; POST `{titre, parcours?}` → `envoi` (signature TUS à durée limitée) ; 503 si Bunny n'est pas configuré |
+| `POST admin/videos/<id>/envoyee/`, `DELETE admin/videos/<id>/` | admin | Envoi fini (encodage suivi par Celery) ; supprimer (chez Bunny aussi) |
+| `GET groupes/<id>/parcours/<slug>/videos/<bunny_id>/` | qui voit le parcours | `{url, titre, expire_le}` : lecteur Bunny avec jeton signé (4 h) ; 404 si pas prête ou hors périmètre |
+| `GET admin/contenus/versions/<id>/evaluations/<cle>/` | admin | Aperçu d'une évaluation, bonnes réponses et explications comprises |
 | `POST admin/contenus/versions/<id>/publier/` | admin | Publier (la précédente est archivée) |
+| `POST admin/contenus/versions/<id>/relecture/` | admin | Lot 21 : commencer la relecture d'un brouillon (étape 3) ; `GET admin/contenus/versions/<id>/` donne aussi `changements` (étapes ajoutées, retirées, modifiées depuis la version publiée) |
+| `GET admin/tableau/` | admin | Lot 21 : accueil de l'administration (comptes en attente, élèves actifs, parcours à relire, tâches de nuit) |
 | `POST admin/groupes/<id>/parcours/`, `DELETE .../parcours/<slug>/` | admin | Rattacher, détacher un parcours |
-| `GET/POST groupes/<id>/devoirs/` | prof du groupe, admin | Devoirs donnés (avec le suivi : rendus, à corriger) ; donner un travail `{type, titre, consigne, eleve?, parcours?, cle_etape?, cle_evaluation?, serie?, date_limite?, note_sur?}` (`type` : etape, evaluation, libre, serie) |
+| `GET/POST groupes/<id>/devoirs/` | prof du groupe, admin | Devoirs donnés (avec le suivi : rendus, à corriger) ; donner un travail `{type, titre, consigne, eleve?, parcours?, cle_etape?, cle_evaluation?, serie?, date_limite?, note_sur?, bareme?}` (`type` : etape, evaluation, libre, serie ; `bareme` : `[{intitule, points}]`, 30 lignes, somme ≤ `note_sur`) |
 | `GET groupes/<id>/parcours/<slug>/evaluations/` | prof du groupe, admin | Évaluations d'un parcours, pour les donner en devoir |
 | `GET/PATCH/DELETE devoirs/<id>/` | élève concerné (GET), prof | Le devoir ; pour le prof, l'état de chaque élève |
 | `GET mes-devoirs/?groupe=<id>` | élève | Ses devoirs et leur statut (`a_faire`, `en_retard`, `rendu`, `fait`, `corrige`) |
 | `POST devoirs/<id>/rendu/` | élève concerné | `{texte, envoyer}` ; refusé une fois la copie corrigée |
 | `POST devoirs/<id>/rendu/photos/` | élève concerné | Photo de copie (JPEG, PNG ou WebP, 3 Mo, 8 au plus) |
-| `GET/POST devoirs/<id>/eleves/<eleve>/` | prof | La copie ; corriger `{note, commentaire, correction, rendre}` |
+| `GET/POST devoirs/<id>/eleves/<eleve>/` | prof | La copie ; corriger `{note, commentaire, correction, rendre}`, ou `{points_bareme: [..]}` si le devoir a un barème (note = somme) |
 | `POST devoirs/<id>/eleves/<eleve>/photos/` | prof | Photo de correction (visible par l'élève une fois rendue) |
 | `GET a-corriger/` | prof, admin | Toutes les copies rendues pas encore corrigées |
 | `GET/DELETE photos/<id>/` | auteur, prof | Une photo (lue sur le disque, en flux ; `Cache-Control: private`) |
@@ -154,6 +172,10 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET mes-commentaires/` | prof | Ses commentaires de correction les plus fréquents |
 | `GET carnet/?groupe=<id>` | élève | Son carnet d'erreurs (sans les bonnes réponses) |
 | `POST carnet/<id>/repondre/` | élève | `{choix}` ; renvoie la correction ; révisions à 1, 3, 7 jours, maîtrisée après 3 réussites |
+| `GET groupes/<id>/notes/csv/`, `.../notes/xlsx/` | prof du groupe, admin | Export des notes sur 20 (un devoir noté par colonne, moyenne) ; formules neutralisées ; noté au journal d'audit |
+| `GET/PUT groupes/<id>/objectif/` | élève de la classe | Objectif de la semaine `{etapes}` (1 à 50) ; réponse `{semaine, etapes, faites, atteint}` |
+| `GET/POST banque/?notion=&q=`, `GET banque/notions/` | prof (organisations où il enseigne), admin | Banque d'exercices par notion `{notion, titre, difficulte (1–3), enonce, corrige}` |
+| `GET/PATCH/DELETE banque/<id>/` | prof de l'organisation (lecture), auteur ou admin (modification) | Un exercice ; « donner en devoir » passe par `groupes/<id>/devoirs/` (type libre) |
 | `GET groupes/<id>/seance/` | élève de la classe | Séance du jour : devoirs, étapes suivantes, révisions dues |
 | `GET groupes/<id>/suivi/` | prof de la classe, admin | Tableau de classe : une ligne par élève |
 | `GET groupes/<id>/eleves/<eleve>/` | prof de la classe, admin | Fiche élève : travaux, évaluations, progression, contacts |
@@ -163,6 +185,11 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `PATCH/DELETE series/<id>/` | prof de la classe | Modifier, `publier_corrige: true`, supprimer (fichiers compris) |
 | `GET series/<id>/enonce/` | classe | L'énoncé (PDF, après les droits) |
 | `GET/POST series/<id>/corrige/` | classe une fois publié (GET), prof (POST) | Le corrigé ; 403 avant publication |
+| `GET groupes/<id>/ressources/?parcours=&matiere=&type=` | classe | Lot 20 : documents de la bibliothèque visibles dans la classe (publiés, non masqués ; le prof de la matière voit aussi brouillons et masqués) |
+| `GET ressources/<id>/enonce/`, `GET ressources/<id>/corrige/` | classe, auteur, profs de la matière | Le PDF après les droits ; corrigé : 403 avant publication |
+| `GET bibliotheque/` | prof, admin | Ses matières, leurs classes et chapitres, nombre de documents |
+| `GET/POST bibliotheque/ressources/?matiere=&parcours=` | prof de la matière, admin | Lister ; déposer (multipart : `matiere`, `parcours?`, `type`, `titre`, `examen?`, `annee?`, `enonce`, `corrige?`, `publier`, `corrige_maintenant`, `corrige_publie_le?`) |
+| `PATCH/DELETE bibliotheque/ressources/<id>/` | auteur, admin ; `masquer_pour` : prof de la matière dans la classe | Modifier, publier, publier le corrigé, masquer/afficher pour une classe, supprimer |
 | `GET groupes/<id>/parcours/<slug>/evaluations-chapitre/` | classe | Évaluations du parcours, tentatives et meilleur résultat du compte |
 | `GET tableau-eleve/?groupe=<id>` | élève de la classe | Tableau de bord : indicateurs, travail, notes, chapitres, points faibles |
 | `GET groupes/<id>/tableau-prof/` | prof de la classe, admin | Tableau de bord prof : copies, résultats, questions ratées, élèves à suivre |
@@ -202,16 +229,13 @@ frontend/
   src/style/       cahier.css, repris des parcours d'origine ; blocs.css, les blocs des fragments du moteur
   e2e/             scénarios de bout en bout dans Chrome (scenario, evaluation, devoirs, v1)
   Caddyfile        service de l'application et relais vers l'API, en-têtes de sécurité
-outils/
-  convertir_parcours.py   parcours « cahier » actuel → paquet
 ```
 
-Importer un parcours existant :
+Importer un parcours à la main (le paquet vient du moteur : `moteur paquet --dossier plateforme/<slug>` dans le
+dépôt du parcours) :
 
 ```bash
-python3 outils/convertir_parcours.py chemin/nombres-complexes.html --slug nombres-complexes \
-    --titre "Nombres complexes" --matiere Mathématiques --cycle lycee --public carte -o nc.zip
-cd backend && python manage.py importer_paquet ../nc.zip --publier
+cd backend && python manage.py importer_paquet chemin/<slug>.zip --publier
 ```
 
 `organisations/acces.py` est le seul endroit qui décide de ce qu'un compte peut voir :

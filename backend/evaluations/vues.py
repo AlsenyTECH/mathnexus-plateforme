@@ -237,7 +237,7 @@ class EvaluationsDuChapitre(APIView):
         groupe, rattachement, version = _contexte(request, pk, slug)
         if version is None:
             return Response([])
-        privilegie = est_prof_ou_admin(request.user, groupe)
+        privilegie = est_prof_ou_admin(request.user, groupe, rattachement.parcours)
         cles_ouvertes = rattachement.cles_ouvertes()
         tentatives = {}
         for t in Tentative.objects.filter(utilisateur=request.user, groupe=groupe, parcours=rattachement.parcours,

@@ -53,15 +53,15 @@ class _Depot(serializers.Serializer):
 class SeriesDuParcours(APIView):
     def get(self, request, pk, slug):
         groupe, rattachement, _ = _contexte(request, pk, slug)
-        prof = est_prof_ou_admin(request.user, groupe)
+        prof = est_prof_ou_admin(request.user, groupe, rattachement.parcours)
         series = Serie.objects.filter(groupe=groupe, parcours=rattachement.parcours)
         devoirs = {d.serie_id: d for d in Devoir.objects.filter(groupe=groupe, serie__in=series).order_by("cree_le")}
         return Response([resume(s, prof, devoirs.get(s.id)) for s in series])
 
     def post(self, request, pk, slug):
         groupe, rattachement, _ = _contexte(request, pk, slug)
-        if not est_prof_ou_admin(request.user, groupe):
-            return Response({"detail": "Réservé au prof de la classe."}, status=status.HTTP_403_FORBIDDEN)
+        if not est_prof_ou_admin(request.user, groupe, rattachement.parcours):
+            return Response({"detail": "Réservé au prof de la classe pour cette matière."}, status=status.HTTP_403_FORBIDDEN)
         s = _Depot(data=request.data)
         s.is_valid(raise_exception=True)
         enonce = verifier_pdf(request.FILES.get("enonce"), "enonce")
@@ -83,7 +83,7 @@ def serie_visible(request, pk):
     if not rattachements_lisibles(request.user, serie.groupe).filter(parcours=serie.parcours).exists():
         from django.http import Http404
         raise Http404
-    return serie, est_prof_ou_admin(request.user, serie.groupe)
+    return serie, est_prof_ou_admin(request.user, serie.groupe, serie.parcours)
 
 
 class _Modif(serializers.Serializer):

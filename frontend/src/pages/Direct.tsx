@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { EtapeLue, EtatDirect, QuestionEclairVue, Sommaire } from '../api/types'
 import { Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
 import { Contenu } from '../lecteur/Contenu'
+import { TexteMath } from '../lecteur/TexteMath'
 import { useSession } from '../session'
 
 /**
@@ -60,10 +61,10 @@ export function QuestionEleve({ q, repondre }: { q: QuestionEclairVue; repondre:
   return (
     <section className="carte question-eclair" aria-labelledby={`q-${q.id}`}>
       <span className="etiquette-section">Question éclair</span>
-      <h2 id={`q-${q.id}`}>{q.enonce}</h2>
+      <h2 id={`q-${q.id}`}><TexteMath texte={q.enonce} /></h2>
       {q.correction_montree ? (
         <>
-          <p className="succes">La bonne réponse : {LETTRES[q.bonne ?? 0]}. {q.choix[q.bonne ?? 0]}{envoyee ? (q.ma_reponse === q.bonne ? ' — bravo !' : ` — tu avais répondu ${LETTRES[q.ma_reponse ?? 0]}.`) : ''}</p>
+          <p className="succes">La bonne réponse : {LETTRES[q.bonne ?? 0]}. <TexteMath texte={q.choix[q.bonne ?? 0] ?? ''} />{envoyee ? (q.ma_reponse === q.bonne ? ' — bravo !' : ` — tu avais répondu ${LETTRES[q.ma_reponse ?? 0]}.`) : ''}</p>
           {q.histogramme && <Histogramme choix={q.choix} valeurs={q.histogramme} bonne={q.bonne} />}
         </>
       ) : envoyee ? (
@@ -74,7 +75,7 @@ export function QuestionEleve({ q, repondre }: { q: QuestionEclairVue; repondre:
           {q.choix.map((c, i) => (
             <label key={i} className={`choix-ligne${choix === i ? ' choisi' : ''}`}>
               <input type="radio" name={`q-${q.id}`} checked={choix === i} onChange={() => setChoix(i)} />
-              <span className="histo-lettre">{LETTRES[i]}</span> {c}
+              <span className="histo-lettre">{LETTRES[i]}</span> <TexteMath texte={c} />
             </label>
           ))}
           <button type="button" className="btn" disabled={choix === null} onClick={() => choix !== null && repondre(choix)}>Envoyer ma réponse</button>
@@ -246,7 +247,7 @@ export function PageSeanceProf() {
                 <h2>Question éclair</h2>
                 {d.question && (
                   <>
-                    <p><strong>{d.question.enonce}</strong></p>
+                    <p><strong><TexteMath texte={d.question.enonce} /></strong></p>
                     <p className="discret">{d.question.reponses ?? 0} réponse{(d.question.reponses ?? 0) > 1 ? 's' : ''} sur {d.presents}</p>
                     <Histogramme choix={d.question.choix} valeurs={d.question.histogramme ?? []} bonne={d.question.correction_montree ? d.question.bonne : null} />
                     <button type="button" className="btn petit" onClick={() => void agir(() => api.patch(`direct/questions/${d.question!.id}/`, { montrer_correction: !d.question!.correction_montree }))}>

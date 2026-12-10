@@ -56,9 +56,15 @@ describe('lot 13 : catalogue', () => {
     expect(within(carte).getByRole('link', { name: /Découvrir/ }).getAttribute('href')).toBe('/classe/g1/meca')
   })
 
-  it('un symbole n’est jamais interprété comme du HTML', () => {
+  it('lot 18 : la tuile montre le dessin du chapitre, jamais le symbole (ni du HTML)', () => {
     render(<MemoryRouter><Catalogue groupe="g1" parcours={[base({ couverture: { symbole: '<img src=x onerror=1>', couleur: '#12408f' } })]} /></MemoryRouter>)
     expect(document.querySelector('img[src="x"]')).toBeNull()
-    expect(screen.getByText('<img src=x onerror=1>')).toBeTruthy()
+    expect(screen.queryByText('<img src=x onerror=1>')).toBeNull()
+    expect(document.querySelector('.couverture svg.illustration')).toBeTruthy()
+  })
+
+  it('lot 18 : la matière demandée dans l’adresse est choisie', () => {
+    render(<MemoryRouter initialEntries={['/classe/g1?matiere=Sciences%20physiques']}><Catalogue groupe="g1" parcours={liste} /></MemoryRouter>)
+    expect(screen.getByRole('button', { name: 'Sciences physiques' }).getAttribute('aria-pressed')).toBe('true')
   })
 })

@@ -49,6 +49,8 @@ export function Connexion() {
   const naviguer = useNavigate()
   const [telephone, setTelephone] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
+  const [etapeCode, setEtapeCode] = useState(false)
+  const [code, setCode] = useState('')
   const { envoi, erreur, lancer } = useEnvoi()
 
   if (session) return <Navigate to={routePour(session.destination)} replace />
@@ -56,10 +58,42 @@ export function Connexion() {
   function soumettre(e: FormEvent) {
     e.preventDefault()
     void lancer(async () => {
-      const s = await api.post<Session>('auth/connexion/', { telephone, mot_de_passe: motDePasse })
+      const s = await api.post<Session | { totp: true }>('auth/connexion/', { telephone, mot_de_passe: motDePasse })
+      if ('totp' in s) { setEtapeCode(true); return }   // lot 5 : le code de l'application d'authentification
       definir(s)
       naviguer(routePour(s.destination), { replace: true })
     })
+  }
+
+  function soumettreCode(e: FormEvent) {
+    e.preventDefault()
+    void lancer(async () => {
+      try {
+        const s = await api.post<Session>('auth/totp/', { code })
+        definir(s)
+        naviguer(routePour(s.destination), { replace: true })
+      } catch (err) {
+        if (err instanceof ErreurApi && /Reconnecte/.test(err.message)) { setEtapeCode(false); setCode('') }
+        throw err
+      }
+    })
+  }
+
+  if (etapeCode) {
+    return (
+      <Cadre>
+        <form className="carte-formulaire" onSubmit={soumettreCode} noValidate>
+          <h1>Code de vérification</h1>
+          <p className="discret">Ouvre ton application d’authentification et tape le code à 6 chiffres de MathNexus (ou un code de secours).</p>
+          <Champ id="code-totp" label="Code">
+            <input id="code-totp" inputMode="numeric" autoComplete="one-time-code" required autoFocus maxLength={20}
+              value={code} onChange={(e) => setCode(e.target.value)} />
+          </Champ>
+          <MessageErreur erreur={erreur} />
+          <button className="btn" type="submit" disabled={envoi}>{envoi ? 'Vérification…' : 'Valider'}</button>
+        </form>
+      </Cadre>
+    )
   }
 
   return (
@@ -98,13 +132,15 @@ export function Inscription() {
   const { envoi, erreur, champs, lancer } = useEnvoi()
   if (session) return <Navigate to={routePour(session.destination)} replace />
 
+  const estProf = f.code_classe.trim().toUpperCase().startsWith('PROF-')
   const maj = (cle: keyof typeof f) => (e: { target: HTMLInputElement }) =>
     setF({ ...f, [cle]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
   function soumettre(e: FormEvent) {
     e.preventDefault()
     void lancer(async () => {
-      const s = await api.post<Session>('auth/inscription/', f)
+      // Lot 19 : avec un code d'invitation de prof, le compte est celui d'un adulte.
+      const s = await api.post<Session>('auth/inscription/', estProf ? { ...f, est_mineur: false, telephone_parent: '' } : f)
       definir(s)
       naviguer(routePour(s.destination), { replace: true })
     })
@@ -132,10 +168,11 @@ export function Inscription() {
         <Champ id="mdp" label="Mot de passe" erreur={champs.mot_de_passe} aide="8 caractères au moins, pas uniquement des chiffres.">
           <input id="mdp" type="password" autoComplete="new-password" value={f.mot_de_passe} onChange={maj('mot_de_passe')} required />
         </Champ>
-        <Champ id="code" label="Code de classe (si ton prof t'en a donné un)" erreur={champs.code_classe}>
+        <Champ id="code" label="Code de classe ou code d'invitation de prof (si on t'en a donné un)" erreur={champs.code_classe}>
           <input id="code" value={f.code_classe} onChange={maj('code_classe')} placeholder="TERM-2026-K7Q4P" autoCapitalize="characters" />
         </Champ>
-        <div className="grille-2">
+        {estProf && <p className="encart" role="status">Code d'invitation de prof : ton compte sera prof de la classe, pour la matière prévue, dès sa création.</p>}
+        {!estProf && <><div className="grille-2">
           <Champ id="niveau" label="Classe ou niveau" erreur={champs.niveau_declare}>
             <input id="niveau" value={f.niveau_declare} onChange={maj('niveau_declare')} placeholder="Terminale S2" />
           </Champ>
@@ -150,7 +187,7 @@ export function Inscription() {
           <Champ id="parent" label="Téléphone d'un parent" erreur={champs.telephone_parent}>
             <input id="parent" type="tel" inputMode="tel" value={f.telephone_parent} onChange={maj('telephone_parent')} />
           </Champ>
-        )}
+        )}</>}
         <label className="case-ligne">
           <input type="checkbox" checked={f.accepte_conditions} onChange={maj('accepte_conditions')} />
           J'accepte les conditions d'utilisation et la politique de confidentialité

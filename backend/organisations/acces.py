@@ -3,7 +3,7 @@
 Toutes les vues passent par ces fonctions : un élève ne voit que les groupes où son
 inscription est validée, un prof que les groupes où il enseigne, l'admin voit tout.
 """
-from .models import Groupe, Inscription
+from .models import Enseignement, Groupe, Inscription
 
 
 def groupes_visibles(utilisateur):
@@ -31,6 +31,20 @@ def groupes_enseignes(utilisateur):
     ).distinct()
 
 
+def matieres_enseignees(utilisateur, groupe):
+    """Lot 19 : les matières (ids) que le compte enseigne dans ce groupe. None = toutes (l'admin)."""
+    if utilisateur.est_admin:
+        return None
+    if not groupes_enseignes(utilisateur).filter(pk=groupe.pk).exists():
+        return set()
+    return set(Enseignement.objects.filter(utilisateur=utilisateur, groupe=groupe).values_list("matiere_id", flat=True))
+
+
+def enseigne_matiere(utilisateur, groupe, matiere_id):
+    m = matieres_enseignees(utilisateur, groupe)
+    return m is None or matiere_id in m
+
+
 def destination_apres_connexion(utilisateur):
     """Où envoyer le compte quand il se connecte.
 
@@ -38,6 +52,10 @@ def destination_apres_connexion(utilisateur):
     """
     if utilisateur.doit_changer_mot_de_passe:
         return {"type": "changer_mot_de_passe"}
+    from comptes.totp import requise
+
+    if requise(utilisateur):
+        return {"type": "double_authentification"}
     if utilisateur.est_admin:
         return {"type": "admin"}
     if utilisateur.statut == utilisateur.Statut.EN_ATTENTE:

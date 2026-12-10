@@ -94,6 +94,6 @@ def test_programme_de_celery_beat():
     from config.celery import app
     programme = app.conf.beat_schedule
     assert {v["task"] for v in programme.values()} == {
-        "systeme.taches.preparer_nuit", "systeme.taches.creer_rappels", "systeme.taches.menage"}
+        "systeme.taches.preparer_nuit", "systeme.taches.creer_rappels", "systeme.taches.menage", "contenus.taches.verifier_videos"}
     nuit = next(v for v in programme.values() if v["task"].endswith("preparer_nuit"))
     assert nuit["schedule"].hour == {2}          # avant la sauvegarde de 03 h 35

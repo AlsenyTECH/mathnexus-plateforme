@@ -1,6 +1,12 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { surveillerRappels } from '../pwa'
 import { api } from '../api/client'
-import type { AujourdhuiDonnees, Indicateur, Rappel, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
+import type { AujourdhuiDonnees, Felicitation, Indicateur, ObjectifDonnees, Rappel, ResumeParcours, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
+import { aReprendre, etatCarte } from '../catalogue'
+import { Decor } from '../composants/Decor'
+import { Illustration, IllustrationParcours } from '../illustrations'
+import { matieresDe } from '../matieres'
 import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { useSession } from '../session'
 import { SeanceDuJour } from './Suivi'
@@ -48,30 +54,162 @@ export function CourbeNotes({ notes, moyenne }: { notes: TableauEleveDonnees['no
   )
 }
 
-export function VueTableauEleve({ groupe, prenom, t }: { groupe: string; prenom: string; t: TableauEleveDonnees }) {
+/** Lot 16 : félicitations, annoncées aux lecteurs d'écran (role="status"). */
+export function Felicitations({ liste }: { liste: Felicitation[] }) {
+  if (liste.length === 0) return null
+  return (
+    <div className="encart felicitations" role="status">
+      {liste.map((f) => <p key={f.type}><span aria-hidden="true">{f.type === 'objectif' ? '🎯 ' : f.type === 'note' ? '⭐ ' : '🔥 '}</span>{f.texte}</p>)}
+    </div>
+  )
+}
+
+/** Anneau de progression (objectif de la semaine). */
+function Anneau({ valeur, total }: { valeur: number; total: number }) {
+  const r = 34
+  const c = 2 * Math.PI * r
+  const part = total ? Math.min(1, valeur / total) : 0
+  return (
+    <svg className="anneau" viewBox="0 0 84 84" aria-hidden="true">
+      <circle cx="42" cy="42" r={r} className="anneau-piste" />
+      <circle cx="42" cy="42" r={r} className="anneau-rempli" strokeDasharray={`${c * part} ${c}`} transform="rotate(-90 42 42)" />
+      <text x="42" y="47" textAnchor="middle" className="anneau-texte">{valeur}/{total}</text>
+    </svg>
+  )
+}
+
+/** Lot 16 : l'objectif que l'élève se fixe pour la semaine (étapes à valider). */
+export function ObjectifSemaine({ groupe, objectif, change }: { groupe: string; objectif: ObjectifDonnees; change: () => void }) {
+  const [edition, setEdition] = useState(false)
+  const [erreur, setErreur] = useState<Error | null>(null)
+  async function fixer(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    try {
+      await api.put(`groupes/${groupe}/objectif/`, { etapes: Number(new FormData(e.currentTarget).get('etapes')) })
+      setEdition(false)
+      change()
+    } catch (err) { setErreur(err as Error) }
+  }
+  if (objectif.etapes === null || edition) {
+    return (
+      <form className="carte objectif-semaine" onSubmit={(e) => void fixer(e)}>
+        <h2>Objectif de la semaine</h2>
+        <label className="champ">Combien d’étapes veux-tu valider cette semaine ?
+          <input type="number" name="etapes" min={1} max={50} required defaultValue={objectif.etapes ?? 3} />
+        </label>
+        <button className="btn petit" type="submit">Me fixer cet objectif</button>
+        <MessageErreur erreur={erreur} />
+      </form>
+    )
+  }
+  return (
+    <div className="carte objectif-semaine objectif-anneau">
+      <Anneau valeur={Math.min(objectif.faites, objectif.etapes)} total={objectif.etapes} />
+      <div>
+        <h2>Objectif de la semaine</h2>
+        <p className="discret">{objectif.atteint ? 'Atteint : bravo !' : `${objectif.etapes} étape${objectif.etapes > 1 ? 's' : ''} à valider`}</p>
+        <BarreProgression valeur={Math.min(objectif.faites, objectif.etapes)} total={objectif.etapes} libelle="Objectif de la semaine"
+          texte={`${objectif.faites} / ${objectif.etapes}${objectif.atteint ? ' · atteint' : ''}`} />
+        <button type="button" className="lien-bouton" onClick={() => setEdition(true)}>Changer mon objectif</button>
+      </div>
+    </div>
+  )
+}
+
+/** En-tête illustré de l'accueil : bonjour, ce qu'il y a à faire, et le chapitre à reprendre. */
+function BanniereAccueil({ groupe, prenom, aFaire, parcours, action }: { groupe: string; prenom: string; aFaire: number; parcours: ResumeParcours[]; action?: ReactNode }) {
+  const r = aReprendre(parcours)
+  return (
+    <section className="banniere banniere-accueil" aria-labelledby="titre-bonjour">
+      <Decor />
+      <div className="banniere-accueil-texte">
+        <p className="banniere-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <h1 id="titre-bonjour" className="cadre-titre">Bonjour {prenom}</h1>
+        <p>{aFaire ? `${aFaire} chose${aFaire > 1 ? 's' : ''} à faire aujourd'hui.` : "Rien d'urgent aujourd'hui : avance à ton rythme."}</p>
+        {action}
+      </div>
+      {r?.reprendre && (
+        <Link className="reprendre-carte" to={`/classe/${groupe}/${r.slug}/${r.reprendre.cle}`}>
+          <span className="reprendre-vignette"><IllustrationParcours p={r} /></span>
+          <span className="reprendre-carte-corps">
+            <span className="etiquette-section">Reprendre</span>
+            <strong>{r.titre}</strong>
+            <span className="discret">{r.reprendre.titre}</span>
+            <BarreProgression valeur={r.avancement.validees} total={r.avancement.total} libelle="Progression du chapitre" texte={`${etatCarte(r).pct} %`} />
+          </span>
+        </Link>
+      )}
+    </section>
+  )
+}
+
+/** Les matières de la classe, en grandes cartes. */
+export function CartesMatieres({ groupe, parcours }: { groupe: string; parcours: ResumeParcours[] }) {
+  const matieres = matieresDe(parcours)
+  if (matieres.length === 0) return null
+  return (
+    <section aria-labelledby="titre-matieres" className="section-accueil">
+      <div className="section-tete"><h2 id="titre-matieres">Mes matières</h2><Link to={`/classe/${groupe}`}>Tous mes cours →</Link></div>
+      <div className="grille-matieres">
+        {matieres.map((m) => (
+          <Link key={m.nom} className="carte-matiere" to={`/classe/${groupe}?matiere=${encodeURIComponent(m.nom)}`}>
+            <span className="carte-matiere-dessin"><Illustration nom={m.illustration} couleur={m.couleur} /></span>
+            <span className="carte-matiere-corps">
+              <strong>{m.nom}</strong>
+              <span className="discret">{m.chapitres} chapitre{m.chapitres > 1 ? 's' : ''} · {m.validees} étape{m.validees > 1 ? 's' : ''} validée{m.validees > 1 ? 's' : ''} sur {m.etapes}</span>
+              <BarreProgression valeur={m.validees} total={m.etapes} libelle={`Progression en ${m.nom}`} texte={`${m.pct} %`} />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function VueTableauEleve({ groupe, prenom, t, recharger, parcours = [], seance, action }: {
+  groupe: string; prenom: string; t: TableauEleveDonnees; recharger?: () => void; parcours?: ResumeParcours[]; seance?: ReactNode; action?: ReactNode
+}) {
   return (
     <div className="tableau">
-      <h1 className="cadre-titre">Bonjour {prenom}</h1>
-      <p className="discret">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} · {t.travail.length} chose{t.travail.length > 1 ? 's' : ''} à faire</p>
+      <BanniereAccueil groupe={groupe} prenom={prenom} aFaire={t.travail.length} parcours={parcours} action={action} />
+      <Felicitations liste={t.felicitations ?? []} />
+      <div className="accueil-haut">
+        <div className="accueil-jour">
+          {seance}
+          <section className="carte">
+            <h2>Travail à faire</h2>
+            {t.travail.length === 0 && <p className="discret">Rien à rendre : bravo. Continue un chapitre ou révise ton carnet.</p>}
+            <ul className="liste-travail">
+              {t.travail.map((w) => (
+                <li key={w.id}>
+                  <Link to={`/classe/${groupe}/devoirs/${w.id}`}>
+                    <span className={`etiquette-section${w.statut === 'en_retard' ? ' retard' : ''}`}>
+                      {w.duree_min ? `Évaluation · ${w.duree_min} min` : w.type === 'serie' ? 'Série d’exercices' : 'Devoir'}{w.statut === 'en_retard' ? ' · en retard' : ''}
+                    </span>
+                    <strong>{w.titre}</strong>
+                    <span className="discret">{w.chapitre}{w.date_limite ? ` · avant le ${date(w.date_limite)}` : ''}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        <div className="accueil-cote">
+          {t.objectif && <ObjectifSemaine groupe={groupe} objectif={t.objectif} change={recharger ?? (() => {})} />}
+          <section className="carte">
+            <h2>Mes points faibles</h2>
+            <p className="discret">Tirés de ton carnet d’erreurs</p>
+            {t.points_faibles.length === 0 && <p className="discret">Aucun pour l’instant.</p>}
+            <ul className="liste-simple">
+              {t.points_faibles.map((f) => <li key={f.id}><strong>{f.notion}</strong> <span className="discret">· {f.source} · révisée {f.revisions} fois</span></li>)}
+            </ul>
+            <Link className="btn ghost" to={`/classe/${groupe}/carnet`}>Réviser maintenant →</Link>
+          </section>
+        </div>
+      </div>
+      <CartesMatieres groupe={groupe} parcours={parcours} />
       <Indicateurs liste={t.indicateurs} />
       <div className="tableau-grille">
-        <section className="carte">
-          <h2>Travail à faire</h2>
-          {t.travail.length === 0 && <p className="discret">Rien à rendre : bravo. Continue un chapitre ou révise ton carnet.</p>}
-          <ul className="liste-travail">
-            {t.travail.map((w) => (
-              <li key={w.id}>
-                <Link to={`/classe/${groupe}/devoirs/${w.id}`}>
-                  <span className={`etiquette-section${w.statut === 'en_retard' ? ' retard' : ''}`}>
-                    {w.duree_min ? `Évaluation · ${w.duree_min} min` : w.type === 'serie' ? 'Série d’exercices' : 'Devoir'}{w.statut === 'en_retard' ? ' · en retard' : ''}
-                  </span>
-                  <strong>{w.titre}</strong>
-                  <span className="discret">{w.chapitre}{w.date_limite ? ` · avant le ${date(w.date_limite)}` : ''}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
         <section className="carte">
           <h2>Mes notes</h2>
           <CourbeNotes notes={t.notes} moyenne={t.moyenne_classe} />
@@ -84,15 +222,6 @@ export function VueTableauEleve({ groupe, prenom, t }: { groupe: string; prenom:
               <BarreProgression valeur={c.pct} total={100} libelle={`Progression : ${c.titre}`} texte={`${c.pct} %`} />
             </div>
           ))}
-        </section>
-        <section className="carte">
-          <h2>Mes points faibles</h2>
-          <p className="discret">Tirés de ton carnet d’erreurs</p>
-          {t.points_faibles.length === 0 && <p className="discret">Aucun pour l’instant.</p>}
-          <ul className="liste-simple">
-            {t.points_faibles.map((f) => <li key={f.id}><strong>{f.notion}</strong> <span className="discret">· {f.source} · révisée {f.revisions} fois</span></li>)}
-          </ul>
-          <Link className="btn ghost" to={`/classe/${groupe}/carnet`}>Réviser maintenant →</Link>
         </section>
       </div>
     </div>
@@ -115,18 +244,31 @@ export function ListeRappels({ rappels, lire }: { rappels: Rappel[]; lire: (id: 
   )
 }
 
+/** Lot 9 : proposer les notifications (une seule fois, sur demande de l'élève). */
+function ActiverNotifications() {
+  const [etat, setEtat] = useState(typeof Notification === 'undefined' ? 'impossible' : Notification.permission)
+  useEffect(() => (etat === 'granted' ? surveillerRappels() : undefined), [etat])
+  if (etat !== 'default') return null
+  return (
+    <button type="button" className="btn ghost petit" onClick={() => void Notification.requestPermission().then(setEtat)}>
+      Recevoir mes rappels en notification
+    </button>
+  )
+}
+
 export function PageTableauEleve() {
   const { groupe = '' } = useParams()
   const { session } = useSession()
   const t = useDonnees(() => api.get<TableauEleveDonnees>(`tableau-eleve/?groupe=${groupe}`), [groupe])
   const rappels = useDonnees(() => api.get<Rappel[]>('mes-rappels/'), [])
+  const parcours = useDonnees(() => api.get<ResumeParcours[]>(`groupes/${groupe}/parcours/`), [groupe])
   return (
     <Cadre>
       {rappels.donnees && <ListeRappels rappels={rappels.donnees} lire={(id) => void api.post(`mes-rappels/${id}/lu/`).then(rappels.recharger)} />}
-      <SeanceDuJour groupe={groupe} />
       {t.chargement && <Chargement />}
       <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />
-      {t.donnees && <VueTableauEleve groupe={groupe} prenom={session?.utilisateur.prenom ?? ''} t={t.donnees} />}
+      {t.donnees && <VueTableauEleve groupe={groupe} prenom={session?.utilisateur.prenom ?? ''} t={t.donnees} recharger={t.recharger}
+        parcours={parcours.donnees ?? []} seance={<SeanceDuJour groupe={groupe} />} action={<ActiverNotifications />} />}
     </Cadre>
   )
 }
@@ -165,6 +307,10 @@ export function VueTableauProf({ groupe, t }: { groupe: string; t: TableauProfDo
       </div>
       <section className="carte">
         <h2>Résultats par devoir</h2>
+        <p className="actions">
+          <a className="btn ghost petit" href={`/api/groupes/${groupe}/notes/xlsx/`} download>Exporter les notes (Excel)</a>{' '}
+          <a className="btn ghost petit" href={`/api/groupes/${groupe}/notes/csv/`} download>CSV</a>
+        </p>
         {t.resultats.length === 0 ? <p className="discret">Les résultats apparaîtront après les premières corrections.</p> : (
           <div className="table-wrap">
             <table className="tableau-resultats" aria-label="Résultats par devoir">
