@@ -1,4 +1,5 @@
-<!-- Copie du document du projet Claude « dev-app » (au 7 décembre 2026), pour qu'il vive aussi sur GitHub.
+<!-- Copie du document du projet Claude « dev-app » (au 7 décembre 2026 ; la refonte des 9–10 décembre, lots 17 à 22, est dans le document du projet et
+     dans le CLAUDE.md), pour qu'il vive aussi sur GitHub.
      La référence reste le document du projet : en cas d'écart, c'est lui qui compte. Mettre cette copie à jour en
      même temps que lui. -->
 

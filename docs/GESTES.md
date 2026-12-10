@@ -21,3 +21,5 @@ serveur (600) ou dans les secrets GitHub. Détails des commandes : `deploiement/
 | 13 | `sudo bash deploiement/serveur/bascule.sh essai-v1` | scénario V1 réussi sur le domaine | à faire |
 | 14 | Bunny Stream (section 12) | vidéo « Prête » dans la page Vidéos | quand le compte existera |
 | 15 | MiKTeX sur le PC, `moteur pdf --dossier plateforme\<slug>` | `_pdf\<slug>.pdf` | facultatif |
+| 16 | Profs : Administration › Profs → créer un compte ou un code d'invitation `PROF-…` (classe + matière) | le prof voit ses classes et ses matières | à faire (quand un prof arrive) |
+| 17 | Bibliothèque : Espace prof › Bibliothèque → déposer les premières séries et fiches en PDF, les sujets d'examen | les élèves les voient dans le chapitre et dans « Examens et concours » | à faire |
