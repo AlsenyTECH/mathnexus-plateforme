@@ -304,3 +304,4 @@ form.objectif-semaine .btn{justify-self:start}
 .banniere + *,.indicateurs + .accueil-haut,.banniere + .indicateurs{margin-top:20px}
 .indicateurs + .accueil-haut{margin-bottom:20px}
 .aujourdhui{margin-top:20px}
+@media (max-width: 900px){.arbre{position:static;max-height:46vh;overflow-y:auto}}
