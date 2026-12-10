@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { type ContexteParcours, monterComposants } from './composants'
+import { useNavigate } from 'react-router-dom'
+import { type ContexteParcours, monterApercus, monterComposants } from './composants'
+import { resoudreLiens } from './liens'
 import { monterAutocorrections } from './autocorrection'
 import { monterEvaluations } from './evaluation'
 import { monterFigures } from './figures'
@@ -15,11 +17,17 @@ import '../style/blocs.css'
  * fonction renvoyée par useEffect les démonte quand on change d'étape (minuteurs arrêtés,
  * dernier temps de réponse envoyé).
  */
-export function Contenu({ html, prefixeNotes, contexte = null }: {
+export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVersion }: {
   html: string
   prefixeNotes: string
   contexte?: ContexteParcours | null
+  /** Lot 9 : clés des étapes du parcours, pour garder dans la plateforme les liens vers une autre étape. */
+  etapes?: string[]
+  /** Lot 9 : aperçu admin d'une version : les évaluations s'affichent avec leurs bonnes réponses. */
+  apercuVersion?: string
 }) {
+  const naviguer = useNavigate()
+  const clesEtapes = etapes?.join(' ') ?? ''
   const ref = useRef<HTMLDivElement>(null)
   const propre = useMemo(() => nettoyer(html), [html])
   // Deux chaînes plutôt que l'objet : un objet { groupe, slug } est recréé à chaque rendu, et
@@ -35,13 +43,17 @@ export function Contenu({ html, prefixeNotes, contexte = null }: {
     const demonterEvaluations = monterEvaluations(racine, prefixeNotes, rendreFormules)
     monterAutocorrections(racine, rendreFormules)
     const ctx = groupe && slug ? { groupe, slug } : null
-    const demonterComposants = monterComposants(racine, ctx, rendreFormules)
+    const demonterComposants = apercuVersion ? monterApercus(racine, apercuVersion, rendreFormules) : monterComposants(racine, ctx, rendreFormules)
+    const demonterLiens = ctx && clesEtapes
+      ? resoudreLiens(racine, clesEtapes.split(' '), (cle) => `/classe/${ctx.groupe}/${ctx.slug}/${cle}${window.location.search}`, naviguer)
+      : () => {}
     return () => {
       demonterFigures()
       demonterEvaluations()
       demonterComposants()
+      demonterLiens()
     }
-  }, [propre, prefixeNotes, groupe, slug])
+  }, [propre, prefixeNotes, groupe, slug, clesEtapes, apercuVersion, naviguer])
 
   return <div ref={ref} className="lbody" dangerouslySetInnerHTML={{ __html: propre }} />
 }

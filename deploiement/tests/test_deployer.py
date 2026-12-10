@@ -45,6 +45,8 @@ case " $* " in
         echo "FAUSSE-COPIE-DE-LA-BASE" ;;
     *" up "*)
         [ "$tete" != "${FAUX_DOCKER_CASSE:-}" ] || exit 1 ;;
+    *" ps "*)
+        [ "$tete" = "${FAUX_CELERY_ARRETE:-}" ] || echo "identifiant-du-conteneur" ;;
 esac
 exit 0
 """
@@ -113,6 +115,7 @@ class Monde:
             "MATHNEXUS_ETAT": str(self.etat),
             "MATHNEXUS_ATTENTE_VERROU": "1",
             "MATHNEXUS_ESSAIS_SITE": "1",
+            "MATHNEXUS_ATTENTE_SERVICES": "0",
             **IDENTITE,
             **env_en_plus,
         }
@@ -288,6 +291,22 @@ def test_retour_automatique_si_la_construction_echoue(monde):
     assert r.returncode != 0
     assert monde.tete() == monde.a
     assert f"retour {monde.a} ok" in monde.journal()
+
+
+def test_retour_automatique_si_worker_ou_beat_ne_tiennent_pas(monde):
+    # Décembre 2026 : worker et beat redémarraient en boucle (module manquant) alors que le site répondait ;
+    # le déploiement était vert. Désormais, ils doivent être en marche après la mise en service.
+    r = monde.lancer(ssh=f"deployer {monde.b}", FAUX_CELERY_ARRETE=monde.b)
+    assert r.returncode != 0
+    assert monde.tete() == monde.a
+    assert "worker" in r.stderr
+    assert f"retour {monde.a} ok" in monde.journal()
+
+
+def test_verifie_worker_et_beat_apres_la_mise_en_service(monde):
+    assert monde.lancer(ssh=f"deployer {monde.b}").returncode == 0
+    ps = [a for a in monde.appels() if " ps " in f" {a.split('|', 1)[1]} "]
+    assert any("worker" in a for a in ps) and any("beat" in a for a in ps)
 
 
 def test_revenir_remet_la_version_precedente(monde):

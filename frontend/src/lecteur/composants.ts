@@ -51,5 +51,53 @@ export function monterComposants(
     }
     demontages.push(monterEvaluation(element, { cle }, servicesEvaluation(contexte, rendre)))
   })
+  // Lot 7 : vidéo Bunny Stream. L'adresse du lecteur porte un jeton signé à durée limitée, délivré par le serveur
+  // après le contrôle des droits ; la vidéo elle-même ne passe jamais par la plateforme.
+  racine.querySelectorAll<HTMLElement>('[data-composant="video"]').forEach((element) => {
+    const guid = element.dataset.video ?? ''
+    element.className = 'video-bunny'
+    if (!contexte || !/^[A-Za-z0-9-]{1,64}$/.test(guid)) {
+      element.textContent = 'Vidéo : elle se regarde depuis la classe.'
+      return
+    }
+    let actif = true
+    element.textContent = 'Chargement de la vidéo…'
+    api.get<{ url: string; titre: string }>(`groupes/${contexte.groupe}/parcours/${contexte.slug}/videos/${guid}/`)
+      .then(({ url, titre }) => {
+        if (!actif || !url.startsWith('https://iframe.mediadelivery.net/')) return
+        const cadre = document.createElement('iframe')
+        cadre.src = url
+        cadre.title = titre
+        cadre.loading = 'lazy'
+        cadre.allow = 'encrypted-media; picture-in-picture; fullscreen'
+        cadre.allowFullscreen = true
+        element.replaceChildren(cadre)
+      })
+      .catch(() => { if (actif) element.textContent = 'Vidéo bientôt disponible.' })
+    demontages.push(() => { actif = false })
+  })
   return () => demontages.forEach((demonter) => demonter())
+}
+
+/** Lot 9 : aperçu admin — chaque évaluation affichée en lecture seule, bonnes réponses cochées, explications. */
+export function monterApercus(racine: HTMLElement, version: string, rendre: (el: HTMLElement) => void): () => void {
+  let actif = true
+  racine.querySelectorAll<HTMLElement>('[data-composant="evaluation"]').forEach((element) => {
+    const cle = element.dataset.cle ?? ''
+    element.className = 'evd apercu-evaluation'
+    element.textContent = 'Chargement de l’évaluation…'
+    api.get<{ titre: string; duree_min: number | null; seuil: number | null; questions: { enonce: string; choix: string[]; bonnes: number[]; points: number; explication: string }[] }>(
+      `admin/contenus/versions/${version}/evaluations/${cle}/`,
+    ).then((ev) => {
+      if (!actif) return
+      const parts = [`<p class="lab">Aperçu : ${ev.titre.replace(/[<>&]/g, '')}${ev.duree_min ? ` · ${ev.duree_min} min` : ''}${ev.seuil !== null ? ` · seuil ${ev.seuil}` : ''}</p><ol>`]
+      for (const q of ev.questions) {
+        parts.push(`<li>${q.enonce}<ul>${q.choix.map((c, i) => `<li class="${q.bonnes.includes(i) ? 'bonne' : ''}">${q.bonnes.includes(i) ? '✓ ' : ''}${c}</li>`).join('')}</ul>${q.explication ? `<div class="explication">${q.explication}</div>` : ''}</li>`)
+      }
+      parts.push('</ol>')
+      element.innerHTML = nettoyer(parts.join(''))
+      rendre(element)
+    }).catch(() => { if (actif) element.textContent = `Évaluation « ${cle} » : aperçu indisponible.` })
+  })
+  return () => { actif = false }
 }

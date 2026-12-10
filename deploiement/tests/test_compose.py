@@ -139,3 +139,15 @@ def test_les_fichiers_d_un_poste_de_developpement_n_entrent_pas_dans_l_image():
     # backend/fichiers peut contenir des photos d'essai (ou réelles) : jamais dans l'image Docker.
     lignes = (RACINE / "backend" / ".dockerignore").read_text(encoding="utf-8").split()
     assert "fichiers/" in lignes
+
+
+def test_celery_worker_et_beat_sans_ports_ni_fichiers(services):
+    # Lot 6 : un worker et un seul beat, même image que l'API, après une API prête (migrations faites).
+    for nom in ("worker", "beat"):
+        s = services[nom]
+        assert not s.get("ports")
+        assert "fichiers" not in {v.get("source") for v in s.get("volumes", [])}
+        assert s["environment"]["REDIS_URL"].startswith("redis://redis:")
+        assert s["depends_on"]["api"]["condition"] == "service_healthy"
+    assert services["worker"]["command"][:4] == ["celery", "-A", "config", "worker"]
+    assert services["beat"]["command"][:4] == ["celery", "-A", "config", "beat"]

@@ -6,20 +6,37 @@ from contenus import vues as ct
 from devoirs import vues as dv
 from evaluations import vues as ev
 from organisations import vues as o
+from organisations import vues_profs as op
+from ressources import bibliotheque as bi
 from progression import vues as pr
 from suivi import vues as sv
+from suivi import tableaux as tb
+from comptes import vues_totp as ct2
+from contenus import vues_videos as vv
+from suivi import outils as so
 from systeme import vues as sy
+from ressources import vues as rs
+from ressources import banque as bq
+from seances import vues as se
 
 api = [
     # Santé (moniteur de disponibilité) et erreurs du navigateur (lot 1g)
     path("sante/", sy.Sante.as_view()),
     path("erreurs-client/", sy.ErreursClient.as_view()),
+    path("mes-rappels/", sy.MesRappels.as_view()),
+    path("mes-rappels/<uuid:pk>/lu/", sy.RappelLu.as_view()),
     # Session
     path("auth/csrf/", c.JetonCsrf.as_view()),
     path("auth/session/", c.EtatSession.as_view()),
     path("auth/inscription/", c.Inscription_.as_view()),
     path("auth/connexion/", c.Connexion.as_view()),
     path("auth/deconnexion/", c.Deconnexion.as_view()),
+    path("auth/totp/", ct2.CodeConnexion.as_view()),
+    path("moi/totp/", ct2.EtatTotp.as_view()),
+    path("moi/totp/enrolement/", ct2.Enrolement.as_view()),
+    path("moi/totp/activer/", ct2.Activer.as_view()),
+    path("moi/totp/codes-secours/", ct2.NouveauxCodesSecours.as_view()),
+    path("moi/totp/desactiver/", ct2.Desactiver.as_view()),
     # Mon compte
     path("moi/", c.Moi.as_view()),
     path("moi/mot-de-passe/", c.ChangerMotDePasse.as_view()),
@@ -44,6 +61,7 @@ api = [
     # Devoirs : le prof donne du travail et corrige, l'élève rend et lit sa correction
     path("groupes/<uuid:pk>/devoirs/", dv.DevoirsDuGroupe.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/evaluations/", dv.EvaluationsDuParcours.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/videos/<str:guid>/", vv.LectureVideo.as_view()),
     path("devoirs/<uuid:pk>/", dv.DetailDevoir.as_view()),
     path("devoirs/<uuid:pk>/rendu/", dv.RendreDevoir.as_view()),
     path("devoirs/<uuid:pk>/rendu/photos/", dv.PhotosDuRendu.as_view()),
@@ -60,9 +78,38 @@ api = [
     path("carnet/", ev.Carnet.as_view()),
     path("carnet/<uuid:pk>/repondre/", ev.RepondreCarnet.as_view()),
     path("groupes/<uuid:pk>/seance/", sv.SeanceDuJour.as_view()),
+    # Tableaux de bord (lot 14)
+    path("tableau-eleve/", tb.TableauEleve.as_view()),
+    path("groupes/<uuid:pk>/tableau-prof/", tb.TableauProf.as_view()),
+    path("aujourdhui/", tb.Aujourdhui.as_view()),
+    path("groupes/<uuid:pk>/notes/<str:type>/", so.ExporterNotes.as_view()),
+    path("groupes/<uuid:pk>/objectif/", so.ObjectifSemaine.as_view()),
+    path("banque/", bq.Banque.as_view()),
+    path("banque/notions/", bq.NotionsBanque.as_view()),
+    path("banque/<uuid:pk>/", bq.DetailExercice.as_view()),
     path("groupes/<uuid:pk>/suivi/", sv.TableauDeClasse.as_view()),
     path("groupes/<uuid:pk>/eleves/<uuid:eleve_id>/", sv.FicheEleve.as_view()),
     path("groupes/<uuid:pk>/eleves/<uuid:eleve_id>/bilan/", sv.BilanParent.as_view()),
+    # Séries d'exercices d'un parcours (lot 10)
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/series/", rs.SeriesDuParcours.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/evaluations-chapitre/", ev.EvaluationsDuChapitre.as_view()),
+    path("series/<uuid:pk>/", rs.DetailSerie.as_view()),
+    path("groupes/<uuid:pk>/ressources/", bi.RessourcesDeLaClasse.as_view()),
+    path("ressources/<uuid:pk>/enonce/", bi.EnonceRessource.as_view()),
+    path("ressources/<uuid:pk>/corrige/", bi.CorrigeRessource.as_view()),
+    path("bibliotheque/", bi.Bibliotheque.as_view()),
+    path("bibliotheque/ressources/", bi.RessourcesBibliotheque.as_view()),
+    path("bibliotheque/ressources/<uuid:pk>/", bi.DetailRessource.as_view()),
+    path("series/<uuid:pk>/enonce/", rs.EnonceSerie.as_view()),
+    path("series/<uuid:pk>/corrige/", rs.CorrigeSerie.as_view()),
+    # Séance en direct et « Je ne comprends pas » (lot 15)
+    path("groupes/<uuid:pk>/direct/", se.Direct.as_view()),
+    path("groupes/<uuid:pk>/direct/questions/", se.QuestionsDirect.as_view()),
+    path("direct/questions/<uuid:qid>/", se.DetailQuestionDirect.as_view()),
+    path("direct/questions/<uuid:qid>/reponse/", se.RepondreDirect.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/etapes/<slug:cle>/je-ne-comprends-pas/", se.JeNeComprendsPas.as_view()),
+    path("groupes/<uuid:pk>/questions-eleves/", se.QuestionsEleves.as_view()),
+    path("questions-eleves/<uuid:pk>/", se.DetailQuestionEleve.as_view()),
     # Vitrine publique
     path("public/parcours/<slug:slug>/etapes/<slug:cle>/", ct.EtapePublique.as_view()),
     # Administration
@@ -76,15 +123,28 @@ api = [
     path("admin/groupes/", o.GroupesAdmin.as_view()),
     path("admin/groupes/<uuid:pk>/", o.GroupeAdmin.as_view()),
     path("admin/groupes/<uuid:pk>/regenerer-code/", o.RegenererCode.as_view()),
+    path("admin/groupes/<uuid:pk>/dupliquer/", o.DupliquerGroupe.as_view()),
     path("admin/groupes/<uuid:pk>/importer/", o.ImporterEleves.as_view()),
     path("admin/groupes/<uuid:pk>/profs/", o.AjouterProf.as_view()),
+    path("admin/matieres/", op.MatieresAdmin.as_view()),
+    path("admin/profs/", op.ProfsAdmin.as_view()),
+    path("admin/profs/<uuid:pk>/affectations/", op.AffectationsProf.as_view()),
+    path("admin/profs/<uuid:pk>/affectations/<uuid:affectation>/", op.AffectationProf.as_view()),
+    path("admin/invitations-profs/", op.InvitationsProfs.as_view()),
+    path("admin/invitations-profs/<uuid:pk>/", op.InvitationProfAdmin.as_view()),
     path("admin/groupes/<uuid:pk>/parcours/", ct.RattacherParcours.as_view()),
     path("admin/groupes/<uuid:pk>/parcours/<slug:slug>/", ct.DetacherParcours.as_view()),
     path("admin/contenus/import/", ct.ImporterPaquet.as_view()),
+    path("admin/videos/", vv.VideosAdmin.as_view()),
+    path("admin/videos/<uuid:pk>/", vv.DetailVideoAdmin.as_view()),
+    path("admin/videos/<uuid:pk>/envoyee/", vv.VideoEnvoyee.as_view()),
     path("admin/contenus/parcours/", ct.ParcoursAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/", ct.VersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/etapes/<slug:cle>/", ct.EtapeVersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/publier/", ct.PublierVersion.as_view()),
+    path("admin/contenus/versions/<uuid:pk>/relecture/", ct.RelireVersion.as_view()),
+    path("admin/tableau/", sy.TableauAdmin.as_view()),
+    path("admin/contenus/versions/<uuid:pk>/evaluations/<slug:cle>/", ct.EvaluationVersionAdmin.as_view()),
 ]
 
 urlpatterns = [

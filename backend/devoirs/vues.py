@@ -40,6 +40,8 @@ def _resume_devoir(d, masquer_sujet=False):
         "parcours": d.parcours.slug if d.parcours_id else None,
         "parcours_titre": d.parcours.titre if d.parcours_id else None,
         "cle_etape": d.cle_etape or None, "cle_evaluation": d.cle_evaluation or None,
+        "serie": {"id": str(d.serie_id), "titre": d.serie.titre} if d.serie_id and not masquer_sujet else None,
+        "bareme": d.bareme,
         "eleve": str(d.eleve_id) if d.eleve_id else None,
         "eleve_nom": f"{d.eleve.prenom} {d.eleve.nom}" if d.eleve_id else None,
         "cree_le": d.cree_le,
@@ -61,6 +63,7 @@ def _rendu(rendu):
         "commentaire": rendu.commentaire if rendu.corrige_le else "",
         "correction": rendu.correction if rendu.corrige_le else "",
         "corrige_le": rendu.corrige_le,
+        "points_bareme": rendu.points_bareme if rendu.corrige_le else [],
         "photos": _photos(rendu, Photo.Cote.ELEVE),
         "photos_correction": _photos(rendu, Photo.Cote.CORRECTION) if rendu.corrige_le else [],
     }
@@ -72,7 +75,7 @@ def _rendu_prof(rendu):
         return None
     donnees = _rendu(rendu)
     donnees.update(
-        commentaire=rendu.commentaire, correction=rendu.correction,
+        commentaire=rendu.commentaire, correction=rendu.correction, points_bareme=rendu.points_bareme,
         photos_correction=_photos(rendu, Photo.Cote.CORRECTION),
     )
     return donnees
@@ -96,6 +99,28 @@ class DevoirSerializer(serializers.Serializer):
     date_limite = serializers.DateTimeField(required=False, allow_null=True)
     note_sur = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, min_value=1, max_value=1000)
     duree_min = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=600)
+    serie = serializers.UUIDField(required=False, allow_null=True)
+    bareme = serializers.ListField(child=serializers.DictField(), required=False, max_length=30)
+
+    def validate_bareme(self, lignes):
+        """Lot 9 : chaque ligne {intitule (1 à 120 caractères), points (> 0, par quarts de point)}."""
+        propres = []
+        for i, l in enumerate(lignes, 1):
+            intitule = str(l.get("intitule", "")).strip()
+            try:
+                points = float(l.get("points"))
+            except (TypeError, ValueError):
+                points = -1
+            if not intitule or len(intitule) > 120 or points <= 0 or points * 4 != int(points * 4) or set(l) - {"intitule", "points"}:
+                raise serializers.ValidationError(f"Ligne {i} : un intitulé (120 caractères au plus) et des points (> 0, par quarts).")
+            propres.append({"intitule": intitule, "points": int(points) if points == int(points) else points})
+        return propres
+
+    def validate(self, d):
+        bareme = d.get("bareme")
+        if bareme and sum(l["points"] for l in bareme) > float(d.get("note_sur") or 20):
+            raise serializers.ValidationError({"bareme": "Le total du barème dépasse la note maximale."})
+        return d
 
 
 def _preparer(groupe, donnees):
@@ -106,6 +131,7 @@ def _preparer(groupe, donnees):
     }
     if "note_sur" in donnees:
         champs["note_sur"] = donnees["note_sur"]
+    champs["bareme"] = donnees.get("bareme") or []
     titre = (donnees.get("titre") or "").strip()
     if donnees.get("eleve"):
         eleve = Utilisateur.objects.filter(
@@ -116,6 +142,14 @@ def _preparer(groupe, donnees):
         champs["eleve"] = eleve
     else:
         champs["eleve"] = None
+    if donnees["type"] == Devoir.Type.SERIE:  # lot 10 : une série d'exercices de la classe
+        from ressources.models import Serie
+
+        serie = Serie.objects.filter(pk=donnees.get("serie"), groupe=groupe).select_related("parcours").first()
+        if serie is None:
+            raise ValidationError({"serie": "Série introuvable dans cette classe."})
+        champs.update(parcours=serie.parcours, serie=serie, cle_etape="", cle_evaluation="", titre=titre or serie.titre)
+        return champs
     if donnees["type"] == Devoir.Type.LIBRE:
         if not titre:
             raise ValidationError({"titre": "Donne un titre au travail."})
@@ -341,6 +375,8 @@ class CorrectionSerializer(serializers.Serializer):
     commentaire = serializers.CharField(required=False, allow_blank=True, max_length=10_000)
     correction = serializers.CharField(required=False, allow_blank=True, max_length=50_000)
     rendre = serializers.BooleanField(required=False, default=False, help_text="Rendre la copie corrigée à l'élève")
+    points_bareme = serializers.ListField(child=serializers.DecimalField(max_digits=6, decimal_places=2, min_value=0),
+                                          required=False, max_length=30)
 
 
 class CopieEleve(APIView):
@@ -359,11 +395,20 @@ class CopieEleve(APIView):
         s = CorrectionSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         v = s.validated_data
+        if "points_bareme" in v:  # lot 9 : la note est la somme des points, ligne par ligne du barème
+            pts = v["points_bareme"]
+            if len(pts) != len(devoir.bareme):
+                raise ValidationError({"points_bareme": f"{len(devoir.bareme)} ligne(s) attendue(s)."})
+            for i, (p, ligne) in enumerate(zip(pts, devoir.bareme), 1):
+                if p > ligne["points"] or p * 4 != int(p * 4):
+                    raise ValidationError({"points_bareme": f"Ligne {i} : de 0 à {ligne['points']}, par quarts de point."})
+            v["note"] = sum(pts)
+            v["points_bareme"] = [int(p) if p == int(p) else float(p) for p in pts]
         if v.get("note") is not None and v["note"] > devoir.note_sur:
             raise ValidationError({"note": f"La note ne peut pas dépasser {nombre(devoir.note_sur):g}."})
         with transaction.atomic():
             rendu, _ = Rendu.objects.select_for_update().get_or_create(devoir=devoir, eleve=eleve)
-            for champ in ("note", "commentaire", "correction"):
+            for champ in ("note", "commentaire", "correction", "points_bareme"):
                 if champ in v:
                     setattr(rendu, champ, v[champ])
             if v["rendre"]:

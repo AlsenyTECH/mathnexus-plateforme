@@ -5,6 +5,7 @@ Vocabulaire générique, pour servir Mathnexus aujourd'hui et SANGEL demain :
 - un Groupe = une classe (Terminale S2 2026-2027), plus tard une filière-niveau (L1 Maths FST) ;
 - une Inscription = le lien entre un compte et un groupe, avec son rôle et son statut.
 """
+import datetime
 import secrets
 import unicodedata
 import uuid
@@ -135,3 +136,83 @@ class Inscription(models.Model):
         self.valide_par = par
         self.valide_le = timezone.now()
         self.save(update_fields=["statut", "valide_par", "valide_le"])
+
+
+class Enseignement(models.Model):
+    """Lot 19 : un prof enseigne UNE matière dans UNE classe (et non toute la classe).
+
+    Il faut aussi son inscription « prof » validée dans la classe (elle lui donne la liste des élèves) ; ses
+    droits sur un parcours (progression, ouverture des étapes, séries…) dépendent de la matière du parcours.
+    L'admin n'en a pas besoin : il voit tout.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="enseignements")
+    groupe = models.ForeignKey(Groupe, on_delete=models.CASCADE, related_name="enseignements")
+    matiere = models.ForeignKey("contenus.Matiere", on_delete=models.PROTECT, related_name="enseignements")
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["groupe", "matiere"]
+        constraints = [
+            models.UniqueConstraint(fields=["utilisateur", "groupe", "matiere"], name="un_enseignement_par_matiere"),
+        ]
+
+    def __str__(self):
+        return f"{self.utilisateur} enseigne {self.matiere} en {self.groupe}"
+
+
+def _empreinte(code: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(code.strip().upper().encode()).hexdigest()
+
+
+class InvitationProf(models.Model):
+    """Lot 19 : un code que l'admin donne à un prof pour créer lui-même son compte.
+
+    Le code n'est montré qu'une fois, à la création ; seule son empreinte est gardée. Il sert une seule fois et
+    expire (7 jours par défaut). Le compte créé avec lui est actif tout de suite, prof de la classe pour la matière.
+    """
+
+    PREFIXE = "PROF-"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empreinte = models.CharField(max_length=64, unique=True)
+    groupe = models.ForeignKey(Groupe, on_delete=models.CASCADE, related_name="invitations_profs")
+    matiere = models.ForeignKey("contenus.Matiere", on_delete=models.PROTECT, related_name="+")
+    cree_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    expire_le = models.DateTimeField()
+    utilisee_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    utilisee_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-cree_le"]
+
+    @classmethod
+    def creer(cls, groupe, matiere, par, jours=7):
+        """Renvoie (invitation, code en clair) : le code ne sera plus jamais lisible ensuite."""
+        code = f"{cls.PREFIXE}{generer_suffixe(4)}-{generer_suffixe(4)}"
+        inv = cls.objects.create(
+            empreinte=_empreinte(code), groupe=groupe, matiere=matiere, cree_par=par,
+            expire_le=timezone.now() + datetime.timedelta(days=jours),
+        )
+        return inv, code
+
+    @classmethod
+    def valide(cls, code: str):
+        """L'invitation encore utilisable pour ce code, ou None."""
+        if not code or not code.strip().upper().startswith(cls.PREFIXE):
+            return None
+        return cls.objects.filter(
+            empreinte=_empreinte(code), utilisee_le__isnull=True, expire_le__gt=timezone.now(), groupe__archive=False,
+        ).select_related("groupe", "matiere").first()
+
+    @property
+    def etat(self):
+        if self.utilisee_le:
+            return "utilisee"
+        return "expiree" if self.expire_le <= timezone.now() else "active"

@@ -49,12 +49,23 @@ class InscriptionSerializer(serializers.Serializer):
         valeur = (valeur or "").strip().upper()
         if not valeur:
             return None
+        from organisations.models import InvitationProf
+
+        if valeur.startswith(InvitationProf.PREFIXE):  # lot 19 : code d'invitation d'un prof
+            invitation = InvitationProf.valide(valeur)
+            if invitation is None:
+                raise serializers.ValidationError("Code d'invitation inconnu, déjà utilisé ou expiré.")
+            return invitation
         groupe = Groupe.objects.filter(code_inscription=valeur, archive=False, inscriptions_ouvertes=True).first()
         if groupe is None:
             raise serializers.ValidationError("Code de classe inconnu ou fermé.")
         return groupe
 
     def validate(self, donnees):
+        from organisations.models import InvitationProf
+
+        if isinstance(donnees.get("code_classe"), InvitationProf) and donnees["est_mineur"]:
+            raise serializers.ValidationError({"est_mineur": "Un compte de prof ne peut pas être celui d'un mineur."})
         if donnees["est_mineur"]:
             if not donnees.get("telephone_parent"):
                 raise serializers.ValidationError({"telephone_parent": "Obligatoire pour un élève mineur."})
@@ -102,14 +113,26 @@ class ChangementMotDePasseSerializer(serializers.Serializer):
 class MoiSerializer(serializers.ModelSerializer):
     classes_eleve = serializers.SerializerMethodField()
     enseigne = serializers.SerializerMethodField()
+    totp_active = serializers.SerializerMethodField()
+    totp_requis = serializers.SerializerMethodField()
 
     class Meta:
         model = Utilisateur
         fields = [
             "id", "prenom", "nom", "telephone", "email", "statut", "doit_changer_mot_de_passe", "est_admin",
-            "classes_eleve", "enseigne",
+            "classes_eleve", "enseigne", "totp_active", "totp_requis",
         ]
         read_only_fields = fields
+
+    def get_totp_active(self, u):
+        from .totp import active
+
+        return active(u)
+
+    def get_totp_requis(self, u):
+        from .totp import requise
+
+        return requise(u)
 
     def get_classes_eleve(self, u):
         """Les classes où le compte travaille comme élève : sert au bouton « Espace élève »."""

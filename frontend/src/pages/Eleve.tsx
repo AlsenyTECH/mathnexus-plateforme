@@ -1,43 +1,44 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
-import type { EtapeLue, EtapeSommaire, Groupe, ResumeParcours, Sommaire } from '../api/types'
+import type { EtapeLue, EtapeSommaire, Groupe, RessourceDoc, ResumeParcours, Sommaire } from '../api/types'
 import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
 import { Contenu } from '../lecteur/Contenu'
 import { useSession } from '../session'
-import { etapeAReprendre, numeroterEtapes } from '../utilitaires'
-import { MesDevoirs } from './Devoirs'
-import { SeanceDuJour } from './Suivi'
+import { numeroterEtapes } from '../utilitaires'
+import { BandeauVueEleve, cibleClavier, useVue } from '../vueEleve'
+import { JeNeComprendsPas } from './Direct'
+import { Catalogue } from './Catalogue'
 
 const RAISONS: Record<string, string> = {
   premium: 'Offre Premium',
   pas_encore_ouverte: 'Pas encore ouverte',
 }
 
+/** Lot 14 : un rappel compact en tête de « Mes cours » ; le détail est dans le tableau de bord. */
+function AujourdhuiEleve({ groupe }: { groupe: string }) {
+  const s = useDonnees(() => api.get<{ devoirs: unknown[]; revisions: number }>(`groupes/${groupe}/seance/`), [groupe])
+  const n = (s.donnees?.devoirs?.length ?? 0) + (s.donnees?.revisions ?? 0)
+  if (!s.donnees || n === 0) return null
+  return (
+    <Link className="rappel-jour" to={`/classe/${groupe}/tableau`}>
+      <strong>Aujourd'hui : {n} chose{n > 1 ? 's' : ''} à faire</strong> <span>Voir mon tableau de bord →</span>
+    </Link>
+  )
+}
+
 export function TableauDeBordClasse() {
   const { groupe = '' } = useParams()
   const g = useDonnees(() => api.get<Groupe>(`groupes/${groupe}/`), [groupe])
   const parcours = useDonnees(() => api.get<ResumeParcours[]>(`groupes/${groupe}/parcours/`), [groupe])
+  const sujets = useDonnees(() => api.get<RessourceDoc[]>(`groupes/${groupe}/ressources/?type=sujet`), [groupe])
   return (
-    <Cadre titre={g.donnees ? `${g.donnees.nom} · ${g.donnees.annee_libelle}` : undefined}>
+    <Cadre>
+      {g.donnees && <p className="fil">{g.donnees.nom} · {g.donnees.annee_libelle}</p>}
+      <AujourdhuiEleve groupe={groupe} />
       {(g.chargement || parcours.chargement) && <Chargement />}
-      <MessageErreur erreur={g.erreur ?? parcours.erreur} />
-      <SeanceDuJour groupe={groupe} />
-      <MesDevoirs groupe={groupe} />
-      <h2>Mes parcours</h2>
-      {parcours.donnees?.length === 0 && <p className="encart">Aucun parcours n'est encore ouvert dans ta classe.</p>}
-      <ul className="liste-cartes">
-        {parcours.donnees?.map((p) => (
-          <li key={p.slug}>
-            <Link className="carte-parcours" to={`/classe/${groupe}/${p.slug}`}>
-              <span className="carte-matiere">{p.matiere}</span>
-              <strong>{p.titre}</strong>
-              {p.description && <span className="carte-desc">{p.description}</span>}
-              <BarreAvancement {...p.avancement} />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <MessageErreur erreur={g.erreur ?? parcours.erreur} onReessayer={() => { g.recharger(); parcours.recharger() }} />
+      {parcours.donnees && <Catalogue groupe={groupe} parcours={parcours.donnees} sujets={sujets.donnees ?? []} />}
     </Cadre>
   )
 }
@@ -68,7 +69,7 @@ function LigneEtape({ e, numero, href, actuelle }: { e: EtapeSommaire; numero: n
   )
 }
 
-function ListeEtapes({ s, groupe, actuelle }: { s: Sommaire; groupe: string; actuelle?: string }) {
+function ListeEtapes({ s, groupe, actuelle, suffixe = '' }: { s: Sommaire; groupe: string; actuelle?: string; suffixe?: string }) {
   const numeros = numeroterEtapes(s)
   return (
     <>
@@ -78,40 +79,12 @@ function ListeEtapes({ s, groupe, actuelle }: { s: Sommaire; groupe: string; act
           <ol className="nav-list">
             {p.etapes.map((e) => (
               <LigneEtape key={e.cle} e={e} numero={numeros[e.cle]} actuelle={e.cle === actuelle}
-                href={`/classe/${groupe}/${s.slug}/${e.cle}`} />
+                href={`/classe/${groupe}/${s.slug}/${e.cle}${suffixe}`} />
             ))}
           </ol>
         </div>
       ))}
     </>
-  )
-}
-
-export function SommaireParcours() {
-  const { groupe = '', slug = '' } = useParams()
-  const { donnees: s, erreur, chargement } = useDonnees(() => api.get<Sommaire>(`groupes/${groupe}/parcours/${slug}/`), [groupe, slug])
-  const reprendre = s ? etapeAReprendre(s) : null
-  return (
-    <Cadre titre={s?.titre}>
-      {chargement && <Chargement />}
-      <MessageErreur erreur={erreur} />
-      {s && (
-        <div className="sommaire">
-          <p className="fil">
-            <Link to={`/classe/${groupe}`}>← Ma classe</Link>
-          </p>
-          <BarreAvancement {...s.avancement} />
-          {reprendre && (
-            <Link className="btn" to={`/classe/${groupe}/${slug}/${reprendre}`}>
-              {s.avancement.validees ? 'Reprendre' : 'Commencer le parcours'} →
-            </Link>
-          )}
-          <nav aria-label="Sommaire du parcours" className="sommaire-liste">
-            <ListeEtapes s={s} groupe={groupe} />
-          </nav>
-        </div>
-      )}
-    </Cadre>
   )
 }
 
@@ -123,13 +96,42 @@ export function LecteurEtape() {
   const [menuPour, setMenuPour] = useState<string | null>(null)
   const menuOuvert = menuPour === cle
   const setMenuOuvert = (ouvert: boolean) => setMenuPour(ouvert ? cle : null)
-  const sommaire = useDonnees(() => api.get<Sommaire>(`groupes/${groupe}/parcours/${slug}/`), [groupe, slug])
-  const etape = useDonnees(() => api.get<EtapeLue>(`groupes/${groupe}/parcours/${slug}/etapes/${cle}/`), [groupe, slug, cle])
+  const vue = useVue()
+  const q = vue.suffixe
+  const sommaire = useDonnees(() => api.get<Sommaire>(`groupes/${groupe}/parcours/${slug}/${vue.eleve ? '?vue=eleve' : ''}`), [groupe, slug, vue.eleve])
+  const etape = useDonnees(() => api.get<EtapeLue>(`groupes/${groupe}/parcours/${slug}/etapes/${cle}/${vue.eleve ? '?vue=eleve' : ''}`), [groupe, slug, cle, vue.eleve])
   const [validation, setValidation] = useState(false)
+  const u = session?.utilisateur
+  const peutProjeter = Boolean(u && (u.est_admin || u.enseigne))
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [cle])
+
+  // Mode présentation (lot 11) : plein écran, grande police, flèches pour changer d'étape, Échap pour sortir.
+  useEffect(() => {
+    if (!vue.projeter) return
+    const e = etape.donnees
+    function touche(ev: KeyboardEvent) {
+      if (!e || (ev.target as HTMLElement | null)?.closest('input, textarea, select')) return
+      const cible = cibleClavier(ev.key, e)
+      if (!cible) return
+      ev.preventDefault()
+      if (cible === 'quitter') quitterProjection()
+      else naviguer(`/classe/${groupe}/${slug}/${cible}${q}`)
+    }
+    window.addEventListener('keydown', touche)
+    return () => window.removeEventListener('keydown', touche)
+  })
+
+  function projeter() {
+    document.documentElement.requestFullscreen?.().catch(() => {})
+    naviguer(`/classe/${groupe}/${slug}/${cle}${q ? `${q}&projeter=1` : '?projeter=1'}`)
+  }
+  function quitterProjection() {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
+    naviguer(`/classe/${groupe}/${slug}/${cle}${vue.eleve ? '?vue=eleve' : ''}`)
+  }
 
   const e = etape.donnees
   const s = sommaire.donnees
@@ -137,6 +139,10 @@ export function LecteurEtape() {
 
   async function compris() {
     if (!e) return
+    if (vue.eleve) { // vue élève du prof : rien n'est enregistré, on passe à la suite
+      naviguer(e.suivante ? `/classe/${groupe}/${slug}/${e.suivante}${q}` : `/classe/${groupe}/${slug}${q}`)
+      return
+    }
     setValidation(true)
     try {
       await api.post(`groupes/${groupe}/parcours/${slug}/etapes/${cle}/valider/`)
@@ -148,7 +154,8 @@ export function LecteurEtape() {
   }
 
   return (
-    <div className="app">
+    <div className={`app${vue.projeter ? ' presentation' : ''}`}>
+      {vue.eleve && <BandeauVueEleve retour={`/prof/${groupe}/${slug}`} />}
       <div className="topbar">
         <button type="button" className="btn ghost" aria-controls="side" aria-expanded={menuOuvert}
           onClick={() => setMenuOuvert(!menuOuvert)}>
@@ -172,7 +179,7 @@ export function LecteurEtape() {
           </div>
         </div>
         {s && <BarreAvancement {...s.avancement} />}
-        {s && <ListeEtapes s={s} groupe={groupe} actuelle={cle} />}
+        {s && <ListeEtapes s={s} groupe={groupe} actuelle={cle} suffixe={q} />}
       </nav>
       <main className="main">
         {etape.chargement && <Chargement />}
@@ -180,7 +187,7 @@ export function LecteurEtape() {
           <section className="lesson">
             <div className="encart">
               <p>{erreurEtape.message}</p>
-              <Link className="btn ghost" to={`/classe/${groupe}/${slug}`}>Retour au sommaire</Link>
+              <Link className="btn ghost" to={`/classe/${groupe}/${slug}${q}`}>Retour au sommaire</Link>
             </div>
           </section>
         )}
@@ -192,14 +199,19 @@ export function LecteurEtape() {
                 {e.duree_min && <span className="meta">{e.duree_min} min</span>}
               </p>
               <h2>{e.titre}</h2>
+              {peutProjeter && (vue.projeter
+                ? <button type="button" className="btn ghost petit sortir-projection" onClick={quitterProjection}>Quitter la présentation (Échap)</button>
+                : <button type="button" className="btn ghost petit" onClick={projeter}>Mode présentation</button>)}
             </header>
-            <Contenu html={e.html} prefixeNotes={`note:${session?.utilisateur.id}:${slug}`} contexte={{ groupe, slug }} />
+            <Contenu html={e.html} prefixeNotes={`note:${session?.utilisateur.id}:${slug}`} contexte={{ groupe, slug }}
+              etapes={s?.parties.flatMap((p) => p.etapes.map((x) => x.cle))} />
+            {!vue.eleve && !vue.projeter && !peutProjeter && <JeNeComprendsPas groupe={groupe} slug={slug} cle={cle} />}
           </section>
         )}
         {e && !etape.chargement && (
           <div className="pager">
             {e.precedente ? (
-              <Link className="btn ghost" to={`/classe/${groupe}/${slug}/${e.precedente}`}>← Étape précédente</Link>
+              <Link className="btn ghost" to={`/classe/${groupe}/${slug}/${e.precedente}${q}`}>← Étape précédente</Link>
             ) : <span />}
             <div className="right">
               {e.validee && <p className="done-note">Étape validée</p>}

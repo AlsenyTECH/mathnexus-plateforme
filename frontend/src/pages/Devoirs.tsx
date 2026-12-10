@@ -14,9 +14,9 @@ import type {
   CopieACorriger, CopieEleve, DevoirEleve, DevoirProf, EtatDevoir, EvaluationResume, Membre, PhotoCopie,
   PieceJointe, Rendu, ResumeParcours, Sommaire, StatutDevoir, SuiviDevoir, TypeDevoir,
 } from '../api/types'
-import { Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
+import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { rendreFormules } from '../lecteur/maths'
-import { adresse, compresserImage, lienWhatsApp } from '../utilitaires'
+import { adresse, compresserImage, lienWhatsApp, lireBareme, messageRappel } from '../utilitaires'
 import { AnnoterPhoto } from './Annotation'
 
 // --- Petits morceaux communs ------------------------------------------------------------
@@ -41,7 +41,7 @@ export function BadgeStatut({ statut }: { statut: StatutDevoir }) {
   return <span className={CLASSES_BADGE[statut]}>{LIBELLES[statut]}</span>
 }
 
-const TYPES: Record<TypeDevoir, string> = { etape: 'Étape', evaluation: 'Évaluation', libre: 'Travail' }
+const TYPES: Record<TypeDevoir, string> = { etape: 'Étape', evaluation: 'Évaluation', libre: 'Travail', serie: 'Série' }
 
 export function dateCourte(iso: string | null): string {
   if (!iso) return 'sans date limite'
@@ -57,7 +57,7 @@ function resultat(e: EtatDevoir, noteSur: number): string | null {
 
 /**
  * Un texte écrit par le prof ou l'élève, affiché tel quel (retours à la ligne gardés, aucun HTML) ;
- * les formules entre \( … \) ou \[ … \] sont mises en forme par KaTeX. Le texte est inséré comme
+ * les formules entre $ … $, $$ … $$, \( … \) ou \[ … \] sont mises en forme par KaTeX. Le texte est inséré comme
  * texte (jamais comme HTML) : KaTeX ne fait que remplacer les formules qu'il reconnaît.
  */
 export function TexteLibre({ texte }: { texte: string }) {
@@ -65,11 +65,12 @@ export function TexteLibre({ texte }: { texte: string }) {
   useEffect(() => {
     if (ref.current) {
       ref.current.textContent = texte
-      rendreFormules(ref.current)
+      rendreFormules(ref.current, { dollars: true })
     }
   }, [texte])
   return <div ref={ref} className="texte-libre" />
 }
+
 
 /** Le sujet joint : les photos s'affichent, les PDF s'ouvrent dans un nouvel onglet. */
 function Pieces({ pieces, supprimer }: { pieces: PieceJointe[]; supprimer?: (p: PieceJointe) => void }) {
@@ -203,7 +204,7 @@ export function MesDevoirs({ groupe }: { groupe: string }) {
   return (
     <section className="bloc-devoirs">
       <h2>Mes devoirs</h2>
-      {!donnees?.length && <p className="discret">Aucun devoir pour l'instant.</p>}
+      {!donnees?.length && <Vide titre="Aucun devoir pour l'instant" texte="Quand ton prof donnera un travail, il apparaîtra ici avec sa date limite." />}
       <ul className="liste-devoirs">
         {[...enCours, ...autres.slice(0, 8)].map((d) => (
           <li key={d.id}>
@@ -292,6 +293,14 @@ export function PageDevoirEleve() {
               <Pieces pieces={actuel.pieces} />
             </section>
           )}
+          {actuel.serie && (
+            <section className="encart">
+              <h2>Série d'exercices</h2>
+              <p>{actuel.serie.titre}</p>
+              <a className="btn ghost" href={`/api/series/${actuel.serie.id}/enonce/`} target="_blank" rel="noopener">Télécharger l'énoncé (PDF)</a>
+              <p className="discret">Travaille sur ta copie, puis envoie les photos ci-dessous. Le corrigé apparaîtra dans le chapitre quand ton prof le publiera.</p>
+            </section>
+          )}
         </>
       )}
       <LienTravail d={actuel} />
@@ -303,6 +312,11 @@ export function PageDevoirEleve() {
         <section className="encart correction">
           <h2>Ta correction</h2>
           {r.note !== null && <p className="note-grande">{r.note} / {actuel.note_sur}</p>}
+          {actuel.bareme.length > 0 && r.points_bareme.length > 0 && (
+            <table className="tableau-resultats" aria-label="Détail du barème">
+              <tbody>{actuel.bareme.map((l, i) => <tr key={i}><td>{l.intitule}</td><td>{r.points_bareme[i]} / {l.points}</td></tr>)}</tbody>
+            </table>
+          )}
           {r.commentaire && <><h3>Le mot du prof</h3><TexteLibre texte={r.commentaire} /></>}
           {r.correction && <><h3>Correction</h3><TexteLibre texte={r.correction} /></>}
           <Galerie photos={r.photos_correction} />
@@ -344,7 +358,7 @@ export function PageDevoirEleve() {
 // --- Le prof ------------------------------------------------------------------------------
 
 /** Ce soir 23 h 59, au format attendu par <input type="datetime-local">. */
-function ceSoir(): string {
+export function ceSoir(): string {
   const d = new Date()
   const deux = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}T23:59`
@@ -387,6 +401,7 @@ function DonnerDuTravail({ groupe, eleves, parcours, apres }: {
         // La date saisie est en heure locale : on l'envoie avec son fuseau.
         date_limite: limite ? new Date(limite).toISOString() : null,
         note_sur: f.get('note_sur') || undefined,
+        bareme: String(f.get('bareme') ?? '').trim() ? lireBareme(String(f.get('bareme'))) : undefined,
         duree_min: f.get('duree_min') ? Number(f.get('duree_min')) : null,
       })
       for (const fichier of fichiers) {
@@ -474,6 +489,9 @@ function DonnerDuTravail({ groupe, eleves, parcours, apres }: {
           <input type="number" name="note_sur" min={1} max={1000} step="0.5" placeholder="20" />
         </label>
       </div>
+      <label className="champ">Barème <span className="champ-aide">(facultatif, exercices rédigés : une ligne par question, « intitulé ; points ». La note sera la somme des points.)</span>
+        <textarea name="bareme" rows={3} placeholder={'Exercice 1 — module et argument ; 4\nExercice 2 — forme exponentielle ; 6'} />
+      </label>
       {type !== 'evaluation' && (
         <label className="champ">Chronométré <span className="champ-aide">(minutes ; vide : pas de chronomètre. Le sujet reste caché jusqu'au clic sur « Commencer »)</span>
           <input type="number" name="duree_min" min={1} max={600} placeholder="Ex. : 15 pour l'évaluation du jour" />
@@ -503,7 +521,7 @@ export function DevoirsDeLaClasse({ groupe, eleves, parcours }: { groupe: string
       )}
       {devoirs.chargement && <Chargement />}
       <MessageErreur erreur={devoirs.erreur} />
-      {devoirs.donnees?.length === 0 && <p className="discret">Aucun devoir donné pour l'instant.</p>}
+      {devoirs.donnees?.length === 0 && <Vide titre="Aucun devoir donné" texte="Donne un premier travail avec le formulaire ci-dessus." />}
       <ul className="liste-devoirs">
         {devoirs.donnees?.map((d) => (
           <li key={d.id}>
@@ -552,6 +570,7 @@ export function SuiviDevoir() {
           </p>
           <p>
             <a className="btn ghost whatsapp" href={lienWhatsApp(messageDevoir(d))} target="_blank" rel="noreferrer">Annoncer sur WhatsApp</a>
+            <a className="btn ghost whatsapp" href={lienWhatsApp(messageRappel(d.titre, d.date_limite, adresse(`/classe/${d.groupe}/devoirs/${d.id}`)))} target="_blank" rel="noreferrer">Rappeler sur WhatsApp</a>
           </p>
           {(d.consigne || d.pieces.length > 0) && (
             <div className="encart">
@@ -629,8 +648,11 @@ export function CorrigerCopie() {
     setErreur(null)
     setMessage('')
     try {
+      const bareme = c?.devoir.bareme ?? []
       const r = await api.post<EtatDevoir & { rendu: Rendu }>(url, {
-        note: f.get('note') === '' ? null : f.get('note'),
+        ...(bareme.length
+          ? { points_bareme: bareme.map((_, i) => Number(String(f.get(`points_${i}`) || '0').replace(',', '.'))) }
+          : { note: f.get('note') === '' ? null : f.get('note') }),
         commentaire: f.get('commentaire') ?? '',
         correction: f.get('correction') ?? '',
         rendre,
@@ -668,9 +690,22 @@ export function CorrigerCopie() {
         <section>
           <h2>La correction</h2>
           <form key={c.corrige_le ?? 'brouillon'} onSubmit={(e) => void enregistrer(e, rendreDemande.current)} className="formulaire-correction">
-            <label className="champ">Note sur {c.devoir.note_sur}
-              <input type="number" name="note" min={0} max={c.devoir.note_sur} step="0.25" defaultValue={r?.note ?? ''} />
-            </label>
+            {c.devoir.bareme.length > 0 ? (
+              <fieldset className="bareme">
+                <legend>Barème (la note est la somme, sur {c.devoir.note_sur})</legend>
+                {c.devoir.bareme.map((l, i) => (
+                  <label key={i} className="ligne-bareme">
+                    <span>{l.intitule}</span>
+                    <input type="number" name={`points_${i}`} min={0} max={l.points} step="0.25" defaultValue={r?.points_bareme?.[i] ?? ''} aria-label={`Points : ${l.intitule}`} />
+                    <span className="discret">/ {l.points}</span>
+                  </label>
+                ))}
+              </fieldset>
+            ) : (
+              <label className="champ">Note sur {c.devoir.note_sur}
+                <input type="number" name="note" min={0} max={c.devoir.note_sur} step="0.25" defaultValue={r?.note ?? ''} />
+              </label>
+            )}
             <label className="champ">Mot pour l'élève
               <textarea ref={commentaire} name="commentaire" rows={3} defaultValue={r?.commentaire ?? ''} placeholder="Ce qui est bien, ce qu'il faut retravailler." />
             </label>
