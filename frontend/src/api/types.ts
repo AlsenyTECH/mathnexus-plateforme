@@ -156,6 +156,8 @@ export interface ResumeVersion {
   statut: 'brouillon' | 'publiee' | 'archivee'
   importee_le: string
   publiee_le: string | null
+  /** Lot 21 : la relecture a commencé (étape 3). */
+  relecture_le?: string | null
   nombre_etapes: number
 }
 
@@ -476,4 +478,19 @@ export interface RessourceDoc {
 export interface MatiereBibliotheque {
   id: number; nom: string; classes: { id: string; nom: string }[]
   chapitres: { slug: string; titre: string; theme: string; documents: number }[]; sans_chapitre: number
+}
+
+// --- Lot 21 : publication en quatre étapes, accueil de l'admin ------------------------------
+export interface Changements {
+  depuis: number
+  ajoutees: { cle: string; titre: string }[]
+  retirees: { cle: string; titre: string }[]
+  modifiees: { cle: string; titre: string }[]
+  evaluations_ajoutees: string[]
+  evaluations_retirees: string[]
+}
+export interface TableauAdmin {
+  comptes_en_attente: number; eleves: number; eleves_actifs_7j: number; profs: number; classes: number
+  parcours_publies: number; versions_a_relire: number
+  taches: { nom: string; debut: string | null; statut: string | null }[]
 }

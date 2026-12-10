@@ -27,7 +27,7 @@ const PageBanque = lazy(() => import('./pages/Banque').then((m) => ({ default: m
 const PageSeanceProf = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceProf })))
 const PageCarnet = lazy(() => suivi().then((m) => ({ default: m.PageCarnet })))
 const PageFicheEleve = lazy(() => suivi().then((m) => ({ default: m.PageFicheEleve })))
-const ComptesEnAttente = lazy(() => admin().then((m) => ({ default: m.ComptesEnAttente })))
+const AccueilAdmin = lazy(() => admin().then((m) => ({ default: m.AccueilAdmin })))
 const Classes = lazy(() => admin().then((m) => ({ default: m.Classes })))
 const Contenus = lazy(() => admin().then((m) => ({ default: m.Contenus })))
 const Videos = lazy(() => admin().then((m) => ({ default: m.Videos })))
@@ -79,7 +79,7 @@ export function Itineraires() {
       <Route path="/prof/:groupe/eleves/:eleve" element={<Protege><PageFicheEleve /></Protege>} />
       <Route path="/prof/:groupe/devoirs/:devoir/:eleve" element={<Protege><CorrigerCopie /></Protege>} />
       <Route path="/prof/:groupe/:slug" element={<Protege><ProgressionProf /></Protege>} />
-      <Route path="/admin" element={<Protege role="admin"><ComptesEnAttente /></Protege>} />
+      <Route path="/admin" element={<Protege role="admin"><AccueilAdmin /></Protege>} />
       <Route path="/admin/classes" element={<Protege role="admin"><Classes /></Protege>} />
       <Route path="/admin/contenus" element={<Protege role="admin"><Contenus /></Protege>} />
       <Route path="/admin/profs" element={<Protege role="admin"><PageProfs /></Protege>} />

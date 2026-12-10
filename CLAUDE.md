@@ -247,6 +247,11 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   chapitre ; brouillon/publié ; corrigé publié par bouton ou date ; masquable par classe) ; `ressources/bibliotheque.py`
   (droits : matière enseignée, auteur, classe) ; page prof « Bibliothèque » (`pages/Bibliotheque.tsx`, glisser-déposer) ;
   onglets « Séries » et « Ressources » du chapitre ; « Examens et concours » dans « Mes cours ».
+- [x] **Lot 21** : publication en quatre étapes (`VersionParcours.relecture_le`, `admin/contenus/versions/<id>/relecture/`,
+  `changements` depuis la version publiée, `publication.ts`) : page « Parcours » (frise par parcours, « Relire », import
+  manuel sous « Avancé ») et relecture (ce qui change, contrôles, « Publier » après les cases) ; accueil admin
+  (`admin/tableau/`, comptes en attente, serveur et tâches de nuit) ; accueil prof (« Aujourd'hui », classes avec matières) ;
+  page classe du prof en onglets (vue d'ensemble, élèves, devoirs, chapitres de sa matière).
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -398,6 +403,10 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   appartient à une **organisation** (prête pour plusieurs écoles) ; un sujet d'examen n'a pas de chapitre (niveau matière) ;
   les collègues de la même matière voient les documents mais seul l'auteur (ou l'admin) les modifie ; masquage par classe
   réservé aux profs qui y enseignent la matière ; mêmes PDF que le lot 10 (contrôle `%PDF-`, 10 Mo, dossier privé).
+- 2026-12-10 — Lot 21. Décisions : la relecture est une **date** sur la version (`relecture_le`) plutôt qu'un nouveau
+  statut (la contrainte « une seule version publiée » et `publier()` ne changent pas) ; ouvrir l'aperçu d'un brouillon
+  commence la relecture ; « Publier » attend deux cases cochées par l'admin (relu, évaluations faites) — contrôle humain,
+  le serveur garde ses propres contrôles à l'import ; la rédaction reste hors plateforme (projet Claude + dépôt GitHub).
 - 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
   (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
   `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;

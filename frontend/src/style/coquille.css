@@ -244,3 +244,63 @@ form.objectif-semaine .btn{justify-self:start}
 .ligne-serie.type-fiche .pdf{background:var(--pen-bg);color:var(--pen)}
 .ligne-serie.type-ressource .pdf{background:var(--prof-bg);color:var(--prof)}
 .ligne-serie.type-sujet .pdf{background:var(--accent-bg);color:var(--accent)}
+
+/* ---------- écrans prof et admin (lot 21) ---------- */
+.raccourcis{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;position:relative;z-index:1}
+.banniere .raccourcis .btn{background:#fff;border-color:#fff;color:#14205a}
+.banniere .raccourcis .btn.ghost{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.45);color:#fff}
+.pile{display:grid;gap:18px}
+.grille-eleves{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:10px}
+.grille-eleves a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;min-height:52px}
+.grille-eleves a:hover{border-color:var(--pen);color:var(--pen)}
+.puces-classe{display:flex;gap:6px;flex-wrap:wrap}
+.puces-classe span{font-size:.78rem;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--pen-bg);color:var(--pen)}
+.puces-classe span.alerte{background:var(--accent-bg);color:var(--accent)}
+.carte-chapitre-pied a + a{padding-top:0}
+.indicateur.alerte{border-color:var(--accent);background:var(--accent-bg)}
+.indicateur.alerte .indicateur-valeur{color:var(--accent)}
+.etat-serveur{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
+.etat-serveur li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:36px;border-bottom:1px solid var(--line)}
+.voyant{width:10px;height:10px;border-radius:50%;background:var(--line-fort)}
+.voyant.ok{background:var(--prof)}
+.voyant.ko{background:var(--rouge)}
+.comptes-attente h2{margin:0 0 10px;font-size:1.1rem}
+.publication{display:grid;gap:20px}
+.intro-publication{margin:0;max-width:70ch}
+.etapes-publication{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}
+.etapes-publication li{display:grid;gap:6px;border-top:4px solid;align-content:start}
+.etapes-publication strong{font-family:var(--f-titre);font-size:1.1rem}
+.etape-num{width:30px;height:30px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700}
+.etape-ou{font-size:.85rem;font-weight:600}
+.liste-parcours-admin{padding:0;overflow:hidden}
+.liste-parcours-admin h2{margin:0;padding:16px 20px;border-bottom:1px solid var(--line);font-size:1.15rem}
+.liste-parcours-admin ul{list-style:none;margin:0;padding:0}
+.liste-parcours-admin li{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}
+.liste-parcours-admin li.a-relire{background:color-mix(in srgb,#5a35a0 6%,var(--surface))}
+.vignette-parcours{position:relative;flex:0 0 64px;height:44px;border-radius:10px;overflow:hidden}
+.vignette-parcours .illustration{position:absolute;inset:0}
+.liste-parcours-titre{flex:1 1 260px;min-width:0;display:grid;gap:2px}
+.frise{display:inline-flex;gap:4px}
+.frise span{width:26px;height:6px;border-radius:3px;background:var(--line)}
+.etat-publication{flex:0 0 96px;font-weight:700;font-size:.9rem}
+.avance summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}
+.relecture{border:2px solid #5a35a0;display:grid;gap:12px}
+.relecture h2{margin:0}
+.relecture-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px}
+.relecture h3{margin:0 0 8px;font-size:1rem}
+.liste-changements{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.liste-changements li{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.chg{flex:0 0 84px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.chg.ajout{color:var(--prof)}
+.chg.modif{color:var(--pen)}
+.chg.retrait{color:var(--accent)}
+.controles{border:0;margin:0;padding:0;display:grid;gap:8px}
+.controles legend{font-weight:700;margin-bottom:6px}
+.controle{margin:0;display:flex;gap:8px}
+.controle.ok span{color:var(--prof);font-weight:700}
+.relecture-pied{display:flex;justify-content:flex-end}
+.btn.succes-btn{background:var(--prof);border-color:var(--prof);color:#fff}
+.btn.succes-btn:disabled{opacity:.5;cursor:not-allowed}
+.banniere + *,.indicateurs + .accueil-haut,.banniere + .indicateurs{margin-top:20px}
+.indicateurs + .accueil-haut{margin-bottom:20px}
+.aujourdhui{margin-top:20px}

@@ -59,7 +59,7 @@ export function liensPour(espace: Espace, chemin: string): Lien[] {
   }
   if (espace === 'admin') {
     return [
-      { vers: '/admin', libelle: 'Comptes', icone: 'comptes' },
+      { vers: '/admin', libelle: 'Accueil', icone: 'accueil' },
       { vers: '/admin/classes', libelle: 'Classes', icone: 'classes' },
       { vers: '/admin/profs', libelle: 'Profs', icone: 'comptes' },
       { vers: '/admin/contenus', libelle: 'Parcours', icone: 'parcours' },

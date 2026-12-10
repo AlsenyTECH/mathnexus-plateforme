@@ -6,6 +6,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from comptes.permissions import EstAdmin
+
 from . import sante
 
 journal = logging.getLogger("mathnexus.client")
@@ -68,3 +70,38 @@ class RappelLu(APIView):
             r.lu_le = timezone.now()
             r.save(update_fields=["lu_le"])
         return Response({"lu": True})
+
+
+class TableauAdmin(APIView):
+    """Lot 21 : l'accueil de l'administration — quelques chiffres et l'état des tâches de nuit (rien de stocké)."""
+
+    permission_classes = [EstAdmin]
+
+    def get(self, request):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from comptes.models import Utilisateur
+        from contenus.models import VersionParcours
+        from organisations.models import Groupe, Inscription
+
+        from .models import JournalTache
+
+        semaine = timezone.now() - timedelta(days=7)
+        eleves = Utilisateur.objects.filter(inscriptions__role=Inscription.Role.ELEVE, inscriptions__statut="validee",
+                                            statut=Utilisateur.Statut.ACTIF).distinct()
+        taches = []
+        for nom in ("preparer_nuit", "menage", "creer_rappels"):
+            j = JournalTache.objects.filter(nom=nom).first()
+            taches.append({"nom": nom, "debut": j.debut if j else None, "statut": j.statut if j else None})
+        return Response({
+            "comptes_en_attente": Utilisateur.objects.filter(statut=Utilisateur.Statut.EN_ATTENTE).count(),
+            "eleves": eleves.count(),
+            "eleves_actifs_7j": eleves.filter(last_login__gte=semaine).count(),
+            "profs": Utilisateur.objects.filter(inscriptions__role=Inscription.Role.PROF, is_superuser=False).distinct().count(),
+            "classes": Groupe.objects.filter(archive=False).count(),
+            "parcours_publies": VersionParcours.objects.filter(statut="publiee").count(),
+            "versions_a_relire": VersionParcours.objects.filter(statut="brouillon").count(),
+            "taches": taches,
+        })
