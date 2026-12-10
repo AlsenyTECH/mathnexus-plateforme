@@ -23,9 +23,9 @@ en JavaScript et pour Celery.
 
 | Partie | Choix |
 | --- | --- |
-| Backend | Django 5.1 + Django REST Framework, Python 3.13, pytest ; sessions par cookie + CSRF, Argon2id |
+| Backend | Django 5.2 LTS + Django REST Framework, Python 3.13, pytest ; sessions par cookie + CSRF, Argon2id |
 | Base | PostgreSQL 16 en production (`DATABASE_URL`), SQLite par défaut en local |
-| Front | React 19 + TypeScript + Vite ; React Router, `fetch`, KaTeX, DOMPurify. Volontairement simple : pas de gestionnaire d'état ni de bibliothèque de composants |
+| Front | React 19 + TypeScript + Vite (construit avec Node 24 LTS) ; React Router, `fetch`, KaTeX, DOMPurify. Volontairement simple : pas de gestionnaire d'état ni de bibliothèque de composants |
 | Composants partagés avec le moteur | `frontend/src/partages/` : JavaScript **sans dépendance**, typé par JSDoc (`// @ts-check`, `allowJs` + `checkJs`) |
 | Tests front | Vitest + Testing Library ; bout en bout (Chrome) : `frontend/e2e/scenario.mjs` (parcours complet), `frontend/e2e/evaluation.mjs` (évaluations), `frontend/e2e/devoirs.mjs`, `frontend/e2e/v1.mjs` (V1 complète) |
 | CI | GitHub Actions (`.github/workflows/tests.yml`) : pytest sur SQLite **et** PostgreSQL 16, `manage.py check --deploy`, `tsc -b`, Vitest, build |

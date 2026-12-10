@@ -2,6 +2,9 @@
 # faille connue : « security updates », à activer dans Settings → Code security). Les PR passent par la CI
 # comme les autres ; rien n'est fusionné tout seul. Mises à jour mineures regroupées : une PR par semaine et
 # par source au plus, pour ne pas être noyé.
+# Revue du 10/12/2026 : les nouvelles versions de Python et de Node (images Docker) et les majeures de @types/node
+# ne sont plus proposées. On les change à la main, partout à la fois (Dockerfile, CI, PC d'Alseny), sur une version
+# maintenue (Node : version paire, LTS).
 version: 2
 updates:
   - package-ecosystem: "pip"
@@ -22,6 +25,9 @@ updates:
     groups:
       mineures:
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -32,8 +38,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: "docker"
     directory: "/frontend"
     schedule:
       interval: "weekly"
       day: "monday"
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
