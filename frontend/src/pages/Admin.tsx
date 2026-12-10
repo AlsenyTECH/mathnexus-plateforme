@@ -10,13 +10,14 @@ import { apparenceMatiere } from '../matieres'
 import { ETAPES_PUBLICATION, etatPublication, type EtapePublication } from '../publication'
 import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { lireListe, lienWhatsApp, messageCodeClasse } from '../utilitaires'
+import { libelleNiveau, NIVEAUX_CLASSE } from '../niveaux'
+import { FILTRES_VIDES, filtrer, grouperParMatiere, valeurs, type Filtres } from '../rechercheParcours'
 
 interface Referentiel {
   organisations: { id: string; nom: string }[]
   annees: { id: number; libelle: string; en_cours: boolean }[]
 }
 
-const CYCLES = { lycee: 'Lycée', prepa: 'Prépa', universite: 'Université' } as const
 
 // --- Comptes en attente --------------------------------------------------------------
 
@@ -181,8 +182,8 @@ export function Classes() {
       <form className="ligne-formulaire" onSubmit={creer}>
         <input aria-label="Nom de la classe" placeholder="Terminale S2" value={f.nom} required
           onChange={(e) => setF({ ...f, nom: e.target.value })} />
-        <select aria-label="Cycle" value={f.cycle} onChange={(e) => setF({ ...f, cycle: e.target.value })}>
-          {Object.entries(CYCLES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        <select aria-label="Niveau" value={f.cycle} onChange={(e) => setF({ ...f, cycle: e.target.value })}>
+          {Object.entries(NIVEAUX_CLASSE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <select aria-label="Organisation" value={f.organisation} onChange={(e) => setF({ ...f, organisation: e.target.value })}>
           {ref.donnees?.organisations.map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
@@ -197,7 +198,7 @@ export function Classes() {
         {groupes.donnees?.map((g) => (
           <li key={g.id} className="carte-classe">
             <div className="carte-classe-tete">
-              <p><strong>{g.nom}</strong> · {CYCLES[g.cycle]} · {g.effectif} élève{g.effectif > 1 ? 's' : ''}</p>
+              <p><strong>{g.nom}</strong> · {libelleNiveau(g.cycle)} · {g.effectif} élève{g.effectif > 1 ? 's' : ''}</p>
               <p>Code d'inscription : <code className="code-classe">{g.code_inscription}</code>{' '}
                 <button type="button" className="btn ghost petit" onClick={async () => {
                   if (!window.confirm("L'ancien code ne marchera plus. Continuer ?")) return
@@ -259,6 +260,9 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
   const [erreur, setErreur] = useState<Error | null>(null)
   const lignes = lireListe(liste)
   const publies = catalogue.filter((p) => p.versions.some((v) => v.statut === 'publiee'))
+  // Lot 24 : la liste se filtre au fil de la frappe et se range par matière.
+  const [rechercheParcours, setRechercheParcours] = useState('')
+  const proposes = filtrer(publies, { ...FILTRES_VIDES, texte: rechercheParcours })
 
   return (
     <div className="gestion-classe">
@@ -293,9 +297,18 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
       <section>
         <h3>Rattacher un parcours</h3>
         <div className="ligne-formulaire">
+          <input type="search" aria-label="Filtrer les parcours" placeholder="Filtrer (titre, matière…)" value={rechercheParcours}
+            onChange={(e) => setRechercheParcours(e.target.value)} />
           <select aria-label="Parcours" value={parcours} onChange={(e) => setParcours(e.target.value)}>
-            <option value="">Choisir un parcours publié…</option>
-            {publies.map((p) => <option key={p.slug} value={p.slug}>{p.titre}</option>)}
+            <option value="">{proposes.length ? 'Choisir un parcours publié…' : 'Aucun parcours ne correspond'}</option>
+            {grouperParMatiere(proposes).map(([matiere, liste]) => (
+              <optgroup key={matiere} label={matiere}>
+                {liste.map((p) => {
+                  const deja = p.groupes.includes(groupe.id)
+                  return <option key={p.slug} value={p.slug} disabled={deja}>{p.titre}{deja ? ' (déjà rattaché)' : ''}</option>
+                })}
+              </optgroup>
+            ))}
           </select>
           <select aria-label="Ouverture" value={ouverture} onChange={(e) => setOuverture(e.target.value)}>
             <option value="tout">Toutes les étapes ouvertes</option>
@@ -380,7 +393,57 @@ function ImportManuel({ fini }: { fini: () => void }) {
   )
 }
 
+/** Lot 24 : une ligne de la liste des parcours (titre, classes, frise de publication, bouton). */
+export function LigneParcours({ p }: { p: ParcoursCatalogue }) {
+  const e = etatPublication(p.versions)
+  const derniere = e.aRelire ?? e.publiee
+  return (
+    <li className={e.aRelire ? 'a-relire' : ''}>
+      <span className="vignette-parcours" aria-hidden="true">
+        <Illustration nom={choisirIllustration(p)} couleur={apparenceMatiere(p.matiere).couleur} />
+      </span>
+      <span className="liste-parcours-titre">
+        <strong>{p.titre}</strong>
+        <span className="discret">
+          {libelleNiveau(p.cycle)}{p.niveau ? ` · ${p.niveau}` : ''} · {p.groupes.length} classe{p.groupes.length > 1 ? 's' : ''}
+          {e.publiee ? ` · v${e.publiee.numero} publiée` : ''}
+          {e.aRelire ? ` · v${e.aRelire.numero} reçue le ${new Date(e.aRelire.importee_le).toLocaleDateString('fr-FR')}` : ''}
+        </span>
+      </span>
+      <Frise etape={e.etape} />
+      <span className="etat-publication" style={{ color: COULEURS_ETAPES[e.etape] }}>{ETAPES_PUBLICATION[e.etape]}</span>
+      {derniere && (
+        <Link className={`btn petit${e.aRelire ? '' : ' ghost'}`} to={`/admin/contenus/versions/${derniere.id}`}>
+          {e.aRelire ? (e.etape === 2 ? 'Continuer la relecture' : 'Relire') : 'Voir'}<span className="sr-only"> : {p.titre}</span>
+        </Link>
+      )}
+    </li>
+  )
+}
+
+/** Lot 24 : recherche (titre, matière, thème, niveau ; sans tenir compte des accents) et filtres. */
+export function BarreFiltres({ catalogue, filtres, changer }: { catalogue: ParcoursCatalogue[]; filtres: Filtres; changer: (f: Filtres) => void }) {
+  const maj = (partiel: Partial<Filtres>) => changer({ ...filtres, ...partiel })
+  return (
+    <div className="barre-filtres" role="search" aria-label="Chercher un parcours">
+      <input type="search" aria-label="Chercher un parcours" placeholder="Chercher un parcours (titre, thème…)"
+        value={filtres.texte} onChange={(e) => maj({ texte: e.target.value })} />
+      <select aria-label="Matière" value={filtres.matiere} onChange={(e) => maj({ matiere: e.target.value })}>
+        <option value="">Toutes les matières</option>
+        {valeurs(catalogue, 'matiere').map((m) => <option key={m} value={m}>{m}</option>)}
+      </select>
+      <select aria-label="Niveau" value={filtres.cycle} onChange={(e) => maj({ cycle: e.target.value })}>
+        <option value="">Tous les niveaux</option>
+        {valeurs(catalogue, 'cycle').map((c) => <option key={c} value={c}>{libelleNiveau(c)}</option>)}
+      </select>
+      <label className="case"><input type="checkbox" checked={filtres.aRelire} onChange={(e) => maj({ aRelire: e.target.checked })} /> À relire</label>
+    </div>
+  )
+}
+
 export function VueContenus({ catalogue, recharger }: { catalogue: ParcoursCatalogue[]; recharger: () => void }) {
+  const [filtres, setFiltres] = useState<Filtres>(FILTRES_VIDES)
+  const trouves = filtrer(catalogue, filtres)
   return (
     <div className="publication">
       <p className="discret intro-publication">Un parcours passe par quatre étapes. Rien n’arrive chez les élèves tant que tu n’as pas cliqué sur « Publier ».</p>
@@ -396,34 +459,21 @@ export function VueContenus({ catalogue, recharger }: { catalogue: ParcoursCatal
       </ol>
       <section className="carte liste-parcours-admin" aria-labelledby="titre-mes-parcours">
         <h2 id="titre-mes-parcours">Mes parcours ({catalogue.length})</h2>
-        <ul>
-          {catalogue.map((p) => {
-            const e = etatPublication(p.versions)
-            const derniere = e.aRelire ?? e.publiee
-            return (
-              <li key={p.slug} className={e.aRelire ? 'a-relire' : ''}>
-                <span className="vignette-parcours" aria-hidden="true">
-                  <Illustration nom={choisirIllustration(p)} couleur={apparenceMatiere(p.matiere).couleur} />
-                </span>
-                <span className="liste-parcours-titre">
-                  <strong>{p.titre}</strong>
-                  <span className="discret">
-                    {p.matiere} · {p.groupes.length} classe{p.groupes.length > 1 ? 's' : ''}
-                    {e.publiee ? ` · v${e.publiee.numero} publiée` : ''}
-                    {e.aRelire ? ` · v${e.aRelire.numero} reçue le ${new Date(e.aRelire.importee_le).toLocaleDateString('fr-FR')}` : ''}
-                  </span>
-                </span>
-                <Frise etape={e.etape} />
-                <span className="etat-publication" style={{ color: COULEURS_ETAPES[e.etape] }}>{ETAPES_PUBLICATION[e.etape]}</span>
-                {derniere && (
-                  <Link className={`btn petit${e.aRelire ? '' : ' ghost'}`} to={`/admin/contenus/versions/${derniere.id}`}>
-                    {e.aRelire ? (e.etape === 2 ? 'Continuer la relecture' : 'Relire') : 'Voir'}<span className="sr-only"> : {p.titre}</span>
-                  </Link>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        <BarreFiltres catalogue={catalogue} filtres={filtres} changer={setFiltres} />
+        {(filtres.texte || filtres.matiere || filtres.cycle || filtres.aRelire) && (
+          <p className="discret" role="status">{trouves.length} parcours sur {catalogue.length}</p>
+        )}
+        {trouves.length === 0 && (
+          <p className="vide-recherche">
+            Aucun parcours ne correspond. <button type="button" className="lien-bouton" onClick={() => setFiltres(FILTRES_VIDES)}>Effacer la recherche</button>
+          </p>
+        )}
+        {grouperParMatiere(trouves).map(([matiere, liste]) => (
+          <details key={matiere} className="groupe-matiere" open>
+            <summary><span className="groupe-matiere-nom">{matiere}</span> <span className="discret">{liste.length}</span></summary>
+            <ul>{liste.map((p) => <LigneParcours key={p.slug} p={p} />)}</ul>
+          </details>
+        ))}
       </section>
       <ImportManuel fini={recharger} />
     </div>
@@ -506,7 +556,7 @@ export function ApercuVersion() {
     naviguer('/admin/contenus')
   }
   return (
-    <Cadre titre={v.donnees ? `Relecture · ${v.donnees.parcours} v${v.donnees.numero}` : 'Aperçu'}>
+    <Cadre titre={v.donnees ? `Relecture · ${v.donnees.parcours_titre} v${v.donnees.numero}` : 'Aperçu'}>
       <p className="fil"><Link to="/admin/contenus">← Parcours</Link></p>
       <MessageErreur erreur={v.erreur ?? etape.erreur} />
       {v.donnees?.statut === 'brouillon' && <PanneauRelecture v={v.donnees} publier={publier} />}

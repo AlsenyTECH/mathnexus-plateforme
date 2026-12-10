@@ -5,7 +5,7 @@ import type { ParcoursCatalogue, ResumeVersion, TableauAdmin } from '../api/type
 import { PanneauRelecture, VueAccueilAdmin, VueContenus } from '../pages/Admin'
 import { etatPublication } from '../publication'
 
-const v = (x: Partial<ResumeVersion>): ResumeVersion => ({ id: 'v', parcours: 'nc', numero: 1, statut: 'publiee', importee_le: '2026-12-01T00:00:00Z', publiee_le: null, nombre_etapes: 10, ...x })
+const v = (x: Partial<ResumeVersion>): ResumeVersion => ({ id: 'v', parcours: 'nc', parcours_titre: 'Nombres complexes', numero: 1, statut: 'publiee', importee_le: '2026-12-01T00:00:00Z', publiee_le: null, nombre_etapes: 10, ...x })
 
 describe('lot 21 : publication en quatre étapes', () => {
   it('l’étape se déduit des versions', () => {

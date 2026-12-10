@@ -1,3 +1,4 @@
+import type { NiveauClasse } from '../niveaux'
 /** Les formes des réponses de l'API (voir le README du dépôt). */
 
 export type Destination =
@@ -36,7 +37,7 @@ export interface Session {
 export interface Groupe {
   id: string
   nom: string
-  cycle: 'lycee' | 'prepa' | 'universite'
+  cycle: NiveauClasse
   organisation: string
   organisation_nom: string
   annee: number
@@ -152,6 +153,8 @@ export interface GroupeAdmin {
 export interface ResumeVersion {
   id: string
   parcours: string
+  /** Lot 24 : le titre lisible (parcours est le slug). */
+  parcours_titre: string
   numero: number
   statut: 'brouillon' | 'publiee' | 'archivee'
   importee_le: string
@@ -166,6 +169,9 @@ export interface ParcoursCatalogue {
   titre: string
   matiere: string
   cycle: string
+  /** Lot 24 : pour la recherche (format 3 ; vides pour les anciens paquets). */
+  theme?: string
+  niveau?: string
   versions: ResumeVersion[]
   groupes: string[]
 }

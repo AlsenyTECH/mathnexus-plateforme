@@ -14,7 +14,7 @@ const lire = (chemin: string) => readFileSync(resolve(process.cwd(), chemin), 'u
 
 beforeEach(() => {
   vi.spyOn(session, 'useSession').mockReturnValue({
-    chargement: false, session: null, rafraichir: vi.fn(), definir: vi.fn(), deconnecter: vi.fn(async () => {}),
+    chargement: false, expiree: false, session: null, rafraichir: vi.fn(), definir: vi.fn(), deconnecter: vi.fn(async () => {}),
   } as unknown as ReturnType<typeof session.useSession>)
 })
 afterEach(() => vi.restoreAllMocks())

@@ -133,9 +133,8 @@ export function Coquille({ children, titre }: { children: ReactNode; titre?: str
           )}
         </nav>
         <div className="lateral-pied">
-          {(u.est_admin || u.enseigne) && (
-            <Link to="/compte/securite" aria-current={chemin === '/compte/securite' ? 'page' : undefined}><Pictogramme nom="securite" /><span>Sécurité du compte</span></Link>
-          )}
+          {/* Lot 24 : pour tous (« Déconnecter mes autres appareils ») ; la double authentification reste réservée à l'admin et aux profs. */}
+          <Link to="/compte/securite" aria-current={chemin === '/compte/securite' ? 'page' : undefined}><Pictogramme nom="securite" /><span>Sécurité du compte</span></Link>
           <Link to="/guide"><Pictogramme nom="guide" /><span>Aide et guide</span></Link>
           <div className="profil">
             <span className="avatar" aria-hidden="true">{initiales(u.prenom, u.nom)}</span>

@@ -32,6 +32,7 @@ api = [
     path("auth/connexion/", c.Connexion.as_view()),
     path("auth/deconnexion/", c.Deconnexion.as_view()),
     path("auth/totp/", ct2.CodeConnexion.as_view()),
+    path("moi/deconnecter-autres/", c.DeconnecterAutres.as_view()),  # lot 24
     path("moi/totp/", ct2.EtatTotp.as_view()),
     path("moi/totp/enrolement/", ct2.Enrolement.as_view()),
     path("moi/totp/activer/", ct2.Activer.as_view()),

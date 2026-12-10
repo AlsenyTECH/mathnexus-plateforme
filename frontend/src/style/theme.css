@@ -182,6 +182,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--pen);box-shadow:0 0 0
 .theme-badge{background:var(--prof-bg);color:var(--prof)}
 .chapitre-chiffres{margin:0;color:var(--muted);font-size:.9rem}
 .chapitre-grille{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+/* Lot 24 : sinon la leçon (marges automatiques, largeur maximale 900 px) prend la largeur de sa plus longue formule
+   et passe sous le sommaire ; elle reste dans sa colonne et la formule trop large défile seule. */
+.chapitre-grille>*,.chapitre-grille>.lesson{min-width:0;max-width:100%;justify-self:stretch;margin-inline:0}
+.katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%;padding:2px 0}
+/* Lot 24 : sommaire à droite ; une puce en haut des titres sur deux lignes (le bouton faisait descendre la puce). */
+.chapitre-grille aside .liste-simple{list-style:none;padding-left:0}
+.chapitre-grille aside .liste-simple li{display:flex;gap:8px;align-items:baseline}
+.chapitre-grille aside .liste-simple li::before{content:"•";color:var(--muted);flex:none}
+.chapitre-grille aside .lien-bouton{text-align:left}
 @media (max-width: 900px){.chapitre-grille{grid-template-columns:1fr}}
 .chapitre-parties{display:grid;gap:16px}
 .partie-carte{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-carte);padding:18px 20px}

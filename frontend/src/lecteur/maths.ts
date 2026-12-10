@@ -37,6 +37,11 @@ export const MACROS: Record<string, string> = {
   '\\Zn': '\\mathbb{Z}/n\\mathbb{Z}',
   '\\Znz': '(\\mathbb{Z}/n\\mathbb{Z})^{\\times}',
   '\\legendre': '\\left(\\frac{#1}{#2}\\right)',
+  // Physique de Terminale (lot 24, reprises de physique/build.py du dépôt mathnexus-terminale) : unités
+  '\\U': '\\,\\mathrm{#1}',
+  '\\ms': '\\,\\mathrm{m\\cdot s^{-1}}',
+  '\\mss': '\\,\\mathrm{m\\cdot s^{-2}}',
+  '\\dd': '\\mathrm{d}',
 }
 
 /**

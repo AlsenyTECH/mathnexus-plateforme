@@ -42,6 +42,9 @@ export function lireCookie(nom: string): string | null {
   return trouve ? decodeURIComponent(trouve.slice(nom.length + 1)) : null
 }
 
+/** Lot 24 : événement envoyé quand le serveur répond « session expirée ». */
+export const EVENEMENT_SESSION_EXPIREE = 'mathnexus:session-expiree'
+
 let jetonDemande: Promise<void> | null = null
 
 /** Pose le cookie CSRF une fois, au premier besoin. */
@@ -87,7 +90,13 @@ export async function requete<T>(methode: Methode, chemin: string, corps?: unkno
   } catch {
     donnees = { detail: texte.slice(0, 200) }
   }
-  if (!reponse.ok) throw new ErreurApi(reponse.status, (donnees ?? {}) as Record<string, unknown>)
+  if (!reponse.ok) {
+    const d = (donnees ?? {}) as Record<string, unknown>
+    // Lot 24 : le serveur a fermé une session trop vieille. FournisseurSession (session.tsx) écoute cet
+    // événement, oublie la session et l'application renvoie vers la connexion avec un message.
+    if (reponse.status === 401 && d.code === 'session_expiree') window.dispatchEvent(new Event(EVENEMENT_SESSION_EXPIREE))
+    throw new ErreurApi(reponse.status, d)
+  }
   return donnees as T
 }
 

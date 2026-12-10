@@ -53,9 +53,16 @@ class AnneeScolaire(models.Model):
 
 class Groupe(models.Model):
     class Cycle(models.TextChoices):
+        # Lot 24 : la liste complète (seulement lycée, prépa, université avant). Propre à la classe : le « cycle »
+        # d'un parcours, dans le format des paquets (contenus/paquet.py), ne change pas.
+        ELEMENTAIRE = "elementaire", "Élémentaire"
+        COLLEGE = "college", "Collège"
         LYCEE = "lycee", "Lycée"
         PREPA = "prepa", "Prépa"
+        PRO = "pro", "BTS / formation professionnelle"
         UNIVERSITE = "universite", "Université"
+        CONTINUE = "continue", "Formation continue"
+        AUTRE = "autre", "Autre"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organisation = models.ForeignKey(Organisation, on_delete=models.PROTECT, related_name="groupes")

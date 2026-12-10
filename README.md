@@ -106,7 +106,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | Route | Qui | Rôle |
 | --- | --- | --- |
 | `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe` ; un code `PROF-…` d'invitation crée un prof actif, lot 19) |
-| `GET auth/session/` | public | Qui est connecté (200 même sans session) |
+| `GET auth/session/` | public | Qui est connecté (200 même sans session) ; `expiree: true` une fois après une session fermée pour inactivité ou durée (lot 24) |
 | `POST auth/connexion/` | public | Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification |
 | `POST auth/totp/` | public (après le mot de passe) | `{code}` : code TOTP ou code de secours ; ouvre la session (10/min, 5 essais) |
 | `POST auth/deconnexion/` | connecté | Fermer la session |
@@ -115,6 +115,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST moi/totp/activer/` | connecté | `{code}` → `{codes_secours}` (montrés une seule fois) |
 | `POST moi/totp/codes-secours/` | connecté, TOTP actif | `{code}` → nouveaux codes de secours |
 | `POST moi/totp/desactiver/` | connecté, TOTP non obligatoire | `{mot_de_passe, code}` |
+| `POST moi/deconnecter-autres/` | connecté | ferme les sessions des autres appareils du compte (lot 24) ; renvoie `{deconnectes}` |
 | `GET moi/` | connecté | Profil et `destination` |
 | `POST moi/mot-de-passe/` | connecté | Changer le mot de passe (déconnecte les autres appareils) |
 | `POST moi/groupe-courant/` | élève | Choisir la classe de travail |
