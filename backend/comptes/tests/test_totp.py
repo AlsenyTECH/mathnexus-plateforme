@@ -48,7 +48,9 @@ def test_enrolement_puis_connexion_en_deux_temps(admin):
 def test_un_code_ne_sert_qu_une_fois(admin):
     secret, _ = enroler(connecter(APIClient(), admin))
     c, _ = se_connecter("771000000")
-    deja = code(secret)                                           # déjà utilisé par l'activation
+    # Le code de l'activation, pris dans la base : recalculé avec l'heure, il change si 30 s ont tourné entre les deux
+    # appels (le test échouait alors de temps en temps, sans faille réelle).
+    deja = pyotp.TOTP(secret).at(DoubleAuthentification.objects.get(utilisateur=admin).dernier_pas * 30)
     assert c.post("/api/auth/totp/", {"code": deja}, format="json").status_code == 400
 
 
