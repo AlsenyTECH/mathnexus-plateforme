@@ -33,13 +33,13 @@ def avec_qcm(modifier):
 
 # --- Ce qui est accepté ----------------------------------------------------------------
 
-def test_format_actuel_est_2():
-    assert FORMAT_ACTUEL == 2
+def test_format_2_toujours_accepte_le_format_actuel_est_3():
+    assert FORMAT_ACTUEL == 3  # lot 13 ; le format 2 reste accepté (test_format3)
 
 
 def test_paquet_exemple_lu():
     lu = lire()
-    assert lu.format == 2
+    assert lu.format == 3  # paquet d'exemple au format actuel
     etape1, etape2 = lu.parties[0].etapes
     qcm = etape1.evaluations[0]
     assert (qcm.cle, qcm.role, qcm.seuil, qcm.duree_min, qcm.total) == ("demo-qcm-sortie", "sortie", 2, None, 3)

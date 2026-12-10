@@ -1,3 +1,5 @@
+import time
+
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.sessions.models import Session
@@ -14,6 +16,7 @@ from rest_framework.views import APIView
 from organisations.acces import destination_apres_connexion, groupes_visibles
 from organisations.models import Groupe, Inscription
 
+from . import totp
 from .models import JournalAudit, SessionAppareil, Utilisateur
 from .permissions import EstAdmin
 from .serializers import (
@@ -66,6 +69,11 @@ class Inscription_(APIView):
         s.is_valid(raise_exception=True)
         d = s.validated_data
         groupe = d.get("code_classe")
+        from organisations.models import InvitationProf
+
+        invitation = groupe if isinstance(groupe, InvitationProf) else None
+        if invitation:
+            return self.inscrire_prof(request, d, invitation)
         automatique = bool(groupe and groupe.validation_automatique)
         with transaction.atomic():
             utilisateur = Utilisateur.objects.create_user(
@@ -88,6 +96,27 @@ class Inscription_(APIView):
         _ouvrir_session(request, utilisateur)
         return _reponse_session(utilisateur, status.HTTP_201_CREATED)
 
+    def inscrire_prof(self, request, d, invitation):
+        """Lot 19 : le code d'invitation fait du compte un prof actif de la classe, pour la matière de l'invitation.
+        Le code ne sert qu'une fois : il est verrouillé dans la transaction (deux inscriptions simultanées → une seule)."""
+        from organisations.models import InvitationProf
+        from organisations.vues_profs import affecter
+
+        with transaction.atomic():
+            inv = InvitationProf.objects.select_for_update().filter(pk=invitation.pk, utilisee_le__isnull=True).first()
+            if inv is None:
+                return Response({"code_classe": ["Code d'invitation déjà utilisé."]}, status=status.HTTP_400_BAD_REQUEST)
+            utilisateur = Utilisateur.objects.create_user(
+                telephone=d["telephone"], password=d["mot_de_passe"], prenom=d["prenom"].strip(), nom=d["nom"].strip(),
+                email=d.get("email", ""), cgu_acceptees_le=timezone.now(), statut=Utilisateur.Statut.ACTIF,
+            )
+            affecter(utilisateur, inv.groupe, inv.matiere, inv.cree_par)
+            inv.utilisee_par, inv.utilisee_le = utilisateur, timezone.now()
+            inv.save(update_fields=["utilisee_par", "utilisee_le"])
+            JournalAudit.noter(request, "inscription_prof", utilisateur.id, groupe=str(inv.groupe_id), invitation=str(inv.id))
+        _ouvrir_session(request, utilisateur)
+        return _reponse_session(utilisateur, status.HTTP_201_CREATED)
+
 
 @method_decorator(csrf_protect, name="post")
 class Connexion(APIView):
@@ -105,6 +134,10 @@ class Connexion(APIView):
             return Response({"detail": "Identifiants incorrects."}, status=status.HTTP_400_BAD_REQUEST)
         if not utilisateur.peut_utiliser:
             return Response({"detail": "Ce compte est suspendu. Contacte ton prof."}, status=status.HTTP_403_FORBIDDEN)
+        if totp.active(utilisateur):
+            # Lot 5 : pas encore connecté ; le code est demandé par auth/totp/.
+            request.session[totp.SESSION_ATTENTE] = {"id": str(utilisateur.id), "depuis": time.time(), "essais": 0}
+            return Response({"totp": True})
         _ouvrir_session(request, utilisateur)
         return _reponse_session(utilisateur)
 

@@ -1,4 +1,14 @@
 .env
+.env.*
+!.env.example
+# Fichiers de réponses passés au serveur (adresse de Neon, clé B2, DSN Sentry…) : jamais dans le dépôt.
+neon*.txt*
+b2*.txt*
+sentry*.txt*
+*secret*.txt*
+cle-privee*
+*.pem
+*.key
 __pycache__/
 *.pyc
 *.sqlite3

@@ -88,6 +88,7 @@ class Tentative(models.Model):
     fin = models.CharField(max_length=12, choices=Fin.choices, blank=True)
     score = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     total = models.DecimalField(max_digits=7, decimal_places=2)
+    essai = models.BooleanField(default=False, help_text="Tentative d'un prof (voir comme un élève) : sans trace")
     reussie = models.BooleanField("réussie", null=True, blank=True, help_text="Vide : pas de seuil, ou pas terminée")
 
     class Meta:
