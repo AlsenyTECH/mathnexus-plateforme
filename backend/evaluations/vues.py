@@ -224,3 +224,38 @@ class RepondreCarnet(APIView):
             "juste": juste, "bonnes": entree.question.bonnes, "explication": entree.question.explication,
             "entree": _entree(entree, timezone.now()),
         })
+
+
+class EvaluationsDuChapitre(APIView):
+    """Lot 10 : les évaluations d'un parcours (onglet « Évaluations » de la page chapitre), avec, pour le compte
+    connecté, le nombre de tentatives terminées et le meilleur score. Jamais les questions ni les réponses."""
+
+    def get(self, request, pk, slug):
+        from contenus.acces import est_prof_ou_admin, etat_etape
+        from contenus.vues import _contexte
+
+        groupe, rattachement, version = _contexte(request, pk, slug)
+        if version is None:
+            return Response([])
+        privilegie = est_prof_ou_admin(request.user, groupe, rattachement.parcours)
+        cles_ouvertes = rattachement.cles_ouvertes()
+        tentatives = {}
+        for t in Tentative.objects.filter(utilisateur=request.user, groupe=groupe, parcours=rattachement.parcours,
+                                          terminee_le__isnull=False):
+            meilleur, n = tentatives.get(t.cle_evaluation, (None, 0))
+            if meilleur is None or (t.score or 0) > (meilleur.score or 0):
+                meilleur = t
+            tentatives[t.cle_evaluation] = (meilleur, n + 1)
+        resultat = []
+        for ev in Evaluation.objects.filter(version=version).select_related("etape").order_by("etape__ordre", "cle"):
+            _, accessible, _ = etat_etape(request.user, groupe, rattachement, ev.etape, privilegie=privilegie,
+                                          cles_ouvertes=cles_ouvertes)
+            meilleur, n = tentatives.get(ev.cle, (None, 0))
+            resultat.append({
+                "cle": ev.cle, "titre": ev.titre, "role": ev.role, "duree_min": ev.duree_min,
+                "cle_etape": ev.etape.cle, "etape_titre": ev.etape.titre, "accessible": accessible,
+                "tentatives": n,
+                "meilleur": {"score": float(meilleur.score or 0), "total": float(meilleur.total),
+                             "reussie": meilleur.reussie} if meilleur else None,
+            })
+        return Response(resultat)

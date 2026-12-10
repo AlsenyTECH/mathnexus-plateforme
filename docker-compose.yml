@@ -81,6 +81,32 @@ services:
       redis:
         condition: service_healthy
 
+  # Lot 6 : Celery. Même image que l'API ; ni ports, ni volume des fichiers (les tâches n'y touchent pas).
+  # worker : exécute les tâches ; beat : le réveil qui les dépose à heure fixe (un seul beat, sinon tout serait double).
+  worker:
+    <<: *commun
+    build: ./backend
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://mathnexus:${POSTGRES_PASSWORD}@db:5432/mathnexus
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      api:
+        condition: service_healthy
+
+  beat:
+    <<: *commun
+    build: ./backend
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://mathnexus:${POSTGRES_PASSWORD}@db:5432/mathnexus
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      api:
+        condition: service_healthy
+
   web:
     <<: *commun
     build: ./frontend

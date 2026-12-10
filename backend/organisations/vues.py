@@ -2,7 +2,7 @@ import secrets
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, status
+from rest_framework import generics, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -10,7 +10,7 @@ from comptes.models import JournalAudit, Utilisateur
 from comptes.permissions import EstAdmin
 
 from .acces import groupes_enseignes, groupes_visibles
-from .models import Groupe, Inscription
+from .models import AnneeScolaire, Groupe, Inscription
 from .serializers import GroupeAdminSerializer, GroupeSerializer, ImportSerializer, MembreSerializer
 
 _ALPHABET_MDP = "abcdefghjkmnpqrstuvwxyz23456789"
@@ -65,6 +65,38 @@ class GroupeAdmin(generics.RetrieveUpdateAPIView):
     permission_classes = [EstAdmin]
     serializer_class = GroupeAdminSerializer
     queryset = Groupe.objects.all()
+
+
+class _Duplication(serializers.Serializer):
+    nom = serializers.CharField(max_length=100)
+    annee = serializers.PrimaryKeyRelatedField(queryset=AnneeScolaire.objects.all())
+
+
+class DupliquerGroupe(APIView):
+    """Lot 16 : une nouvelle classe sur le modèle d'une autre : mêmes parcours (ordre, ouverture) et mêmes profs,
+    aucun élève, nouveau code d'inscription, inscriptions fermées. Les séries (fichiers propres à une classe) et
+    les devoirs ne sont pas copiés."""
+
+    permission_classes = [EstAdmin]
+
+    def post(self, request, pk):
+        from contenus.rattachements import copier_rattachements
+
+        source = get_object_or_404(Groupe, pk=pk)
+        s = _Duplication(data=request.data)
+        s.is_valid(raise_exception=True)
+        nom, annee = " ".join(s.validated_data["nom"].split()), s.validated_data["annee"]
+        if Groupe.objects.filter(organisation=source.organisation, annee=annee, nom=nom).exists():
+            return Response({"nom": ["Une classe porte déjà ce nom cette année-là."]}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            copie = Groupe.objects.create(organisation=source.organisation, annee=annee, nom=nom, cycle=source.cycle,
+                                          inscriptions_ouvertes=False, validation_automatique=source.validation_automatique)
+            for i in source.inscriptions.filter(role=Inscription.Role.PROF, statut=Inscription.Statut.VALIDEE):
+                Inscription.objects.create(utilisateur_id=i.utilisateur_id, groupe=copie,
+                                           role=Inscription.Role.PROF).valider(par=request.user)
+            copier_rattachements(source, copie)
+        JournalAudit.noter(request, "groupe_duplique", copie.id, source=str(source.id), nom=nom)
+        return Response(GroupeAdminSerializer(copie).data, status=status.HTTP_201_CREATED)
 
 
 class RegenererCode(APIView):
@@ -128,7 +160,18 @@ class AjouterProf(APIView):
             utilisateur=prof, groupe=groupe, defaults={"role": Inscription.Role.PROF}
         )
         inscription.valider(par=request.user)
-        JournalAudit.noter(request, "prof_ajoute", groupe.id, prof=str(prof.id))
+        # Lot 19 : affecté aux matières données, sinon (ancien formulaire) à toutes celles de la classe.
+        from contenus.models import Matiere
+
+        from .models import Enseignement
+
+        ids = request.data.get("matieres")
+        matieres = Matiere.objects.filter(parcours__rattachements__groupe=groupe).distinct()
+        if isinstance(ids, list) and ids:
+            matieres = Matiere.objects.filter(id__in=[i for i in ids if str(i).isdigit()])
+        for m in matieres:
+            Enseignement.objects.get_or_create(utilisateur=prof, groupe=groupe, matiere=m)
+        JournalAudit.noter(request, "prof_ajoute", groupe.id, prof=str(prof.id), matieres=[m.id for m in matieres])
         return Response(MembreSerializer(inscription).data, status=status.HTTP_201_CREATED)
 
 

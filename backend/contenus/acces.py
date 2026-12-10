@@ -8,7 +8,7 @@ Une étape est lisible par un élève si :
 
 Le prof du groupe et l'admin lisent tout, y compris les étapes pas encore ouvertes.
 """
-from organisations.acces import groupes_enseignes, groupes_visibles
+from organisations.acces import enseigne_matiere, groupes_enseignes, groupes_visibles
 
 from .models import Etape, Rattachement
 
@@ -18,11 +18,15 @@ def a_acces_premium(utilisateur, groupe, parcours):
 
     En attendant, seuls les profs du groupe et l'admin y accèdent.
     """
-    return est_prof_ou_admin(utilisateur, groupe)
+    return est_prof_ou_admin(utilisateur, groupe, parcours)
 
 
-def est_prof_ou_admin(utilisateur, groupe):
-    return groupes_enseignes(utilisateur).filter(pk=groupe.pk).exists()
+def est_prof_ou_admin(utilisateur, groupe, parcours=None):
+    """Prof (inscription validée) ou admin du groupe. Avec un parcours (lot 19) : il faut aussi enseigner sa
+    matière dans ce groupe ; sans parcours, c'est un droit sur la classe (élèves, devoirs, séances)."""
+    if not groupes_enseignes(utilisateur).filter(pk=groupe.pk).exists():
+        return False
+    return parcours is None or enseigne_matiere(utilisateur, groupe, parcours.matiere_id)
 
 
 def rattachements_lisibles(utilisateur, groupe):
@@ -39,7 +43,7 @@ def rattachements_lisibles(utilisateur, groupe):
 def etat_etape(utilisateur, groupe, rattachement, etape, *, privilegie=None, cles_ouvertes=None):
     """Renvoie (ouverte, accessible, raison). `raison` explique un refus à l'élève."""
     if privilegie is None:
-        privilegie = est_prof_ou_admin(utilisateur, groupe)
+        privilegie = est_prof_ou_admin(utilisateur, groupe, rattachement.parcours)
     if privilegie:
         return True, True, None
     if rattachement.ouverture == Rattachement.Ouverture.PROGRESSIVE:

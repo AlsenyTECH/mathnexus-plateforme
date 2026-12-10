@@ -34,6 +34,13 @@ def importer_paquet(donnees: bytes, par=None) -> VersionParcours:
             lu.titre, matiere, lu.cycle, lu.description,
         )
         parcours.save()
+    # Format 3 : thème, niveau et couverture. Un paquet plus ancien (sans eux) ne les efface pas.
+    if lu.theme or lu.niveau or lu.couverture:
+        parcours.theme = lu.theme or parcours.theme
+        parcours.niveau = lu.niveau or parcours.niveau
+        if lu.couverture:
+            parcours.couverture_symbole, parcours.couverture_couleur = lu.couverture["symbole"], lu.couverture["couleur"]
+        parcours.save(update_fields=["theme", "niveau", "couverture_symbole", "couverture_couleur"])
 
     numero = (parcours.versions.aggregate(m=Max("numero"))["m"] or 0) + 1
     version = VersionParcours.objects.create(

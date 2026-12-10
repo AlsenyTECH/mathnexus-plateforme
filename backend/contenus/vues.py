@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -13,6 +14,7 @@ from progression.models import Progression
 
 from .acces import est_prof_ou_admin, etat_etape, rattachements_lisibles
 from .importation import PaquetDejaImporte, importer_paquet
+from .catalogue import couverture
 from .models import Etape, EtapeOuverte, Parcours, Rattachement, VersionParcours
 from .paquet import PaquetInvalide
 from .permissions import EstAdminOuCleDeploiement
@@ -23,8 +25,30 @@ from .permissions import EstAdminOuCleDeploiement
 def _resume_version(v):
     return {
         "id": str(v.id), "parcours": v.parcours.slug, "numero": v.numero, "statut": v.statut,
-        "importee_le": v.importee_le, "publiee_le": v.publiee_le,
+        "importee_le": v.importee_le, "publiee_le": v.publiee_le, "relecture_le": v.relecture_le,
         "nombre_etapes": v.etapes.count(),
+    }
+
+
+def changements(v):
+    """Lot 21 : ce qui change par rapport à la version publiée (étapes ajoutées, retirées, modifiées ; évaluations)."""
+    publiee = v.parcours.version_publiee()
+    if publiee is None or publiee.pk == v.pk:
+        return None
+    avant = {e.cle: e for e in publiee.etapes.all()}
+    apres = {e.cle: e for e in v.etapes.all()}
+    from evaluations.models import Evaluation
+
+    ev_avant = set(Evaluation.objects.filter(version=publiee).values_list("cle", flat=True))
+    ev_apres = set(Evaluation.objects.filter(version=v).values_list("cle", flat=True))
+    return {
+        "depuis": publiee.numero,
+        "ajoutees": [{"cle": c, "titre": apres[c].titre} for c in apres if c not in avant],
+        "retirees": [{"cle": c, "titre": avant[c].titre} for c in avant if c not in apres],
+        "modifiees": [{"cle": c, "titre": apres[c].titre} for c in apres
+                      if c in avant and (apres[c].html != avant[c].html or apres[c].titre != avant[c].titre)],
+        "evaluations_ajoutees": sorted(ev_apres - ev_avant),
+        "evaluations_retirees": sorted(ev_avant - ev_apres),
     }
 
 
@@ -72,6 +96,7 @@ class VersionAdmin(APIView):
     def get(self, request, pk):
         v = get_object_or_404(VersionParcours.objects.select_related("parcours"), pk=pk)
         donnees = _resume_version(v)
+        donnees["changements"] = changements(v)
         donnees["parties"] = [
             {"cle": p.cle, "titre": p.titre,
              "etapes": [{"cle": e.cle, "titre": e.titre, "acces": e.acces, "duree_min": e.duree_min} for e in p.etapes.all()]}
@@ -88,6 +113,41 @@ class EtapeVersionAdmin(APIView):
     def get(self, request, pk, cle):
         e = get_object_or_404(Etape, version_id=pk, cle=cle)
         return Response({"cle": e.cle, "titre": e.titre, "acces": e.acces, "html": e.html})
+
+
+class EvaluationVersionAdmin(APIView):
+    """Lot 9 : aperçu d'une évaluation d'une version (brouillon compris), bonnes réponses comprises — admin seulement."""
+
+    permission_classes = [EstAdmin]
+
+    def get(self, request, pk, cle):
+        from evaluations.models import Evaluation
+
+        ev = get_object_or_404(Evaluation.objects.prefetch_related("questions"), version_id=pk, cle=cle)
+        return Response({
+            "cle": ev.cle, "titre": ev.titre, "role": ev.role, "consigne": ev.consigne, "duree_min": ev.duree_min,
+            "seuil": float(ev.seuil) if ev.seuil is not None else None,
+            "questions": [{"cle": q.cle, "type": q.type, "enonce": q.enonce, "choix": q.choix, "bonnes": q.bonnes,
+                           "points": float(q.points), "explication": q.explication} for q in ev.questions.all()],
+        })
+
+
+class RelireVersion(APIView):
+    """Lot 21 : commencer la relecture d'un brouillon (rien ne change pour les élèves)."""
+
+    permission_classes = [EstAdmin]
+
+    def post(self, request, pk):
+        v = get_object_or_404(VersionParcours, pk=pk)
+        if v.statut != VersionParcours.Statut.BROUILLON:
+            return Response({"detail": "Seul un brouillon se relit."}, status=status.HTTP_400_BAD_REQUEST)
+        if v.relecture_le is None:
+            from django.utils import timezone
+
+            v.relecture_le, v.relecture_par = timezone.now(), request.user
+            v.save(update_fields=["relecture_le", "relecture_par"])
+            JournalAudit.noter(request, "relecture_commencee", v.id, parcours=v.parcours.slug, numero=v.numero)
+        return Response(_resume_version(v))
 
 
 class PublierVersion(APIView):
@@ -148,8 +208,14 @@ def _contexte(request, groupe_id, slug):
     return groupe, rattachement, version
 
 
+def vue_privilegiee(request, groupe, parcours=None):
+    """Lot 11 : le prof voit tout, sauf s'il demande « voir comme un élève » (?vue=eleve). Un élève qui ajoute
+    ?vue=… ne gagne rien : seul le rôle réel du compte ouvre la vue du prof."""
+    return est_prof_ou_admin(request.user, groupe, parcours) and request.query_params.get("vue") != "eleve"
+
+
 def _sommaire(request, groupe, rattachement, version):
-    privilegie = est_prof_ou_admin(request.user, groupe)
+    privilegie = vue_privilegiee(request, groupe, rattachement.parcours)
     cles_ouvertes = rattachement.cles_ouvertes()
     validees = set(
         Progression.objects.filter(
@@ -173,10 +239,25 @@ def _sommaire(request, groupe, rattachement, version):
             })
         parties.append({"cle": partie.cle, "titre": partie.titre, "etapes": etapes})
     p = rattachement.parcours
+    # « Reprendre là où tu t'es arrêté » (lot 13) : la dernière étape lue pas encore validée, sinon la première
+    # étape accessible pas encore validée.
+    ouvertures = dict(
+        Progression.objects.filter(utilisateur=request.user, parcours=p).values_list("cle_etape", "derniere_ouverture_le")
+    )
+    a_faire = [(e, pt["titre"]) for pt in parties for e in pt["etapes"] if e["accessible"] and not e["validee"]]
+    lues = sorted((x for x in a_faire if x[0]["cle"] in ouvertures), key=lambda x: ouvertures[x[0]["cle"]], reverse=True)
+    choix = (lues or a_faire or [None])[0]
     return {
         "slug": p.slug, "titre": p.titre, "matiere": p.matiere.nom, "description": p.description,
         "ouverture": rattachement.ouverture, "version": version.numero,
         "avancement": {"validees": faites, "total": total}, "parties": parties,
+        "theme": p.theme, "niveau": p.niveau, "couverture": couverture(p),
+        "nb_parties": len(parties), "nb_etapes": total,
+        "duree_min": sum(e["duree_min"] or 0 for pt in parties for e in pt["etapes"]),
+        "reprendre": {"cle": choix[0]["cle"], "titre": choix[0]["titre"], "partie": choix[1]} if choix else None,
+        "derniere_activite": max(ouvertures.values()) if ouvertures else None,
+        # Lot 19 : le compte enseigne-t-il ce parcours (sa matière, dans ce groupe) ?
+        "enseigne": est_prof_ou_admin(request.user, groupe, p),
     }
 
 
@@ -201,7 +282,8 @@ class LireEtape(APIView):
     def get(self, request, pk, slug, cle):
         groupe, rattachement, version = _contexte(request, pk, slug)
         etape = get_object_or_404(version.etapes.select_related("partie"), cle=cle)
-        privilegie = est_prof_ou_admin(request.user, groupe)
+        est_prof = est_prof_ou_admin(request.user, groupe, rattachement.parcours)
+        privilegie = vue_privilegiee(request, groupe, rattachement.parcours)
         _, accessible, raison = etat_etape(request.user, groupe, rattachement, etape, privilegie=privilegie)
         if not accessible:
             messages = {
@@ -211,7 +293,7 @@ class LireEtape(APIView):
             return Response({"detail": messages[raison], "raison": raison}, status=status.HTTP_403_FORBIDDEN)
 
         validee = False
-        if not privilegie:
+        if not est_prof:  # le prof, même « comme un élève », n'enregistre aucune progression
             prog, _ = Progression.objects.get_or_create(
                 utilisateur=request.user, parcours=rattachement.parcours, cle_etape=etape.cle
             )
@@ -237,6 +319,8 @@ class OuvrirEtapes(APIView):
     def post(self, request, pk, slug):
         groupe = get_object_or_404(groupes_enseignes(request.user), pk=pk)
         rattachement = get_object_or_404(Rattachement, groupe=groupe, parcours__slug=slug)
+        if not est_prof_ou_admin(request.user, groupe, rattachement.parcours):
+            raise Http404  # lot 19 : pas sa matière
         version = rattachement.parcours.version_publiee()
         cles = request.data.get("etapes") or []
         if not isinstance(cles, list) or not cles:

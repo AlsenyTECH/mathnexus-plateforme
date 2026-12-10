@@ -68,7 +68,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--pen); outline: n
 .carte-parcours:hover, .carte-choix:hover { border-color: var(--pen); }
 .carte-parcours strong { font-family: var(--f-hand); font-size: 1.9rem; color: var(--rouge); line-height: 1.05; }
 .carte-choix strong { font-size: 1.15rem; }
-.carte-matiere { font-size: .78rem; letter-spacing: .07em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
 .carte-desc { color: var(--muted); }
 .carte-parcours .prog, .carte-compte, .carte-classe { margin: 6px 0 0; }
 .carte-compte, .carte-classe { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }

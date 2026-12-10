@@ -31,6 +31,11 @@ class Parcours(models.Model):
     matiere = models.ForeignKey(Matiere, on_delete=models.PROTECT, related_name="parcours")
     cycle = models.CharField(max_length=12)
     description = models.TextField(blank=True)
+    # Catalogue « Mes cours » (format 3, lot 13) : rangement par thème et tuile de couverture.
+    theme = models.CharField(max_length=80, blank=True)
+    niveau = models.CharField(max_length=40, blank=True)
+    couverture_symbole = models.CharField(max_length=24, blank=True)
+    couverture_couleur = models.CharField(max_length=7, blank=True)
     cree_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -61,6 +66,11 @@ class VersionParcours(models.Model):
     )
     importee_le = models.DateTimeField(auto_now_add=True)
     publiee_le = models.DateTimeField(null=True, blank=True)
+    # Lot 21 : la relecture (étape 3 de « rédaction → brouillon → relecture → publié ») a commencé.
+    relecture_le = models.DateTimeField(null=True, blank=True)
+    relecture_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     class Meta:
         ordering = ["parcours", "-numero"]
@@ -158,3 +168,32 @@ class EtapeOuverte(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["rattachement", "cle_etape"], name="ouverture_unique")]
+
+
+class Video(models.Model):
+    """Lot 7 : une vidéo hébergée chez Bunny Stream, rattachée à un parcours.
+
+    Dans un fragment : <div data-composant="video" data-video="<bunny_id>"></div>.
+    """
+
+    class Statut(models.TextChoices):
+        ENVOI = "envoi", "En cours d'envoi"
+        ENCODAGE = "encodage", "En cours d'encodage"
+        PRETE = "prete", "Prête"
+        ECHEC = "echec", "Échec"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    titre = models.CharField(max_length=200)
+    parcours = models.ForeignKey(Parcours, null=True, blank=True, on_delete=models.SET_NULL, related_name="videos")
+    bunny_id = models.CharField(max_length=64, unique=True)
+    statut = models.CharField(max_length=10, choices=Statut.choices, default=Statut.ENVOI)
+    duree_s = models.PositiveIntegerField(null=True, blank=True)
+    cree_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    prete_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-cree_le"]
+
+    def __str__(self):
+        return self.titre

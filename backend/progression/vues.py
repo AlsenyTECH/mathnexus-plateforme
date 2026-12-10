@@ -1,3 +1,4 @@
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -18,7 +19,7 @@ class ValiderEtape(APIView):
     def post(self, request, pk, slug, cle):
         groupe, rattachement, version = _contexte(request, pk, slug)
         etape = get_object_or_404(version.etapes, cle=cle)
-        if est_prof_ou_admin(request.user, groupe):
+        if est_prof_ou_admin(request.user, groupe, rattachement.parcours):
             return Response({"validee": False, "detail": "Seule la progression des élèves est enregistrée."})
         _, accessible, raison = etat_etape(request.user, groupe, rattachement, etape, privilegie=False)
         if not accessible:
@@ -38,6 +39,8 @@ class ProgressionDuGroupe(APIView):
     def get(self, request, pk, slug):
         groupe = get_object_or_404(groupes_enseignes(request.user), pk=pk)
         _, rattachement, version = _contexte(request, pk, slug)
+        if not est_prof_ou_admin(request.user, groupe, rattachement.parcours):
+            raise Http404  # lot 19 : la progression d'un parcours est réservée aux profs de sa matière
         etapes = list(version.etapes.values("cle", "titre"))
         eleves = (
             Inscription.objects.filter(groupe=groupe, role=Inscription.Role.ELEVE, statut=Inscription.Statut.VALIDEE)

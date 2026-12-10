@@ -4,6 +4,7 @@ export type Destination =
   | { type: 'admin' }
   | { type: 'attente' }
   | { type: 'changer_mot_de_passe' }
+  | { type: 'double_authentification' }
   | { type: 'prof' }
   | { type: 'groupe'; groupe: string }
   | { type: 'choix_groupe'; groupes: string[] }
@@ -22,6 +23,9 @@ export interface Utilisateur {
   classes_eleve: { id: string; nom: string }[]
   /** Le compte enseigne (ou administre) : bouton « Espace prof ». */
   enseigne: boolean
+  /** Lot 5 : double authentification active ; requise (TOTP_OBLIGATOIRE) mais pas encore activée. */
+  totp_active: boolean
+  totp_requis: boolean
 }
 
 export interface Session {
@@ -38,6 +42,8 @@ export interface Groupe {
   annee: number
   annee_libelle: string
   mon_role: 'eleve' | 'prof' | 'admin' | null
+  /** Lot 19 : les matières que le compte enseigne dans ce groupe (vide pour un élève). */
+  mes_matieres?: string[]
 }
 
 export interface Avancement {
@@ -53,6 +59,17 @@ export interface ResumeParcours {
   ouverture: 'tout' | 'progressive'
   version: number
   avancement: Avancement
+  // Catalogue « Mes cours » (format 3, lot 13)
+  theme: string
+  niveau: string
+  couverture: { symbole: string; couleur: string }
+  nb_parties: number
+  nb_etapes: number
+  duree_min: number
+  reprendre: { cle: string; titre: string; partie: string } | null
+  derniere_activite: string | null
+  /** Lot 19 : le compte enseigne ce parcours (sa matière, dans ce groupe). */
+  enseigne?: boolean
 }
 
 export type Acces = 'public' | 'inscrit' | 'premium'
@@ -139,6 +156,8 @@ export interface ResumeVersion {
   statut: 'brouillon' | 'publiee' | 'archivee'
   importee_le: string
   publiee_le: string | null
+  /** Lot 21 : la relecture a commencé (étape 3). */
+  relecture_le?: string | null
   nombre_etapes: number
 }
 
@@ -153,7 +172,7 @@ export interface ParcoursCatalogue {
 
 // --- Devoirs ---------------------------------------------------------------------------
 
-export type TypeDevoir = 'etape' | 'evaluation' | 'libre'
+export type TypeDevoir = 'etape' | 'evaluation' | 'libre' | 'serie'
 export type StatutDevoir = 'a_faire' | 'en_retard' | 'rendu' | 'fait' | 'corrige'
 
 export interface Devoir {
@@ -169,6 +188,8 @@ export interface Devoir {
   parcours_titre: string | null
   cle_etape: string | null
   cle_evaluation: string | null
+  serie: { id: string; titre: string } | null
+  bareme: { intitule: string; points: number }[]
   eleve: string | null
   eleve_nom: string | null
   cree_le: string
@@ -211,6 +232,7 @@ export interface Rendu {
   commentaire: string
   correction: string
   corrige_le: string | null
+  points_bareme: number[]
   photos: PhotoCopie[]
   photos_correction: PhotoCopie[]
 }
@@ -337,4 +359,138 @@ export interface Bilan {
   en_retard: number
   etapes: number
   moyenne: number | null
+}
+
+/** Lot 10 : une série d'exercices d'un parcours. */
+export interface Serie {
+  id: string
+  titre: string
+  description: string
+  cree_le: string
+  enonce: string
+  corrige: string | null
+  corrige_disponible: boolean
+  devoir: { id: string; date_limite: string | null } | null
+  a_corrige?: boolean
+  corrige_publie_le?: string | null
+}
+
+/** Lot 10 : une évaluation du chapitre et le meilleur résultat de l'élève. */
+export interface EvaluationChapitre {
+  cle: string
+  titre: string
+  role: string
+  duree_min: number | null
+  cle_etape: string
+  etape_titre: string
+  accessible: boolean
+  tentatives: number
+  meilleur: { score: number; total: number; reussie: boolean | null } | null
+}
+
+/** Lot 14 : tableaux de bord. */
+export interface Indicateur { nom: string; valeur: string; note: string }
+export interface TableauEleveDonnees {
+  indicateurs: Indicateur[]
+  travail: { id: string; titre: string; type: TypeDevoir; duree_min: number | null; date_limite: string | null; statut: StatutDevoir; chapitre: string }[]
+  notes: { devoir: string; titre: string; chapitre: string; date: string | null; note: number }[]
+  moyenne_classe: number | null
+  chapitres: { slug: string; titre: string; pct: number }[]
+  points_faibles: { id: string; notion: string; source: string; revisions: number; a_revoir_le: string }[]
+  objectif?: ObjectifDonnees
+  felicitations?: Felicitation[]
+}
+/** Lot 16 : objectif de la semaine et félicitations. */
+export interface ObjectifDonnees { semaine: string; etapes: number | null; faites: number; atteint: boolean }
+export interface Felicitation { type: 'objectif' | 'note' | 'regularite'; texte: string }
+/** Lot 16 : un exercice de la banque. */
+export interface Exercice {
+  id: string
+  organisation: number
+  notion: string
+  titre: string
+  difficulte: number
+  enonce: string
+  corrige: string
+  auteur: string
+  modifiable: boolean
+  modifie_le: string
+}
+export interface TableauProfDonnees {
+  indicateurs: Indicateur[]
+  a_corriger: { devoir_id: string; devoir: string; eleve_id: string; eleve: string; initiales: string; rendu_le: string }[]
+  resultats: { devoir: string; titre: string; chapitre: string; date: string | null; rendus: string; moyenne: number; min: number; max: number }[]
+  questions: { texte: string; source: string; pct: number; reponses: number }[]
+  eleves_a_suivre: { eleve: string; nom: string; initiales: string; raisons: string[] }[]
+}
+export interface AujourdhuiDonnees {
+  copies: number
+  classes: { id: string; nom: string; copies: number; eleves: number }[]
+  decroches: { eleve: string; nom: string; classe: string; groupe: string; derniere_activite: string | null }[]
+  questions: { id: string; groupe: string; classe: string; eleve: string; etape_titre: string; texte: string; parcours: string; cle_etape: string; cree_le: string }[]
+}
+
+/** Lot 15 : séance en direct. */
+export interface QuestionEclairVue {
+  id: string
+  enonce: string
+  choix: string[]
+  ouverte: boolean
+  correction_montree: boolean
+  ma_reponse?: number | null
+  histogramme?: number[]
+  reponses?: number
+  bonne?: number | null
+}
+export interface EtatDirect {
+  active: boolean
+  id?: string
+  parcours?: string
+  parcours_titre?: string
+  cle_etape?: string
+  mode?: 'suivre' | 'libre'
+  debut?: string
+  question?: QuestionEclairVue | null
+  eleves_total?: number
+  presents?: number
+  sur_l_etape?: number
+  eleves?: { id: string; initiales: string; nom: string; etat: 'etape' | 'ailleurs' | 'absent' }[]
+  je_ne_comprends_pas?: number
+}
+
+/** Lot 6 : un rappel de l'élève. */
+export interface Rappel { id: string; type: 'devoir' | 'revision'; texte: string; lien: string; cree_le: string; lu: boolean }
+
+// --- Lot 19 : profs affectés à une matière dans une classe ---------------------------------
+export interface Affectation { id: string; groupe: string; groupe_nom: string; matiere: number; matiere_nom: string }
+export interface ProfAdmin { id: string; prenom: string; nom: string; telephone: string; statut: string; affectations: Affectation[]; mot_de_passe_provisoire?: string }
+export interface InvitationProfAdmin { id: string; groupe: string; groupe_nom: string; matiere_nom: string; cree_le: string; expire_le: string; etat: 'active' | 'utilisee' | 'expiree'; utilisee_par: string | null; code?: string }
+
+// --- Lot 20 : bibliothèque (documents par matière et par chapitre) -------------------------
+export type TypeRessource = 'serie' | 'fiche' | 'ressource' | 'sujet'
+export interface RessourceDoc {
+  id: string; type: TypeRessource; titre: string; description: string; examen: string; annee: number | null
+  matiere: string; matiere_id: number; parcours: string | null; parcours_titre: string | null
+  enonce: string; corrige: string | null; corrige_disponible: boolean; cree_le: string
+  // Ce que seul le prof voit
+  publiee?: boolean; a_corrige?: boolean; corrige_publie_le?: string | null; modifiable?: boolean; masquee?: boolean; masquee_pour?: string[]
+}
+export interface MatiereBibliotheque {
+  id: number; nom: string; classes: { id: string; nom: string }[]
+  chapitres: { slug: string; titre: string; theme: string; documents: number }[]; sans_chapitre: number
+}
+
+// --- Lot 21 : publication en quatre étapes, accueil de l'admin ------------------------------
+export interface Changements {
+  depuis: number
+  ajoutees: { cle: string; titre: string }[]
+  retirees: { cle: string; titre: string }[]
+  modifiees: { cle: string; titre: string }[]
+  evaluations_ajoutees: string[]
+  evaluations_retirees: string[]
+}
+export interface TableauAdmin {
+  comptes_en_attente: number; eleves: number; eleves_actifs_7j: number; profs: number; classes: number
+  parcours_publies: number; versions_a_relire: number
+  taches: { nom: string; debut: string | null; statut: string | null }[]
 }

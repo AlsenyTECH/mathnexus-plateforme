@@ -107,3 +107,34 @@ export function depuis(iso: string | null): string {
   if (jours === 1) return 'hier'
   return `il y a ${jours} j`
 }
+
+/** Lot 2 : le message à envoyer (WhatsApp) pour distribuer le code d'une classe. */
+export function messageCodeClasse(classe: string, code: string, origine = window.location.origin): string {
+  const c = encodeURIComponent(code)
+  return [
+    `Bonjour ! Voici comment rejoindre la classe ${classe} sur MathNexus.`,
+    `1. Ouvre ce lien (le code est déjà rempli) : ${origine}/inscription?code=${c}`,
+    `2. Remplis le formulaire avec ton numéro de téléphone (et celui d'un parent si tu as moins de 18 ans).`,
+    `3. Ton compte sera validé par le prof.`,
+    `Code de la classe : ${code}`,
+    `Le mode d'emploi (élèves et parents) : ${origine}/guide?code=${c}`,
+  ].join('\n')
+}
+
+/** Lot 6 : le message WhatsApp que le prof envoie pour rappeler un devoir (au groupe de la classe). */
+export function messageRappel(titre: string, dateLimite: string | null, lien: string): string {
+  const quand = dateLimite
+    ? ` avant le ${new Date(dateLimite).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${new Date(dateLimite).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+    : ''
+  return `Rappel : « ${titre} » est à rendre${quand}.\nPour le rendre : ${lien}`
+}
+
+/** Lot 9 : lit un barème saisi ligne par ligne, « intitulé ; points » (virgule décimale acceptée). */
+export function lireBareme(texte: string): { intitule: string; points: number }[] {
+  return texte.split('\n').map((l) => l.trim()).filter(Boolean).map((ligne, i) => {
+    const [intitule, points] = ligne.split(/;(?=[^;]*$)/).map((x) => x.trim())
+    const n = Number((points ?? '').replace(',', '.'))
+    if (!intitule || !points || !Number.isFinite(n) || n <= 0) throw new Error(`Barème, ligne ${i + 1} : écris « intitulé ; points ».`)
+    return { intitule, points: n }
+  })
+}

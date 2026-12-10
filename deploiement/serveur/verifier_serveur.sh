@@ -56,7 +56,7 @@ else
 fi
 
 echo "Conteneurs"
-for s in db redis api web; do
+for s in db redis api worker beat web; do
     verifier "$s en marche" "[ -n \"\$(docker compose ps --status running -q $s)\" ]"
 done
 verifier "Redis persistant (appendonly yes)" \

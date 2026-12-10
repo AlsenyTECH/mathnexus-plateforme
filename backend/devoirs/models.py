@@ -25,6 +25,7 @@ class Devoir(models.Model):
         ETAPE = "etape", "Étape d'un parcours"
         EVALUATION = "evaluation", "Évaluation"
         LIBRE = "libre", "Travail libre"
+        SERIE = "serie", "Série d'exercices"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     groupe = models.ForeignKey("organisations.Groupe", on_delete=models.CASCADE, related_name="devoirs")
@@ -38,6 +39,9 @@ class Devoir(models.Model):
     parcours = models.ForeignKey("contenus.Parcours", null=True, blank=True, on_delete=models.CASCADE, related_name="devoirs")
     cle_etape = models.CharField(max_length=60, blank=True)
     cle_evaluation = models.CharField(max_length=60, blank=True)
+    # Lot 9 : barème d'un exercice rédigé : [{"intitule", "points"}] ; la note du prof en découle.
+    bareme = models.JSONField(default=list, blank=True)
+    serie = models.ForeignKey("ressources.Serie", null=True, blank=True, on_delete=models.SET_NULL, related_name="devoirs")
     date_limite = models.DateTimeField(null=True, blank=True)
     note_sur = models.DecimalField(max_digits=6, decimal_places=2, default=20)
     duree_min = models.PositiveIntegerField(
@@ -67,6 +71,7 @@ class Rendu(models.Model):
     note = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     commentaire = models.TextField(blank=True)
     correction = models.TextField(blank=True)
+    points_bareme = models.JSONField(default=list, blank=True, help_text="Points donnés, ligne par ligne du barème (lot 9)")
     corrige_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     corrige_le = models.DateTimeField(null=True, blank=True)
     modifie_le = models.DateTimeField(auto_now=True)

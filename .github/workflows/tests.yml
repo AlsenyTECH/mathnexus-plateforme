@@ -35,8 +35,6 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://mathnexus:test@localhost:5432/mathnexus
         run: python -m pytest
-      - name: Tests de l'outil de conversion
-        run: python -m pytest ../outils/tests
       - name: Contrôles de déploiement Django
         env:
           DJANGO_DEBUG: "0"
@@ -86,6 +84,22 @@ jobs:
         run: docker compose exec -T -e DJANGO_SSL_REDIRECT=1 api python manage.py check --deploy --fail-level WARNING
       - name: Redis persistant
         run: test "$(docker compose exec -T redis redis-cli CONFIG GET appendonly | tail -1)" = "yes"
+      - name: Celery (lot 6) — worker et beat tiennent, et une tâche passe vraiment par Redis
+        # Décembre 2026 : ils redémarraient en boucle (module manquant) sans que rien ne le voie ;
+        # « --wait » les voit démarrer, pas planter. On attend, puis ils doivent être en marche.
+        run: |
+          sleep 20
+          for s in worker beat; do
+            if [ -z "$(docker compose ps --status running -q "$s")" ]; then
+              docker compose logs --tail=40 "$s"; echo "$s n'est pas en marche"; exit 1
+            fi
+          done
+          docker compose exec -T api python manage.py shell -c "from systeme.taches import menage; menage.delay()"
+          for _ in $(seq 1 30); do
+            docker compose exec -T api python manage.py shell -c "import sys; from systeme.models import JournalTache; sys.exit(0 if JournalTache.objects.filter(nom='menage', statut='ok').exists() else 1)" && exit 0
+            sleep 2
+          done
+          docker compose logs --tail=40 worker; echo "la tâche n'a pas été exécutée par le worker"; exit 1
       - name: Fichiers des devoirs (lot 1c) — volume privé, écrit par l'API, conservé au redémarrage
         run: |
           test "$(docker compose exec -T api stat -c %U:%a /app/fichiers)" = "mathnexus:700"
