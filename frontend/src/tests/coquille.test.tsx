@@ -146,3 +146,13 @@ describe('lot 18 : contrastes de la barre latérale', () => {
     }
   })
 })
+
+describe('lot 22 : formules écrites par les profs', () => {
+  it('$…$ devient une formule KaTeX, sans jamais insérer de HTML', async () => {
+    const { TexteMath } = await import('../lecteur/TexteMath')
+    const { container } = render(<TexteMath texte={'Calculer $z^2$ <img src=x onerror=1>'} />)
+    expect(container.querySelector('.katex')).toBeTruthy()
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.textContent).toContain('<img src=x onerror=1>')
+  })
+})

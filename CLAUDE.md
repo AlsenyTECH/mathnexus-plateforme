@@ -158,7 +158,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 06/12/2026)
+## État (au 10/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -252,6 +252,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   manuel sous « Avancé ») et relecture (ce qui change, contrôles, « Publier » après les cases) ; accueil admin
   (`admin/tableau/`, comptes en attente, serveur et tâches de nuit) ; accueil prof (« Aujourd'hui », classes avec matières) ;
   page classe du prof en onglets (vue d'ensemble, élèves, devoirs, chapitres de sa matière).
+- [x] **Lot 22** (finitions) : formules `$…$` et `$$…$$` mises en forme dans les textes des profs (consignes, banque,
+  questions éclair : `rendreFormules(…, { dollars: true })`, `lecteur/TexteMath.tsx`) ; 404 de l'API en français sans nom de
+  table (`config/exceptions.py`) ; arbre de la bibliothèque non collant sur téléphone ; vérification visuelle (ordinateur,
+  téléphone, sombre) de tous les écrans refaits. **Refonte (lots 17 à 22) terminée.**
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -407,6 +411,10 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   statut (la contrainte « une seule version publiée » et `publier()` ne changent pas) ; ouvrir l'aperçu d'un brouillon
   commence la relecture ; « Publier » attend deux cases cochées par l'admin (relu, évaluations faites) — contrôle humain,
   le serveur garde ses propres contrôles à l'import ; la rédaction reste hors plateforme (projet Claude + dépôt GitHub).
+- 2026-12-10 — Lot 22. Décisions : `$…$` seulement dans les textes écrits sur la plateforme (un « $ » des fragments du moteur
+  reste un dollar) ; message 404 unique et neutre (on ne révèle ni l'existence ni la table) ; captures d'écran faites avec
+  une plateforme locale (SQLite, comptes d'essai) et Playwright, pas d'outil ajouté au dépôt. Gestes d'Alseny après la
+  refonte : créer les comptes ou codes des profs (Administration › Profs), déposer les premiers PDF (Bibliothèque).
 - 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
   (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
   `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;

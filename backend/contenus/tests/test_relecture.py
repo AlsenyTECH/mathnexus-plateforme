@@ -61,3 +61,10 @@ def test_tableau_de_l_admin(client_api, admin, deux_versions, terminale, creer_e
     assert t["comptes_en_attente"] == 1 and t["eleves"] == 1 and t["classes"] == 1
     assert t["parcours_publies"] == 1 and t["versions_a_relire"] == 1
     assert [x["nom"] for x in t["taches"]] == ["preparer_nuit", "menage", "creer_rappels"]
+
+
+def test_les_404_parlent_francais_sans_nommer_de_table(client_api, terminale, creer_eleve):
+    connecter(client_api, creer_eleve(terminale))
+    r = client_api.get(f"/api/groupes/{terminale.id}/parcours/inexistant/")
+    assert r.status_code == 404
+    assert r.data["detail"] == "Cette page n'existe pas ou ne t'est pas ouverte."

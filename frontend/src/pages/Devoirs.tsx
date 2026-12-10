@@ -57,7 +57,7 @@ function resultat(e: EtatDevoir, noteSur: number): string | null {
 
 /**
  * Un texte écrit par le prof ou l'élève, affiché tel quel (retours à la ligne gardés, aucun HTML) ;
- * les formules entre \( … \) ou \[ … \] sont mises en forme par KaTeX. Le texte est inséré comme
+ * les formules entre $ … $, $$ … $$, \( … \) ou \[ … \] sont mises en forme par KaTeX. Le texte est inséré comme
  * texte (jamais comme HTML) : KaTeX ne fait que remplacer les formules qu'il reconnaît.
  */
 export function TexteLibre({ texte }: { texte: string }) {
@@ -65,11 +65,12 @@ export function TexteLibre({ texte }: { texte: string }) {
   useEffect(() => {
     if (ref.current) {
       ref.current.textContent = texte
-      rendreFormules(ref.current)
+      rendreFormules(ref.current, { dollars: true })
     }
   }, [texte])
   return <div ref={ref} className="texte-libre" />
 }
+
 
 /** Le sujet joint : les photos s'affichent, les PDF s'ouvrent dans un nouvel onglet. */
 function Pieces({ pieces, supprimer }: { pieces: PieceJointe[]; supprimer?: (p: PieceJointe) => void }) {
