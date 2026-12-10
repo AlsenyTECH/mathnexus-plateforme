@@ -89,6 +89,8 @@ class Direct(APIView):
         v = _Demarrer(data=request.data)
         v.is_valid(raise_exception=True)
         _, rattachement, version = _contexte(request, pk, v.validated_data["parcours"])
+        if not est_prof_ou_admin(request.user, groupe, rattachement.parcours):
+            return Response({"detail": "Réservé au prof de la classe pour cette matière."}, status=status.HTTP_403_FORBIDDEN)
         if version is None or not version.etapes.filter(cle=v.validated_data["cle_etape"]).exists():
             return Response({"cle_etape": ["Étape introuvable."]}, status=status.HTTP_400_BAD_REQUEST)
         with transaction.atomic():

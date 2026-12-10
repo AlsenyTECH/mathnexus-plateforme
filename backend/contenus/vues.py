@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -166,14 +167,14 @@ def _contexte(request, groupe_id, slug):
     return groupe, rattachement, version
 
 
-def vue_privilegiee(request, groupe):
+def vue_privilegiee(request, groupe, parcours=None):
     """Lot 11 : le prof voit tout, sauf s'il demande « voir comme un élève » (?vue=eleve). Un élève qui ajoute
     ?vue=… ne gagne rien : seul le rôle réel du compte ouvre la vue du prof."""
-    return est_prof_ou_admin(request.user, groupe) and request.query_params.get("vue") != "eleve"
+    return est_prof_ou_admin(request.user, groupe, parcours) and request.query_params.get("vue") != "eleve"
 
 
 def _sommaire(request, groupe, rattachement, version):
-    privilegie = vue_privilegiee(request, groupe)
+    privilegie = vue_privilegiee(request, groupe, rattachement.parcours)
     cles_ouvertes = rattachement.cles_ouvertes()
     validees = set(
         Progression.objects.filter(
@@ -214,6 +215,8 @@ def _sommaire(request, groupe, rattachement, version):
         "duree_min": sum(e["duree_min"] or 0 for pt in parties for e in pt["etapes"]),
         "reprendre": {"cle": choix[0]["cle"], "titre": choix[0]["titre"], "partie": choix[1]} if choix else None,
         "derniere_activite": max(ouvertures.values()) if ouvertures else None,
+        # Lot 19 : le compte enseigne-t-il ce parcours (sa matière, dans ce groupe) ?
+        "enseigne": est_prof_ou_admin(request.user, groupe, p),
     }
 
 
@@ -238,8 +241,8 @@ class LireEtape(APIView):
     def get(self, request, pk, slug, cle):
         groupe, rattachement, version = _contexte(request, pk, slug)
         etape = get_object_or_404(version.etapes.select_related("partie"), cle=cle)
-        est_prof = est_prof_ou_admin(request.user, groupe)
-        privilegie = vue_privilegiee(request, groupe)
+        est_prof = est_prof_ou_admin(request.user, groupe, rattachement.parcours)
+        privilegie = vue_privilegiee(request, groupe, rattachement.parcours)
         _, accessible, raison = etat_etape(request.user, groupe, rattachement, etape, privilegie=privilegie)
         if not accessible:
             messages = {
@@ -275,6 +278,8 @@ class OuvrirEtapes(APIView):
     def post(self, request, pk, slug):
         groupe = get_object_or_404(groupes_enseignes(request.user), pk=pk)
         rattachement = get_object_or_404(Rattachement, groupe=groupe, parcours__slug=slug)
+        if not est_prof_ou_admin(request.user, groupe, rattachement.parcours):
+            raise Http404  # lot 19 : pas sa matière
         version = rattachement.parcours.version_publiee()
         cles = request.data.get("etapes") or []
         if not isinstance(cles, list) or not cles:

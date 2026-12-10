@@ -9,11 +9,28 @@ class GroupeSerializer(serializers.ModelSerializer):
     organisation_nom = serializers.CharField(source="organisation.nom", read_only=True)
     annee_libelle = serializers.CharField(source="annee.libelle", read_only=True)
     mon_role = serializers.SerializerMethodField()
+    mes_matieres = serializers.SerializerMethodField()
 
     class Meta:
         model = Groupe
-        fields = ["id", "nom", "cycle", "organisation", "organisation_nom", "annee", "annee_libelle", "mon_role"]
+        fields = ["id", "nom", "cycle", "organisation", "organisation_nom", "annee", "annee_libelle", "mon_role",
+                  "mes_matieres"]
         read_only_fields = fields
+
+    def get_mes_matieres(self, groupe):
+        """Lot 19 : les matières que le compte enseigne dans ce groupe (vide pour un élève ; toutes pour l'admin)."""
+        request = self.context.get("request")
+        if not request:
+            return []
+        from contenus.models import Matiere
+
+        from .acces import matieres_enseignees
+
+        ids = matieres_enseignees(request.user, groupe)
+        qs = Matiere.objects.filter(parcours__rattachements__groupe=groupe).distinct()
+        if ids is not None:
+            qs = Matiere.objects.filter(id__in=ids)
+        return [m.nom for m in qs.order_by("nom")] if ids is None or ids else []
 
     def get_mon_role(self, groupe):
         request = self.context.get("request")

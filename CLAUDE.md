@@ -238,6 +238,11 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   (`illustrations/index.tsx`, choix par slug, mots-clés puis matière) à la place des formules sur les tuiles ; accueil élève
   (bandeau, reprendre, objectif en anneau, cartes matières), « Mes cours » et chapitre en bandeaux illustrés, lecteur sans
   quadrillé ; nouveau logo (`public/logo.svg`).
+- [x] **Lot 19** : `organisations.Enseignement` (prof + classe + matière) et `InvitationProf` (code `PROF-…` haché,
+  7 jours, une fois) ; `matieres_enseignees`/`enseigne_matiere` (organisations/acces.py) ; `est_prof_ou_admin(u, g, parcours)`
+  exige la matière du parcours (progression, ouverture, séries, séances, essais, vue privilégiée) ; migration qui affecte les
+  profs existants aux matières de leur classe ; `organisations/vues_profs.py` (admin : profs, affectations, invitations) ;
+  inscription avec un code de prof ; page admin « Profs » (`pages/Profs.tsx`) ; `enseigne` et `mes_matieres` dans l'API.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -378,6 +383,12 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   une classe**, un seul admin. Lot 18 : illustrations en **SVG dessinés dans le code** plutôt qu'images générées par un
   service (rien à télécharger en 3G, nettes à toute taille, CSP inchangée, thème sombre possible) ; le texte des étapes garde
   KaTeX (déjà juste) ; menu du téléphone ouvert « sur » une adresse (se referme en changeant de page).
+- 2026-12-10 — Lot 19. Décisions : affectation dans un modèle à part (`Enseignement`) plutôt qu'une colonne de
+  l'inscription (un prof peut enseigner deux matières dans la même classe) ; droit **fermé par défaut** (un prof sans
+  affectation n'a aucun droit de prof sur un parcours) avec migration des profs existants ; le prof reste un lecteur des
+  parcours des autres matières de sa classe (le contenu n'est pas secret) et voit tous les élèves de la classe ; code
+  d'invitation stocké par son empreinte SHA-256, montré une seule fois, verrouillé à l'usage (`select_for_update`), compte
+  actif tout de suite (l'admin l'a voulu en créant le code) ; un compte de prof ne peut pas être déclaré mineur.
 - 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
   (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
   `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;

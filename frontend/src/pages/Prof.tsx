@@ -25,7 +25,7 @@ export function MesClasses() {
           <li key={g.id}>
             <Link className="carte-choix" to={`/prof/${g.id}`}>
               <strong>{g.nom}</strong>
-              <span>{g.organisation_nom} · {g.annee_libelle}</span>
+              <span>{g.mes_matieres?.length ? g.mes_matieres.join(' · ') : g.organisation_nom} · {g.annee_libelle}</span>
             </Link>
           </li>
         ))}
@@ -68,10 +68,10 @@ export function ClasseProf() {
           {parcours.chargement && <Chargement />}
           {parcours.donnees?.length === 0 && <Vide titre="Aucun parcours rattaché" texte="Rattache un parcours à cette classe depuis le menu « Classes » (administration)." />}
           <ul className="liste-simple">
-            {parcours.donnees?.map((p) => (
+            {parcours.donnees?.filter((p) => p.enseigne !== false).map((p) => (
               <li key={p.slug}>
                 <Link to={`/prof/${groupe}/${p.slug}`}>{p.titre}</Link>
-                <span className="discret"> · {p.ouverture === 'progressive' ? 'ouverture progressive' : 'tout ouvert'}</span>
+                <span className="discret"> · {p.matiere} · {p.ouverture === 'progressive' ? 'ouverture progressive' : 'tout ouvert'}</span>
               </li>
             ))}
           </ul>

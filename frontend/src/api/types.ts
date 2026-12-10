@@ -42,6 +42,8 @@ export interface Groupe {
   annee: number
   annee_libelle: string
   mon_role: 'eleve' | 'prof' | 'admin' | null
+  /** Lot 19 : les matières que le compte enseigne dans ce groupe (vide pour un élève). */
+  mes_matieres?: string[]
 }
 
 export interface Avancement {
@@ -66,6 +68,8 @@ export interface ResumeParcours {
   duree_min: number
   reprendre: { cle: string; titre: string; partie: string } | null
   derniere_activite: string | null
+  /** Lot 19 : le compte enseigne ce parcours (sa matière, dans ce groupe). */
+  enseigne?: boolean
 }
 
 export type Acces = 'public' | 'inscrit' | 'premium'
@@ -454,3 +458,8 @@ export interface EtatDirect {
 
 /** Lot 6 : un rappel de l'élève. */
 export interface Rappel { id: string; type: 'devoir' | 'revision'; texte: string; lien: string; cree_le: string; lu: boolean }
+
+// --- Lot 19 : profs affectés à une matière dans une classe ---------------------------------
+export interface Affectation { id: string; groupe: string; groupe_nom: string; matiere: number; matiere_nom: string }
+export interface ProfAdmin { id: string; prenom: string; nom: string; telephone: string; statut: string; affectations: Affectation[]; mot_de_passe_provisoire?: string }
+export interface InvitationProfAdmin { id: string; groupe: string; groupe_nom: string; matiere_nom: string; cree_le: string; expire_le: string; etat: 'active' | 'utilisee' | 'expiree'; utilisee_par: string | null; code?: string }
