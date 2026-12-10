@@ -7,6 +7,7 @@ import './style/cahier.css'
 import './index.css'
 import './style/theme.css'
 import './style/coquille.css'
+import './style/nexus.css'
 import { appliquerPreferences, lirePreferences } from './preferences'
 
 appliquerPreferences(lirePreferences()) // avant le premier affichage : pas d'éclair blanc en mode sombre

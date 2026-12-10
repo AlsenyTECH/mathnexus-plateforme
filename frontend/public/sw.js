@@ -3,7 +3,7 @@
    - /assets/* (noms à empreinte, jamais modifiés) : cache d'abord ;
    - /api/* et tout autre site : JAMAIS en cache (données personnelles, réponses toujours fraîches).
    Changer VERSION à chaque modification de ce fichier pour vider les anciens caches. */
-const VERSION = 'mathnexus-v1'
+const VERSION = 'mathnexus-v2'   // v2 (lot 23) : nouveau logo et nouvelles icônes
 const COQUILLE = ['/', '/manifest.webmanifest', '/logo.svg', '/favicon.svg', '/icone-192.png', '/icone-512.png']
 
 self.strategie = function (url, mode, methode) {
