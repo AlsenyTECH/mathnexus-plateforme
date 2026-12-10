@@ -4,7 +4,7 @@ from django.dispatch import receiver
 
 from devoirs.stockage import stockage_prive
 
-from .models import Document, Serie
+from .models import Document, Ressource, Serie
 
 
 @receiver(post_delete, sender=Document)
@@ -14,6 +14,7 @@ def _effacer_le_fichier(sender, instance, **kwargs):
         transaction.on_commit(lambda: stockage_prive().delete(nom))
 
 
+@receiver(post_delete, sender=Ressource)
 @receiver(post_delete, sender=Serie)
 def _effacer_les_documents(sender, instance, **kwargs):
     ids = [i for i in (instance.enonce_id, instance.corrige_id) if i]

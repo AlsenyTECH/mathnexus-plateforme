@@ -243,6 +243,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   exige la matière du parcours (progression, ouverture, séries, séances, essais, vue privilégiée) ; migration qui affecte les
   profs existants aux matières de leur classe ; `organisations/vues_profs.py` (admin : profs, affectations, invitations) ;
   inscription avec un code de prof ; page admin « Profs » (`pages/Profs.tsx`) ; `enseigne` et `mes_matieres` dans l'API.
+- [x] **Lot 20** : bibliothèque (`ressources.Ressource` : série, fiche, ressource, sujet d'examen ; par matière et
+  chapitre ; brouillon/publié ; corrigé publié par bouton ou date ; masquable par classe) ; `ressources/bibliotheque.py`
+  (droits : matière enseignée, auteur, classe) ; page prof « Bibliothèque » (`pages/Bibliotheque.tsx`, glisser-déposer) ;
+  onglets « Séries » et « Ressources » du chapitre ; « Examens et concours » dans « Mes cours ».
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -389,6 +393,11 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   parcours des autres matières de sa classe (le contenu n'est pas secret) et voit tous les élèves de la classe ; code
   d'invitation stocké par son empreinte SHA-256, montré une seule fois, verrouillé à l'usage (`select_for_update`), compte
   actif tout de suite (l'admin l'a voulu en créant le code) ; un compte de prof ne peut pas être déclaré mineur.
+- 2026-12-10 — Lot 20. Décisions : un nouveau modèle `Ressource` plutôt qu'élargir `Serie` (la série du lot 10 est propre
+  à une classe, la ressource est partagée par toutes les classes du chapitre ; les deux s'affichent ensemble) ; la ressource
+  appartient à une **organisation** (prête pour plusieurs écoles) ; un sujet d'examen n'a pas de chapitre (niveau matière) ;
+  les collègues de la même matière voient les documents mais seul l'auteur (ou l'admin) les modifie ; masquage par classe
+  réservé aux profs qui y enseignent la matière ; mêmes PDF que le lot 10 (contrôle `%PDF-`, 10 Mo, dossier privé).
 - 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
   (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
   `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;

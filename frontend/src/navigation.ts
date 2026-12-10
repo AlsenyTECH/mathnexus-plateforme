@@ -53,6 +53,7 @@ export function liensPour(espace: Espace, chemin: string): Lien[] {
   if (espace === 'prof') {
     return [
       { vers: '/prof', libelle: 'Mes classes', icone: 'classes' },
+      { vers: '/prof/bibliotheque', libelle: 'Bibliothèque', icone: 'bibliotheque' },
       { vers: '/prof/banque', libelle: "Banque d'exercices", icone: 'banque' },
     ]
   }

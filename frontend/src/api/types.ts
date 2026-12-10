@@ -463,3 +463,17 @@ export interface Rappel { id: string; type: 'devoir' | 'revision'; texte: string
 export interface Affectation { id: string; groupe: string; groupe_nom: string; matiere: number; matiere_nom: string }
 export interface ProfAdmin { id: string; prenom: string; nom: string; telephone: string; statut: string; affectations: Affectation[]; mot_de_passe_provisoire?: string }
 export interface InvitationProfAdmin { id: string; groupe: string; groupe_nom: string; matiere_nom: string; cree_le: string; expire_le: string; etat: 'active' | 'utilisee' | 'expiree'; utilisee_par: string | null; code?: string }
+
+// --- Lot 20 : bibliothèque (documents par matière et par chapitre) -------------------------
+export type TypeRessource = 'serie' | 'fiche' | 'ressource' | 'sujet'
+export interface RessourceDoc {
+  id: string; type: TypeRessource; titre: string; description: string; examen: string; annee: number | null
+  matiere: string; matiere_id: number; parcours: string | null; parcours_titre: string | null
+  enonce: string; corrige: string | null; corrige_disponible: boolean; cree_le: string
+  // Ce que seul le prof voit
+  publiee?: boolean; a_corrige?: boolean; corrige_publie_le?: string | null; modifiable?: boolean; masquee?: boolean; masquee_pour?: string[]
+}
+export interface MatiereBibliotheque {
+  id: number; nom: string; classes: { id: string; nom: string }[]
+  chapitres: { slug: string; titre: string; theme: string; documents: number }[]; sans_chapitre: number
+}

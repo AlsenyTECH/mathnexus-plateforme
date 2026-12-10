@@ -183,6 +183,11 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `PATCH/DELETE series/<id>/` | prof de la classe | Modifier, `publier_corrige: true`, supprimer (fichiers compris) |
 | `GET series/<id>/enonce/` | classe | L'énoncé (PDF, après les droits) |
 | `GET/POST series/<id>/corrige/` | classe une fois publié (GET), prof (POST) | Le corrigé ; 403 avant publication |
+| `GET groupes/<id>/ressources/?parcours=&matiere=&type=` | classe | Lot 20 : documents de la bibliothèque visibles dans la classe (publiés, non masqués ; le prof de la matière voit aussi brouillons et masqués) |
+| `GET ressources/<id>/enonce/`, `GET ressources/<id>/corrige/` | classe, auteur, profs de la matière | Le PDF après les droits ; corrigé : 403 avant publication |
+| `GET bibliotheque/` | prof, admin | Ses matières, leurs classes et chapitres, nombre de documents |
+| `GET/POST bibliotheque/ressources/?matiere=&parcours=` | prof de la matière, admin | Lister ; déposer (multipart : `matiere`, `parcours?`, `type`, `titre`, `examen?`, `annee?`, `enonce`, `corrige?`, `publier`, `corrige_maintenant`, `corrige_publie_le?`) |
+| `PATCH/DELETE bibliotheque/ressources/<id>/` | auteur, admin ; `masquer_pour` : prof de la matière dans la classe | Modifier, publier, publier le corrigé, masquer/afficher pour une classe, supprimer |
 | `GET groupes/<id>/parcours/<slug>/evaluations-chapitre/` | classe | Évaluations du parcours, tentatives et meilleur résultat du compte |
 | `GET tableau-eleve/?groupe=<id>` | élève de la classe | Tableau de bord : indicateurs, travail, notes, chapitres, points faibles |
 | `GET groupes/<id>/tableau-prof/` | prof de la classe, admin | Tableau de bord prof : copies, résultats, questions ratées, élèves à suivre |

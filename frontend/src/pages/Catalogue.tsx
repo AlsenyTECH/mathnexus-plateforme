@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import type { ResumeParcours } from '../api/types'
+import type { RessourceDoc, ResumeParcours } from '../api/types'
+import { LigneRessource } from './Chapitre'
 import { aReprendre, duree, etatCarte, rangerParTheme } from '../catalogue'
 import { BarreProgression, Vide } from '../composants/communs'
 import { assombrir, Illustration, IllustrationParcours } from '../illustrations'
@@ -40,7 +41,7 @@ function Carte({ p, groupe }: { p: ResumeParcours; groupe: string }) {
 }
 
 /** La page « Mes cours » de la maquette (écran Main), à partir de la liste des parcours de la classe. */
-export function Catalogue({ groupe, parcours }: { groupe: string; parcours: ResumeParcours[] }) {
+export function Catalogue({ groupe, parcours, sujets = [] }: { groupe: string; parcours: ResumeParcours[]; sujets?: RessourceDoc[] }) {
   const matieres = [...new Set(parcours.map((p) => p.matiere))]
   const [params, setParams] = useSearchParams()
   const demandee = params.get('matiere')
@@ -53,6 +54,7 @@ export function Catalogue({ groupe, parcours }: { groupe: string; parcours: Resu
   const themes = rangerParTheme(parcours, matiere)
   const apparence = apparenceMatiere(matiere)
   const m = matieresDe(parcours).find((x) => x.nom === matiere)
+  const sujetsMatiere = sujets.filter((r) => r.type === 'sujet' && r.matiere === matiere && r.publiee !== false)
   return (
     <div className="catalogue">
       <section className="banniere banniere-matiere" style={{ background: `linear-gradient(120deg, ${assombrir(apparence.couleur, 0.62)} 0%, ${apparence.couleur} 100%)` }}>
@@ -93,6 +95,15 @@ export function Catalogue({ groupe, parcours }: { groupe: string; parcours: Resu
           </div>
         </section>
       ))}
+      {sujetsMatiere.length > 0 && (
+        <section className="theme" aria-labelledby="titre-examens">
+          <h2 id="titre-examens">Examens et concours</h2>
+          <p className="discret">Sujets d’examen, de concours et devoirs communs en {matiere}, avec leur corrigé quand ton professeur le publie.</p>
+          <div className="liste-series">
+            {sujetsMatiere.map((r) => <LigneRessource key={r.id} r={r} />)}
+          </div>
+        </section>
+      )}
     </div>
   )
 }
