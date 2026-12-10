@@ -202,3 +202,17 @@ body{background:
 form.objectif-semaine{display:grid;gap:10px;align-items:start}
 form.objectif-semaine .btn{justify-self:start}
 .carte-chapitre .carte-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- profs (lot 19) ---------- */
+.profs-admin{display:grid;gap:20px}
+.liste-profs{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ligne-prof{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:10px;background:var(--surface)}
+.ligne-prof-tete{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ligne-prof-tete > div{flex:1;min-width:0}
+.puces-affectations{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.puces-affectations li{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:999px;background:var(--pen-bg);color:var(--pen);font-size:.88rem;font-weight:600}
+.puces-affectations li.discret{background:none;color:var(--muted);padding-left:0}
+.puces-affectations button{width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:1.1rem;cursor:pointer}
+.puces-affectations button:hover{background:rgba(0,0,0,.08)}
+.formulaire-ligne{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.formulaire-ligne .champ{flex:1 1 180px}

@@ -105,7 +105,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 
 | Route | Qui | Rôle |
 | --- | --- | --- |
-| `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe`) |
+| `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe` ; un code `PROF-…` d'invitation crée un prof actif, lot 19) |
 | `GET auth/session/` | public | Qui est connecté (200 même sans session) |
 | `POST auth/connexion/` | public | Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification |
 | `POST auth/totp/` | public (après le mot de passe) | `{code}` : code TOTP ou code de secours ; ouvre la session (10/min, 5 essais) |
@@ -128,7 +128,11 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST admin/groupes/<id>/dupliquer/` | admin | `{nom, annee}` : nouvelle classe, mêmes parcours et profs, sans élèves, nouveau code |
 | `POST admin/groupes/<id>/regenerer-code/` | admin | Nouveau code d'inscription |
 | `POST admin/groupes/<id>/importer/` | admin | Importer une liste d'élèves |
-| `POST admin/groupes/<id>/profs/` | admin | Ajouter un prof au groupe |
+| `POST admin/groupes/<id>/profs/` | admin | Ajouter un prof au groupe (`matieres` : ids ; sinon toutes celles de la classe) |
+| `GET admin/matieres/` | admin | Les matières (formulaires d'affectation) |
+| `GET/POST admin/profs/` | admin | Lot 19 : profs et leurs affectations ; créer un compte de prof (`affectations: [{groupe, matiere}]`, mot de passe provisoire renvoyé une fois) |
+| `POST admin/profs/<id>/affectations/`, `DELETE .../affectations/<id>/` | admin | Affecter un prof à une matière dans une classe, retirer (la dernière matière retire la classe) |
+| `GET/POST admin/invitations-profs/`, `DELETE .../<id>/` | admin | Codes d'invitation des profs (classe + matière, 7 jours, une fois ; code montré une seule fois) |
 | `GET groupes/<id>/parcours/` | connecté | « Mes cours » : parcours de la classe, avancement, `theme`, `niveau`, `couverture`, `nb_parties`, `nb_etapes`, `duree_min`, `reprendre`, `derniere_activite` |
 | `GET groupes/<id>/parcours/<slug>/` | connecté | Sommaire : parties, étapes, ouvertes, accessibles, validées ; `?vue=eleve` (prof) : comme ses élèves |
 | `GET groupes/<id>/parcours/<slug>/etapes/<cle>/` | connecté | Lire une étape (403 avec `raison` : `premium` ou `pas_encore_ouverte`) |

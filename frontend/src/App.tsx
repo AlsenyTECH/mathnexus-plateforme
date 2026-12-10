@@ -31,6 +31,7 @@ const ComptesEnAttente = lazy(() => admin().then((m) => ({ default: m.ComptesEnA
 const Classes = lazy(() => admin().then((m) => ({ default: m.Classes })))
 const Contenus = lazy(() => admin().then((m) => ({ default: m.Contenus })))
 const Videos = lazy(() => admin().then((m) => ({ default: m.Videos })))
+const PageProfs = lazy(() => import('./pages/Profs').then((m) => ({ default: m.PageProfs })))
 const ApercuVersion = lazy(() => admin().then((m) => ({ default: m.ApercuVersion })))
 
 /** L'accueil envoie chacun là où l'API l'attend. */
@@ -79,6 +80,7 @@ export function Itineraires() {
       <Route path="/admin" element={<Protege role="admin"><ComptesEnAttente /></Protege>} />
       <Route path="/admin/classes" element={<Protege role="admin"><Classes /></Protege>} />
       <Route path="/admin/contenus" element={<Protege role="admin"><Contenus /></Protege>} />
+      <Route path="/admin/profs" element={<Protege role="admin"><PageProfs /></Protege>} />
       <Route path="/admin/videos" element={<Protege role="admin"><Videos /></Protege>} />
       <Route path="/admin/contenus/versions/:version" element={<Protege role="admin"><ApercuVersion /></Protege>} />
       <Route path="*" element={<Introuvable />} />

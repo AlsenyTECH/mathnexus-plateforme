@@ -6,6 +6,7 @@ from contenus import vues as ct
 from devoirs import vues as dv
 from evaluations import vues as ev
 from organisations import vues as o
+from organisations import vues_profs as op
 from progression import vues as pr
 from suivi import vues as sv
 from suivi import tableaux as tb
@@ -118,6 +119,12 @@ api = [
     path("admin/groupes/<uuid:pk>/dupliquer/", o.DupliquerGroupe.as_view()),
     path("admin/groupes/<uuid:pk>/importer/", o.ImporterEleves.as_view()),
     path("admin/groupes/<uuid:pk>/profs/", o.AjouterProf.as_view()),
+    path("admin/matieres/", op.MatieresAdmin.as_view()),
+    path("admin/profs/", op.ProfsAdmin.as_view()),
+    path("admin/profs/<uuid:pk>/affectations/", op.AffectationsProf.as_view()),
+    path("admin/profs/<uuid:pk>/affectations/<uuid:affectation>/", op.AffectationProf.as_view()),
+    path("admin/invitations-profs/", op.InvitationsProfs.as_view()),
+    path("admin/invitations-profs/<uuid:pk>/", op.InvitationProfAdmin.as_view()),
     path("admin/groupes/<uuid:pk>/parcours/", ct.RattacherParcours.as_view()),
     path("admin/groupes/<uuid:pk>/parcours/<slug:slug>/", ct.DetacherParcours.as_view()),
     path("admin/contenus/import/", ct.ImporterPaquet.as_view()),
