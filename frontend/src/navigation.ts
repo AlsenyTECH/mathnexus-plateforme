@@ -61,6 +61,7 @@ export function liensPour(espace: Espace, chemin: string): Lien[] {
     return [
       { vers: '/admin', libelle: 'Accueil', icone: 'accueil' },
       { vers: '/admin/classes', libelle: 'Classes', icone: 'classes' },
+      { vers: '/admin/eleves', libelle: 'Élèves', icone: 'comptes' },  // lot 25
       { vers: '/admin/profs', libelle: 'Profs', icone: 'comptes' },
       { vers: '/admin/contenus', libelle: 'Parcours', icone: 'parcours' },
       { vers: '/admin/videos', libelle: 'Vidéos', icone: 'videos' },

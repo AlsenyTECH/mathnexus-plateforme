@@ -317,3 +317,25 @@ form.objectif-semaine .btn{justify-self:start}
 .indicateurs + .accueil-haut{margin-bottom:20px}
 .aujourdhui{margin-top:20px}
 @media (max-width: 900px){.arbre{position:static;max-height:46vh;overflow-y:auto}}
+
+/* Lot 25 : Administration › Élèves */
+.liste-eleves-admin{padding:0;overflow:hidden}
+.liste-eleves-admin .compte-liste{margin:0;padding:10px 20px}
+.liste-eleves{list-style:none;margin:0;padding:0 12px 12px;display:grid;gap:10px}
+.ligne-eleve{border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.ligne-eleve.a-traiter{border-color:var(--rouge)}
+.ligne-eleve-tete{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px}
+.ligne-eleve-nom{flex:1 1 220px;min-width:0;display:grid;gap:2px}
+.ligne-eleve-nom .discret{overflow-wrap:anywhere}
+.etiquettes{display:flex;gap:6px;flex-wrap:wrap}
+.etiquette{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--pen-bg);color:var(--pen);font-size:.8rem;font-weight:700}
+.etiquette.alerte{background:var(--rouge-bg);color:var(--rouge);box-shadow:inset 0 0 0 1px var(--rouge)}
+.fiche-eleve{border-top:1px solid var(--line);padding:14px;display:grid;gap:14px}
+.fiche-bloc{display:grid;gap:10px;padding:14px;border-radius:12px;background:var(--paper)}
+.fiche-bloc h3{margin:0;font-size:1rem}
+.fiche-bloc.danger{border:1px solid var(--rouge)}
+.fiche-bloc .case{display:inline-flex;gap:8px;align-items:center;font-weight:600}
+.fiche-bloc .case input{width:auto;min-height:0}
+.actions-ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fiche-bloc .encart.succes .btn{margin-right:8px}
+.fiche-bloc > .btn,.fiche-bloc form > .btn,.fiche-bloc .actions-ligne .btn{justify-self:start;width:auto}

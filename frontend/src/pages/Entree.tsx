@@ -119,6 +119,8 @@ export function Connexion() {
           {envoi ? 'Connexion…' : 'Se connecter'}
         </button>
         <p className="formulaire-pied">
+          <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+          <br />
           Pas encore de compte ? <Link to="/inscription">Inscris-toi</Link>
         </p>
       </form>

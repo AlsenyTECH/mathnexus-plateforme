@@ -148,3 +148,19 @@ class DoubleAuthentification(models.Model):
 
     def __str__(self):
         return f"Double authentification de {self.utilisateur}"
+
+
+class DemandeMotDePasse(models.Model):
+    """Lot 25 : « Mot de passe oublié ? ». L'élève laisse son numéro ; l'admin lui donne un mot de passe provisoire.
+
+    Une seule demande ouverte par compte. Elle est close (`traitee_le`) quand l'admin donne le mot de passe provisoire.
+    Rien n'est envoyé automatiquement : l'admin vérifie que c'est bien l'élève (il le connaît) avant de répondre.
+    """
+
+    utilisateur = models.ForeignKey(Utilisateur, on_delete=models.CASCADE, related_name="demandes_mot_de_passe")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    traitee_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-cree_le"]
+        verbose_name = "demande de mot de passe"

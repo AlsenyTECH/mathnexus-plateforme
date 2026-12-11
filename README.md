@@ -116,6 +116,11 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST moi/totp/codes-secours/` | connecté, TOTP actif | `{code}` → nouveaux codes de secours |
 | `POST moi/totp/desactiver/` | connecté, TOTP non obligatoire | `{mot_de_passe, code}` |
 | `POST moi/deconnecter-autres/` | connecté | ferme les sessions des autres appareils du compte (lot 24) ; renvoie `{deconnectes}` |
+| `POST auth/mot-de-passe-oublie/` | public (5/h) | « Mot de passe oublié ? » : crée une demande pour l'admin ; même réponse que le numéro ait un compte ou non (lot 25) |
+| `GET admin/eleves/` | admin | comptes des élèves ; filtres `q`, `groupe`, `statut` (sans : archivés exclus), `demande=1` (lot 25) |
+| `GET`, `PATCH`, `DELETE admin/eleves/<id>/` | admin | un élève ; modifier prénom, nom, téléphone, `mineur` + `telephone_parent` ; supprimer définitivement avec `{confirmation: "Prénom Nom"}` (compte et travail, fichiers compris) |
+| `POST admin/eleves/<id>/archiver/`, `…/desarchiver/` | admin | archiver (plus de connexion, sort des listes, travail gardé) ou réactiver |
+| `POST admin/eleves/<id>/classes/`, `DELETE admin/eleves/<id>/classes/<groupe>/` | admin | ajouter à une classe (validé), retirer d'une classe |
 | `GET moi/` | connecté | Profil et `destination` |
 | `POST moi/mot-de-passe/` | connecté | Changer le mot de passe (déconnecte les autres appareils) |
 | `POST moi/groupe-courant/` | élève | Choisir la classe de travail |

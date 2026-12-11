@@ -139,6 +139,7 @@ REST_FRAMEWORK = {
         "connexion": os.environ.get("LIMITE_CONNEXION", "5/min"),
         "totp": os.environ.get("LIMITE_TOTP", "10/min"),
         "inscription": os.environ.get("LIMITE_INSCRIPTION", "10/hour"),
+        "mot_de_passe_oublie": os.environ.get("LIMITE_MOT_DE_PASSE_OUBLIE", "5/hour"),  # lot 25
         "erreurs_client": os.environ.get("LIMITE_ERREURS_CLIENT", "20/hour"),
         "je_ne_comprends_pas": os.environ.get("LIMITE_JE_NE_COMPRENDS_PAS", "10/hour"),
     },

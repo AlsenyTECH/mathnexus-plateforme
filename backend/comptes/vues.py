@@ -3,6 +3,7 @@ import time
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.sessions.models import Session
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -19,6 +20,7 @@ from organisations.models import Groupe, Inscription
 from . import sessions, totp
 from .models import JournalAudit, SessionAppareil, Utilisateur
 from .permissions import EstAdmin
+from .telephone import normaliser_telephone
 from .serializers import (
     ChangementMotDePasseSerializer,
     CompteEnAttenteSerializer,
@@ -188,6 +190,34 @@ class ChangerMotDePasse(APIView):
         return _reponse_session(u)
 
 
+class MotDePasseOublie(APIView):
+    """Lot 25 : l'élève qui a oublié son mot de passe laisse son numéro ; la demande arrive chez l'admin.
+
+    Même réponse que le numéro ait un compte ou non (on ne révèle pas qui est inscrit), 5 demandes par heure et par
+    adresse. Pas de demande pour un admin ou un prof (leur mot de passe se change autrement), ni pour un compte en
+    attente, suspendu ou archivé (l'admin le voit déjà).
+    """
+
+    permission_classes = [AllowAny]
+    throttle_scope = "mot_de_passe_oublie"
+    REPONSE = ("Demande envoyée. Si ce numéro a un compte, l'administration va te donner un mot de passe provisoire "
+               "(par WhatsApp ou en classe). Tu le changeras à ta prochaine connexion.")
+
+    def post(self, request):
+        from .models import DemandeMotDePasse
+        from .totp import est_concerne
+
+        try:
+            telephone = normaliser_telephone(str(request.data.get("telephone", "")))
+        except DjangoValidationError:
+            return Response({"telephone": ["Numéro de téléphone invalide."]}, status=status.HTTP_400_BAD_REQUEST)
+        u = Utilisateur.objects.filter(telephone=telephone, statut=Utilisateur.Statut.ACTIF).first()
+        if u and not est_concerne(u) and not u.demandes_mot_de_passe.filter(traitee_le__isnull=True).exists():
+            DemandeMotDePasse.objects.create(utilisateur=u)
+            JournalAudit.noter(request, "mot_de_passe_demande", u.id)
+        return Response({"detail": self.REPONSE})
+
+
 class DeconnecterAutres(APIView):
     """Lot 24 : « Déconnecter mes autres appareils » (téléphone perdu ou prêté). Ce appareil reste connecté."""
 
@@ -312,5 +342,6 @@ class ReinitialiserMotDePasse(APIView):
             cles = utilisateur.appareils.values_list("cle_session", flat=True)
             Session.objects.filter(session_key__in=list(cles)).delete()
             utilisateur.appareils.all().delete()
+            utilisateur.demandes_mot_de_passe.filter(traitee_le__isnull=True).update(traitee_le=timezone.now())  # lot 25
         JournalAudit.noter(request, "mot_de_passe_reinitialise", utilisateur.id)
         return Response({"telephone": utilisateur.telephone, "mot_de_passe_provisoire": mdp})

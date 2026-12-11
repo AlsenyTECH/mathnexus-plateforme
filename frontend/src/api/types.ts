@@ -496,7 +496,21 @@ export interface Changements {
   evaluations_retirees: string[]
 }
 export interface TableauAdmin {
-  comptes_en_attente: number; eleves: number; eleves_actifs_7j: number; profs: number; classes: number
+  comptes_en_attente: number; demandes_mot_de_passe?: number; eleves: number; eleves_actifs_7j: number; profs: number; classes: number
   parcours_publies: number; versions_a_relire: number
   taches: { nom: string; debut: string | null; statut: string | null }[]
+}
+
+/** Lot 25 : un compte d'élève, pour l'admin (Administration › Élèves). */
+export interface EleveAdmin {
+  id: string
+  prenom: string
+  nom: string
+  telephone: string
+  mineur: boolean
+  telephone_parent: string
+  statut: 'actif' | 'en_attente' | 'suspendu' | 'archive'
+  inscrit_le: string
+  demande_mot_de_passe: boolean
+  classes: { id: string; nom: string; statut: string }[]
 }

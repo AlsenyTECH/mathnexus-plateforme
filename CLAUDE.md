@@ -273,6 +273,16 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   page Parcours et « Rattacher ») ; macros KaTeX de la physique (`\U`, `\ms`, `\mss`, `\dd`) et test qui passe toutes les
   formules des parcours préchargés dans KaTeX (`formules-parcours.test.ts`) ; leçon gardée dans sa colonne (formules larges
   qui défilent) ; titre du parcours dans la relecture.
+- [x] **Lot 25** (11/12, demandé par Alseny) : page **Administration › Élèves** (`pages/Eleves.tsx`,
+  `organisations/vues_eleves.py`, admin seul) : recherche, filtres classe / statut / mot de passe oublié ; modifier prénom,
+  nom, téléphone (déconnecte l'élève), mineur + téléphone du parent ; ajouter à une classe, retirer d'une classe ;
+  suspendre, archiver / sortir des archives ; supprimer définitivement (prénom et nom retapés ; compte et travail, fichiers
+  compris) ; mot de passe provisoire avec message WhatsApp pour l'élève et le parent. « Mot de passe oublié ? »
+  (`auth/mot-de-passe-oublie/`, `DemandeMotDePasse`, migration `comptes 0004`, 5/h, même réponse pour tout numéro) :
+  la demande apparaît sur l'accueil admin et dans Élèves, close quand l'admin donne le mot de passe provisoire.
+  « Pas connecté » porte le code `non_connecte` (`config/exceptions.py`) : le client renvoie vers la connexion
+  (corrige la page Profs restée affichée avec « Informations d'authentification non fournies »). Menu Affichage fermé
+  par un clic ailleurs, Échap ou un changement de page.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -459,6 +469,16 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   `\U{s}` en rouge : les sites des parcours avaient leurs macros MathJax (`physique/build.py` de mathnexus-terminale),
   jamais reprises pour KaTeX ; le nouveau test les aurait vues. Cause du sommaire qui recouvrait le texte : `.lesson`
   (marges automatiques) prenait la largeur de sa plus longue formule dans la grille.
+- 2026-12-11 — Lot 25 (QCM). Constat : le serveur savait suspendre, réactiver et réinitialiser un mot de passe, mais
+  aucun écran ne le proposait (sauf un bouton dans la fiche de suivi). Décisions d'Alseny : archiver **et** supprimer
+  définitivement ; demande en ligne pour un mot de passe oublié ; **admin seul** sur les comptes élèves (pas les profs) ;
+  tout modifiable (nom, téléphone, mineur et parent, classes). Choix techniques : routes sous `admin/eleves/` dans
+  `organisations` (comme `vues_profs`) ; « élève » = ni admin ni prof ; journal d'audit avec les noms des champs changés,
+  jamais les valeurs ; confirmation de suppression insensible aux majuscules et aux espaces ; les fichiers des photos
+  s'effacent après la validation en base (signal existant, `on_commit`) ; la demande en ligne ne donne jamais de mot
+  de passe toute seule (l'admin vérifie qui demande, ASVS 2.5). Cause de l'erreur de la page Profs : session fermée pour
+  inactivité par la requête du jeton CSRF (`/api/auth/…`, sans 401), puis 403 « non authentifié » non reconnu par le
+  client ; corrigé côté serveur (code `non_connecte`) et client (événement `session-expiree`).
 - 2026-12-09 — À la demande d'Alseny (« tout sur GitHub, secrets protégés ») : copie du document Dev-app
   (`docs/DEV-APP.md`, la référence reste le projet Claude) et liste des gestes avec leur état (`docs/GESTES.md`) ;
   `.gitignore` étendu aux fichiers de réponses passés au serveur (`neon*.txt*`, `b2*.txt*`, `sentry*.txt*`, clés) ;
