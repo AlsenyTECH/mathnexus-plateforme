@@ -106,12 +106,25 @@ export function Onglets<T extends string>({ onglets, actif, changer, libelle }: 
 export function ReglagesAffichage() {
   const [ouvert, setOuvert] = useState(false)
   const [prefs, setPrefs] = useState<Preferences>(lirePreferences)
+  const zone = useRef<HTMLDivElement>(null)
+  // Lot 25 : le panneau se ferme aussi par un clic (ou un toucher) ailleurs, par Échap où que soit le focus, et en
+  // changeant de page ; avant, il fallait recliquer sur « Affichage ».
+  useEffect(() => {
+    if (!ouvert) return
+    const dehors = (e: PointerEvent) => { if (zone.current && !zone.current.contains(e.target as Node)) setOuvert(false) }
+    const echap = (e: { key: string }) => { if (e.key === 'Escape') setOuvert(false) }
+    document.addEventListener('pointerdown', dehors)
+    document.addEventListener('keydown', echap)
+    return () => { document.removeEventListener('pointerdown', dehors); document.removeEventListener('keydown', echap) }
+  }, [ouvert])
+  const chemin = useLocation().pathname
+  useEffect(() => { setOuvert(false) }, [chemin])
   function choisir(p: Preferences) {
     setPrefs(p)
     enregistrerPreferences(p)
   }
   return (
-    <div className="reglages" onKeyDown={(e) => e.key === 'Escape' && setOuvert(false)}>
+    <div className="reglages" ref={zone}>
       <button type="button" className="btn ghost petit" aria-expanded={ouvert} aria-controls="reglages-affichage" onClick={() => setOuvert(!ouvert)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
         Affichage

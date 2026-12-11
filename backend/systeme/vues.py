@@ -82,7 +82,7 @@ class TableauAdmin(APIView):
 
         from django.utils import timezone
 
-        from comptes.models import Utilisateur
+        from comptes.models import DemandeMotDePasse, Utilisateur
         from contenus.models import VersionParcours
         from organisations.models import Groupe, Inscription
 
@@ -97,6 +97,8 @@ class TableauAdmin(APIView):
             taches.append({"nom": nom, "debut": j.debut if j else None, "statut": j.statut if j else None})
         return Response({
             "comptes_en_attente": Utilisateur.objects.filter(statut=Utilisateur.Statut.EN_ATTENTE).count(),
+            # Lot 25 : « Mot de passe oublié ? » en attente de l'admin.
+            "demandes_mot_de_passe": DemandeMotDePasse.objects.filter(traitee_le__isnull=True).count(),
             "eleves": eleves.count(),
             "eleves_actifs_7j": eleves.filter(last_login__gte=semaine).count(),
             "profs": Utilisateur.objects.filter(inscriptions__role=Inscription.Role.PROF, is_superuser=False).distinct().count(),

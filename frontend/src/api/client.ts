@@ -94,7 +94,11 @@ export async function requete<T>(methode: Methode, chemin: string, corps?: unkno
     const d = (donnees ?? {}) as Record<string, unknown>
     // Lot 24 : le serveur a fermé une session trop vieille. FournisseurSession (session.tsx) écoute cet
     // événement, oublie la session et l'application renvoie vers la connexion avec un message.
-    if (reponse.status === 401 && d.code === 'session_expiree') window.dispatchEvent(new Event(EVENEMENT_SESSION_EXPIREE))
+    // Lot 25 : aussi « non_connecte » (403) : la session a disparu sans que cette requête la ferme (fermée par une
+    // requête technique, comme le jeton CSRF, ou depuis un autre appareil).
+    if ((reponse.status === 401 && d.code === 'session_expiree') || (reponse.status === 403 && d.code === 'non_connecte')) {
+      window.dispatchEvent(new Event(EVENEMENT_SESSION_EXPIREE))
+    }
     throw new ErreurApi(reponse.status, d)
   }
   return donnees as T
@@ -105,5 +109,5 @@ export const api = {
   post: <T>(chemin: string, corps?: unknown) => requete<T>('POST', chemin, corps),
   put: <T>(chemin: string, corps?: unknown) => requete<T>('PUT', chemin, corps),
   patch: <T>(chemin: string, corps?: unknown) => requete<T>('PATCH', chemin, corps),
-  delete: <T>(chemin: string) => requete<T>('DELETE', chemin),
+  delete: <T>(chemin: string, corps?: unknown) => requete<T>('DELETE', chemin, corps),  // corps : lot 25 (confirmation)
 }

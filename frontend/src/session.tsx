@@ -38,7 +38,8 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
   // Lot 24 : une requête a reçu « session expirée » (api/client.ts) : on oublie la session ; les pages
   // protégées renvoient alors vers la connexion, qui affiche le message.
   useEffect(() => {
-    const surExpiration = () => { setSession(null); setExpiree(true) }
+    // Seulement si quelqu'un était connecté : une page publique qui reçoit « pas connecté » n'a rien perdu.
+    const surExpiration = () => setSession((avant) => { if (avant) setExpiree(true); return null })
     window.addEventListener(EVENEMENT_SESSION_EXPIREE, surExpiration)
     return () => window.removeEventListener(EVENEMENT_SESSION_EXPIREE, surExpiration)
   }, [])

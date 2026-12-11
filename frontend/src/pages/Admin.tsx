@@ -85,18 +85,25 @@ export function VueAccueilAdmin({ t }: { t: TableauAdmin }) {
   const indicateurs = [
     { nom: 'Comptes en attente', valeur: t.comptes_en_attente, note: t.comptes_en_attente ? 'à valider ci-dessous' : 'rien à valider', alerte: t.comptes_en_attente > 0 },
     { nom: 'Élèves actifs (7 j)', valeur: `${t.eleves_actifs_7j} / ${t.eleves}`, note: 'connectés cette semaine' },
+    // Lot 25 : « Mot de passe oublié ? » ; le lien de la carte mène aux demandes, dans la page Élèves.
+    ...(t.demandes_mot_de_passe ? [{ nom: 'Mots de passe oubliés', valeur: t.demandes_mot_de_passe, note: 'à traiter dans Élèves', alerte: true, lien: '/admin/eleves?demande=1' }] : []),
     { nom: 'Parcours publiés', valeur: t.parcours_publies, note: t.versions_a_relire ? `${t.versions_a_relire} version${t.versions_a_relire > 1 ? 's' : ''} à relire` : 'rien à relire', alerte: t.versions_a_relire > 0 },
     { nom: 'Classes et profs', valeur: `${t.classes} · ${t.profs}`, note: 'classes · profs' },
   ]
   return (
     <div className="indicateurs">
-      {indicateurs.map((k) => (
-        <div key={k.nom} className={`indicateur${k.alerte ? ' alerte' : ''}`}>
-          <span className="indicateur-nom">{k.nom}</span>
-          <strong className="indicateur-valeur">{k.valeur}</strong>
-          <span className="discret">{k.note}</span>
-        </div>
-      ))}
+      {indicateurs.map((k) => {
+        const contenu = (
+          <>
+            <span className="indicateur-nom">{k.nom}</span>
+            <strong className="indicateur-valeur">{k.valeur}</strong>
+            <span className="discret">{k.note}</span>
+          </>
+        )
+        return 'lien' in k && k.lien
+          ? <Link key={k.nom} to={k.lien} className={`indicateur${k.alerte ? ' alerte' : ''}`}>{contenu}</Link>
+          : <div key={k.nom} className={`indicateur${k.alerte ? ' alerte' : ''}`}>{contenu}</div>
+      })}
     </div>
   )
 }
