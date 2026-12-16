@@ -7,6 +7,7 @@
  *
  * Toutes les règles d'accès sont sur le serveur : ces pages n'affichent que ce qu'il renvoie.
  */
+import { PropositionCorrection } from './AideIA'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
@@ -689,6 +690,7 @@ export function CorrigerCopie() {
         </section>
         <section>
           <h2>La correction</h2>
+          <PropositionCorrection devoir={devoir} eleve={eleve} bareme={c.devoir.bareme} />
           <form key={c.corrige_le ?? 'brouillon'} onSubmit={(e) => void enregistrer(e, rendreDemande.current)} className="formulaire-correction">
             {c.devoir.bareme.length > 0 ? (
               <fieldset className="bareme">

@@ -103,6 +103,8 @@ backend/
   exercices/       exercices suivis du format 4 (Exercice, ReponseExercice, Revision) ; regles.py = ce qu'on montre avant
                    et après la réponse, révisions à 1, 3, 7, 30 jours (lot 26)
   ressources/      séries d'exercices (Serie, Document PDF) d'un parcours dans une classe (lot 10)
+  ia/              aide à la correction par IA, éteinte par défaut (lot 30) ; fournisseur.py = le seul endroit qui parle
+                   au fournisseur ; AccordIA = l'accord noté par l'admin
   suivi/           séance du jour, tableau de classe, fiche élève, bilan parent ; tableaux.py = tableaux de bord (lot 14)
   seances/         séance en direct, questions éclair, « Je ne comprends pas » (lot 15)
   systeme/         santé, suivi des erreurs (lot 1g) ; Celery : taches.py, JournalTache, Rappel (lot 6)
@@ -306,6 +308,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   segment, droite, compas, milieu, équerre, parallèle, rapporteur ; longueur, rayon et angle saisis ; accroche aux
   points et au demi-carreau ; annuler, recommencer) séparé de la vue SVG ; `verifier` compare la figure aux `attendus`
   et dit ce qui manque ; branché sur l'exercice de type `construction`.
+- [x] **Lot 30** (16/12) : module `ia`, **éteint par défaut** : proposition de correction d'une copie rendue (devoir à
+  barème) par l'API d'un fournisseur (`ia/fournisseur.py`, urllib, sans dépendance). Trois garde-fous testés : réglages
+  `IA_ACTIVE`, `IA_CLE`, `IA_MODELE` ; accord noté par l'admin (`AccordIA`) ; l'IA n'écrit jamais dans la copie.
+  Plafond par prof et par jour (`IA_PAR_JOUR`), journal d'audit, aucune donnée d'identité envoyée.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -546,3 +552,13 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   l'ordre des gestes, la copie papier (photo en devoir) apprend la main ; même échelle sur les deux axes ; tolérance
   du paquet pour les longueurs, 3° pour les angles ; ce qui est donné ne compte jamais comme tracé ; pas d'intersection
   de deux tracés comme point d'accroche (à ajouter quand un chapitre en aura besoin).
+- 2026-12-16 — Lot 30 (IA préparée, éteinte : choix d'Alseny). Décisions : l'IA n'entre dans l'application qu'à un seul
+  endroit, là où elle fait gagner le plus de temps au prof (lire une copie et proposer des points au barème) ; elle ne
+  remplit pas le formulaire à sa place (il recopie ce qu'il garde) ; appel synchrone de 25 s au plus (le prof attend
+  devant la copie ; pas de tâche Celery à suivre) ; réponse exigée en JSON, points plafonnés au barème et arrondis au
+  quart, réponse inexploitable → 502 sans rien inventer ; ne partent que la consigne, le barème, le texte et les photos ;
+  le nom écrit à la main sur une copie part avec la photo : à dire dans l'accord des parents ; retirer l'accord efface
+  les propositions gardées ; le bloc du prof est invisible tant que le serveur n'est pas réglé ; `IA_MODELE` sans valeur
+  par défaut (un nom de modèle se périme). Pour les élèves, l'IA reste à l'atelier : explications des erreurs et indices
+  écrits à l'avance dans les exercices du format 4. CI : Docker Hub a refusé les images pendant la soirée
+  (« authentication required », 429) ; tâches relancées.

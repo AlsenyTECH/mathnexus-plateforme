@@ -6,6 +6,7 @@ from contenus import vues as ct
 from devoirs import vues as dv
 from evaluations import vues as ev
 from exercices import vues as ex
+from ia import vues as ia
 from organisations import vues as o
 from organisations import vues_eleves as oe
 from organisations import vues_profs as op
@@ -79,6 +80,10 @@ api = [
     path("devoirs/<uuid:pk>/rendu/photos/", dv.PhotosDuRendu.as_view()),
     path("devoirs/<uuid:pk>/eleves/<uuid:eleve_id>/", dv.CopieEleve.as_view()),
     path("devoirs/<uuid:pk>/eleves/<uuid:eleve_id>/photos/", dv.PhotosCorrection.as_view()),
+    # Aide à la correction par IA : éteinte par défaut (IA_ACTIVE)
+    path("devoirs/<uuid:pk>/eleves/<uuid:eleve_id>/ia/", ia.EtatIA.as_view()),
+    path("devoirs/<uuid:pk>/eleves/<uuid:eleve_id>/ia/proposer/", ia.ProposerCorrection.as_view()),
+    path("admin/eleves/<uuid:pk>/accord-ia/", ia.AccordEleve.as_view()),
     path("mes-devoirs/", dv.MesDevoirs.as_view()),
     path("a-corriger/", dv.ACorriger.as_view()),
     path("photos/<uuid:pk>/", dv.DetailPhoto.as_view()),
