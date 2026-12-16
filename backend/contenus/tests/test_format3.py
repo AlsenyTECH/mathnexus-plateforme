@@ -75,6 +75,7 @@ def test_catalogue_initial_couvre_les_14_parcours_precharges():
     for z in dossier.glob("*.zip"):
         import json
         slugs.add(json.loads(zipfile.ZipFile(z).read("manifeste.json"))["parcours"]["slug"])
+    slugs.discard("demo-format-4")   # le parcours d'essai du format 4 porte lui-même son thème et sa couverture
     assert len(slugs) == 14 and slugs <= set(CATALOGUE_INITIAL)
     for valeurs in CATALOGUE_INITIAL.values():
         lire(m3(theme=valeurs["theme"], niveau=valeurs["niveau"],

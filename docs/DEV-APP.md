@@ -1,11 +1,14 @@
-<!-- Copie du document du projet Claude « dev-app » (au 10 décembre 2026, soir), pour qu'il vive aussi sur GitHub.
-     La référence reste le document du projet : en cas d'écart, c'est lui qui compte. Mettre cette copie à jour en
-     même temps que lui. -->
-
 # Dev-app — organisation et travail restant (MathNexus)
 
-Dec 3, 2026 · @MathNexus · mis à jour le 10 décembre 2026 (refonte de l'interface, lots 17 à 22, terminée ; revue des PR
-Dependabot ; lot 23 : logo et pages de connexion)
+Dec 3, 2026 · @MathNexus · mis à jour le 16 décembre 2026 (plan du 16 décembre : lots 26 à 30, format 4 des paquets ;
+avant : refonte, lots 17 à 22 ; lots 23 à 25)
+
+**Plan du 16 décembre 2026.** Après l'analyse d'expert (document « Analyse d'expert — pédagogie, plateforme, sécurité »
+du projet Claude), cinq lots ont été livrés et sont en production (PR #67 et #68) : exercices avec réponse avant
+correction et graphiques décrits dans le contenu (**format 4**), séance du jour en premier écran et maîtrise par
+savoir-faire, rattrapage après une évaluation sous le seuil, atelier de géométrie, aide à la correction par IA
+**éteinte**. Le moteur écrit le format 4 depuis sa v0.7.0. Prochaines étapes : double authentification de l'admin,
+carte du bac et partie étalon dans le projet de contenu, pilote de quatre semaines (`docs/GESTES.md`, 18 à 24).
 
 ## Par où commencer
 
@@ -13,7 +16,9 @@ La V1 tourne sur **https://app.mathnexus.net**. Tous les lots de la V1 sont livr
 l'interface** (lots 17 à 22, 9–10 décembre) : chaque lot s'est terminé par une PR fusionnée, une CI verte et la tâche
 « deployer » verte (le site répond, `/api/sante/` compris). Le 10 décembre au soir : **revue des PR Dependabot**
 (Django 5.2 LTS, Node 24 LTS) et **lot 23** (logo MathNexus redessiné, connexion et inscription avec la constellation
-des sciences). Le fil de chaque dépôt est son `CLAUDE.md` (État, Journal). Ce qui reste, ce sont **les gestes
+des sciences, PR #52), puis **lot 24** (sessions selon le rôle, invitation en étant connecté, niveaux de classe,
+recherche des parcours, formules de physique, PR #53) et, le 11, **lot 25** (Administration › Élèves, « Mot de passe
+oublié ? », PR #54) : tout est fusionné et en production. Le fil de chaque dépôt est son `CLAUDE.md` (État, Journal). Ce qui reste, ce sont **les gestes
 d'Alseny** (comptes, réglages, étiquettes du moteur, invitation des profs et des élèves) : `docs/GESTES.md` et
 `deploiement/README.md` (sections 9 à 13).
 
@@ -100,19 +105,19 @@ CLAUDE.md : ils vivent dans les dépôts et changent à chaque session.
 - **Demander seulement le changement** plutôt que tout régénérer.
 - **Le bon modèle pour la bonne tâche** ; **ne pas mélanger** contenu et code.
 
-## État (mis à jour le 10 décembre 2026, soir)
+## État (mis à jour le 16 décembre 2026)
 
 La V1 tourne en production sur **https://app.mathnexus.net** (serveur Contabo, Docker Compose : API, PostgreSQL 16,
 Redis, Caddy, worker et Beat Celery) ; Vercel est en pause (projets et base Neon gardés, rien de supprimé).
 
 | Élément | État |
 | --- | --- |
-| Plateforme, `main` | Tous les lots de la V1, de la refonte et le lot 23 livrés ; déploiement automatique vert après chaque fusion |
-| Tests | 382 serveur (SQLite et PostgreSQL 16), 126 Vitest, tests de déploiement ; CI verte |
+| Plateforme, `main` | Tous les lots de la V1, de la refonte et les lots 23 à 30 livrés, dépendances à jour ; déploiement automatique vert après chaque fusion |
+| Tests | 509 serveur (SQLite et PostgreSQL 16), 208 Vitest (dont toutes les formules des parcours passées dans KaTeX), tests de déploiement ; CI verte |
 | Dépendances | Django 5.2 LTS + DRF 3.18, Python 3.13, Node 24 LTS ; Dependabot ne propose plus les montées de Python et de Node (faites à la main) |
-| Interface | Coquille à barre latérale fixe et onglets du téléphone, illustrations SVG par chapitre, accueils élève, prof et admin, bibliothèque, publication en 4 étapes ; logo MathNexus en SVG ; connexion et inscription avec la constellation des sciences |
-| Sécurité | TOTP prêt (obligatoire avec `TOTP_OBLIGATOIRE=1`) ; profs limités à leurs matières ; `docs/securite/` : modèle de menaces, revue ASVS 2, compte rendu publiable |
-| Format des paquets | **Format 3** (thème, niveau, couverture) ; formats 1 et 2 toujours acceptés ; emplacement vidéo `data-composant="video"` |
+| Interface | Coquille à barre latérale fixe et onglets du téléphone, illustrations SVG par chapitre, accueils élève, prof et admin, bibliothèque, publication en 4 étapes, gestion des comptes élèves ; logo MathNexus en SVG ; connexion et inscription avec la constellation des sciences |
+| Sécurité | Sessions selon le rôle (admin et profs : 30 min sans activité, 12 h au plus ; élèves : 7 j, 30 j) et « Déconnecter mes autres appareils » ; TOTP prêt (obligatoire avec `TOTP_OBLIGATOIRE=1`) ; profs limités à leurs matières ; `docs/securite/` : modèle de menaces, revue ASVS 2, compte rendu publiable |
+| Format des paquets | **Format 4** (exercices, graphiques, constructions, savoir-faire, rattrapage) ; formats 1 à 3 toujours acceptés ; emplacement vidéo `data-composant="video"` |
 | Moteur | v0.6.0 : `importer` (migration), `envoyer` (API d'import), `pdf` (XeLaTeX), workflow réutilisable ; 272 tests |
 | Parcours | Les 13 parcours préchargés sont au format du moteur dans `plateforme/` de leurs 4 dépôts (mêmes clés, texte d'origine) |
 | Sauvegarde | Chaque nuit à 03 h 35, chiffrée vers B2 ; essai de restauration réel réussi le 6 décembre |
@@ -162,9 +167,17 @@ Toutes faites.
 - [x] **Lot 21** — publication en quatre étapes (rédaction → brouillon → relecture → publié) ; accueil admin ;
   accueil prof « Aujourd'hui » ; page classe du prof en onglets.
 - [x] **Lot 22** — formules `$…$` dans les textes des profs, 404 en français, finitions et vérification visuelle.
-- [x] **Lot 23** (10 décembre, demandé par Alseny) — logo MathNexus d'Alseny redessiné en SVG (application, favicon,
+- [x] **Lot 23** (10 décembre, demandé par Alseny, PR #52) — logo MathNexus d'Alseny redessiné en SVG (application, favicon,
   icônes) ; connexion et inscription : la scène « MathNexus » avec la constellation des sciences (les mathématiques au
   centre, reliées à 8 sciences qui s'allument tour à tour avec une formule), en bandeau sur téléphone.
+- [x] **Lot 24** (10 décembre, après le premier essai d'Alseny, PR #53) — sessions selon le rôle (avant : 14 jours pour
+  tous) et « Déconnecter mes autres appareils » ; lien d'invitation ouvert en étant connecté : « Tu es déjà connecté » ;
+  8 niveaux de classe ; recherche, filtres et groupes par matière des parcours ; macros KaTeX de la physique (`\U{s}`…)
+  et test sur toutes les formules des parcours ; leçon gardée dans sa colonne (le sommaire ne recouvre plus le texte).
+- [x] **Lot 25** (11 décembre, demandé par Alseny, PR #54) — Administration › Élèves (admin seul) : chercher, modifier
+  nom, téléphone, mineur et parent, changer de classe, suspendre, archiver, supprimer définitivement, mot de passe
+  provisoire envoyé par WhatsApp ; « Mot de passe oublié ? » (demande à l'admin) ; session perdue détectée partout ;
+  menu Affichage qui se ferme seul.
 
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après
 les gestes : la session n'atteint pas le domaine), une restauration de sauvegarde a réussi (fait), et chaque écran de

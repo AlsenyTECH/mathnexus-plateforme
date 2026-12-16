@@ -18,11 +18,12 @@ from django.db import transaction
 from comptes.models import Utilisateur
 from comptes.telephone import normaliser_telephone
 from contenus.importation import PaquetDejaImporte, importer_paquet
-from contenus.models import VersionParcours
+from contenus.models import Rattachement, VersionParcours
 from contenus.paquet import PaquetInvalide
-from organisations.models import AnneeScolaire, Organisation
+from organisations.models import AnneeScolaire, Groupe, Organisation
 
 DOSSIER_PAQUETS = Path(__file__).resolve().parents[3] / "contenus_initiaux"
+SLUG_ESSAI, CLASSE_ESSAI = "demo-format-4", "M1 MCS — Alseny"
 
 
 def annee_en_cours(aujourd_hui=None):
@@ -75,4 +76,10 @@ class Command(BaseCommand):
                 continue
             if not version.parcours.versions.filter(statut=VersionParcours.Statut.PUBLIEE).exists():
                 version.publier()
+            if version.parcours.slug == SLUG_ESSAI and version.numero == 1:
+                # Le parcours d'essai du format 4 : rattaché une seule fois (à sa première arrivée) à la classe
+                # privée de l'admin, pour l'essayer sans commande. Détaché ensuite, il ne revient pas.
+                for groupe in Groupe.objects.filter(nom=CLASSE_ESSAI):
+                    Rattachement.objects.get_or_create(groupe=groupe, parcours=version.parcours)
+                    self.stdout.write(f"« {version.parcours.titre} » rattaché à {groupe.nom}.")
             self.stdout.write(f"{chemin.name} : {version}.")
