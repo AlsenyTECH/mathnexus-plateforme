@@ -34,7 +34,7 @@ def avec_qcm(modifier):
 # --- Ce qui est accepté ----------------------------------------------------------------
 
 def test_format_2_toujours_accepte_le_format_actuel_est_3():
-    assert FORMAT_ACTUEL == 3  # lot 13 ; le format 2 reste accepté (test_format3)
+    assert FORMAT_ACTUEL == 4  # lot 26 ; le format 2 reste accepté (test_format3)
 
 
 def test_paquet_exemple_lu():

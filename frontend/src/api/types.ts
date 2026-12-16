@@ -106,6 +106,9 @@ export interface EtapeLue {
   duree_min: number | null
   acces: Acces
   html: string
+  /** Format 4 : graphiques et constructions de l'étape, par clé. */
+  figures?: Record<string, { genre: 'graphique' | 'construction'; donnees: unknown }>
+  savoir_faire?: string[]
   validee: boolean
   precedente: string | null
   suivante: string | null

@@ -3,7 +3,9 @@ from django.db.models import Max
 
 from evaluations.importation import enregistrer_evaluations
 
-from .models import Etape, Matiere, Parcours, Partie, VersionParcours
+from exercices.importation import enregistrer_exercices
+
+from .models import Etape, Figure, Matiere, Parcours, Partie, SavoirFaire, VersionParcours
 from .paquet import lire_paquet
 
 
@@ -47,6 +49,9 @@ def importer_paquet(donnees: bytes, par=None) -> VersionParcours:
         parcours=parcours, numero=numero, empreinte=lu.empreinte, manifeste=lu.manifeste,
         importee_par=par if par and par.is_authenticated else None,
     )
+    SavoirFaire.objects.bulk_create([
+        SavoirFaire(version=version, cle=s["cle"], titre=s["titre"], ordre=k) for k, s in enumerate(lu.savoir_faire, 1)
+    ])
     ordre = 0
     for i, pl in enumerate(lu.parties, 1):
         partie = Partie.objects.create(version=version, cle=pl.cle, titre=pl.titre, ordre=i)
@@ -55,6 +60,12 @@ def importer_paquet(donnees: bytes, par=None) -> VersionParcours:
             etape = Etape.objects.create(
                 version=version, partie=partie, cle=el.cle, titre=el.titre, ordre=ordre,
                 duree_min=el.duree_min, acces=el.acces, html=el.html,
+                savoir_faire=el.savoir_faire, rattrapage_de=el.rattrapage_de,
             )
             enregistrer_evaluations(etape, el.evaluations)  # format 2 ; liste vide au format 1
+            # Format 4 : figures (graphiques, constructions) et exercices ; listes vides avant.
+            Figure.objects.bulk_create([
+                Figure(version=version, etape=etape, cle=f.cle, genre=f.genre, donnees=f.donnees) for f in el.figures
+            ])
+            enregistrer_exercices(etape, el.exercices)
     return version

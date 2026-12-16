@@ -121,6 +121,9 @@ class Etape(models.Model):
     duree_min = models.PositiveIntegerField(null=True, blank=True)
     acces = models.CharField(max_length=8, choices=Acces.choices, default=Acces.INSCRIT)
     html = models.TextField()
+    # Format 4 : les savoir-faire travaillés par l'étape, et l'évaluation dont elle est le rattrapage.
+    savoir_faire = models.JSONField(default=list, blank=True)
+    rattrapage_de = models.CharField(max_length=60, blank=True)
 
     class Meta:
         ordering = ["version", "ordre"]
@@ -129,6 +132,47 @@ class Etape(models.Model):
 
     def __str__(self):
         return self.titre
+
+
+class SavoirFaire(models.Model):
+    """Format 4 : la plus petite chose qu'on sait faire ou non (« trouver le domaine d'une fonction avec une
+    racine »). Les exercices et les questions s'y rattachent par sa clé, stable d'une version à l'autre."""
+
+    version = models.ForeignKey(VersionParcours, on_delete=models.CASCADE, related_name="savoir_faire")
+    cle = models.CharField(max_length=60)
+    titre = models.CharField(max_length=200)
+    ordre = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["version", "ordre"]
+        verbose_name = "savoir-faire"
+        verbose_name_plural = "savoir-faire"
+        constraints = [models.UniqueConstraint(fields=["version", "cle"], name="savoir_faire_unique_par_version")]
+
+    def __str__(self):
+        return self.titre
+
+
+class Figure(models.Model):
+    """Format 4 : un graphique ou une construction de géométrie d'une étape, en données (jamais de code).
+    Dans le fragment : <div data-composant="graphique" data-cle="…"> ou data-composant="construction"."""
+
+    class Genre(models.TextChoices):
+        GRAPHIQUE = "graphique", "Graphique"
+        CONSTRUCTION = "construction", "Construction"
+
+    version = models.ForeignKey(VersionParcours, on_delete=models.CASCADE, related_name="figures")
+    etape = models.ForeignKey(Etape, on_delete=models.CASCADE, related_name="figures")
+    cle = models.CharField(max_length=60)
+    genre = models.CharField(max_length=12, choices=Genre.choices)
+    donnees = models.JSONField()
+
+    class Meta:
+        ordering = ["version", "etape__ordre", "cle"]
+        constraints = [models.UniqueConstraint(fields=["version", "cle"], name="figure_unique_par_version")]
+
+    def __str__(self):
+        return f"{self.get_genre_display()} {self.cle}"
 
 
 class Rattachement(models.Model):

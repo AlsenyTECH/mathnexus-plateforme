@@ -135,3 +135,163 @@ def fichiers():
 
 def paquet_exemple() -> bytes:
     return construire_paquet(manifeste(), fichiers())
+
+
+# --- Format 4 : exercices suivis, graphique en données, construction de géométrie, savoir-faire ---------------------
+
+GRAPHIQUE_DOMAINE = {
+    "titre": "Où f existe-t-elle ?",
+    "fenetre": [-7, 9, -6, 8],
+    "curseurs": [{"nom": "t", "min": -6.5, "max": 8.5, "pas": 0.05, "init": 4.5, "etiquette": "x"}],
+    "courbes": [{"expr": "sqrt(x^2-4)/(x-3)", "couleur": "bleu", "etiquette": "f"}],
+    "droites": [{"x": 3, "couleur": "rouge", "pointille": True, "etiquette": "x = 3"}],
+    "zones": [{"de": -7, "a": -2, "sorte": "permis"}, {"de": -2, "a": 2, "sorte": "interdit"}, {"de": 2, "a": 9, "sorte": "permis"}],
+    "points": [{"x": "t", "y": "sqrt(t^2-4)/(t-3)", "couleur": "rouge"}],
+    "lectures": [{"etiquette": "f(x)", "expr": "sqrt(t^2-4)/(t-3)"}],
+}
+
+CONSTRUCTION_MEDIATRICE = {
+    "titre": "La médiatrice de [AB]",
+    "consigne": "<p>Construis la médiatrice du segment [AB] : place le milieu, puis trace la perpendiculaire.</p>",
+    "fenetre": [0, 10, 0, 8],
+    "donnes": [{"type": "point", "nom": "A", "x": 2, "y": 3}, {"type": "point", "nom": "B", "x": 8, "y": 3},
+               {"type": "segment", "de": "A", "a": "B"}],
+    "outils": ["point", "segment", "droite", "milieu", "perpendiculaire", "cercle"],
+    "attendus": [{"type": "milieu", "de": "A", "a": "B"}, {"type": "mediatrice", "de": "A", "a": "B"}],
+}
+
+EXERCICE_CHOIX = {
+    "titre": "Une racine au numérateur",
+    "enonce": r"<p>Quel est le domaine de définition de \(f(x)=\dfrac{\sqrt{x^2-4}}{x-3}\) ?</p>",
+    "niveau": 1, "savoir_faire": "domaine-racine", "figure": "demo-domaine",
+    "indices": ["<p>Deux conditions doivent être vraies en même temps.</p>",
+                r"<p>La racine demande \(x^2-4\geq 0\) ; le dénominateur demande \(x\neq 3\).</p>"],
+    "reponse": {"type": "choix", "choix": [
+        {"texte": r"\(]-\infty;-2]\cup[2;3[\,\cup\,]3;+\infty[\)", "juste": True},
+        {"texte": r"\(]-\infty;-2]\cup[2;+\infty[\)", "retour": r"<p>Tu as oublié le dénominateur : \(x=3\) annule \(x-3\).</p>"},
+        {"texte": r"\(]-\infty;-2[\,\cup\,]2;3[\,\cup\,]3;+\infty[\)", "retour": r"<p>La racine accepte 0 : \(-2\) et \(2\) sont dans le domaine.</p>"},
+        {"texte": r"\(\mathbb{R}\setminus\{3\}\)", "retour": r"<p>Tu as oublié la racine : il faut \(x^2-4\geq 0\).</p>"},
+    ]},
+    "correction": r"<p>\(f(x)\) existe si et seulement si \(x^2-4\geq0\) et \(x-3\neq0\). "
+                  r"Or \(x^2-4\geq0\) pour \(x\leq-2\) ou \(x\geq2\). Donc \(D_f=]-\infty;-2]\cup[2;3[\,\cup\,]3;+\infty[\).</p>",
+}
+
+EXERCICE_NOMBRE = {
+    "titre": "La valeur interdite",
+    "enonce": r"<p>Pour \(g(x)=\dfrac{2x+1}{4x-10}\), quelle valeur de \(x\) est interdite ?</p>",
+    "niveau": 1, "savoir_faire": "domaine-rationnelle",
+    "reponse": {"type": "nombre", "valeur": 2.5, "tolerance": 0.001},
+    "correction": r"<p>Il faut \(4x-10\neq0\), c'est-à-dire \(x\neq\dfrac{10}{4}=2{,}5\).</p>",
+}
+
+EXERCICE_REDACTION = {
+    "titre": "Comme sur la copie",
+    "enonce": r"<p>Rédige sur ta feuille la recherche du domaine de \(h(x)=\dfrac{1}{\sqrt{6-2x}}\).</p>",
+    "niveau": 3, "savoir_faire": "domaine-racine", "source": "Exercice type bac",
+    "reponse": {"type": "redaction", "bareme": [
+        {"intitule": "La condition est écrite : 6 − 2x > 0 (strictement)", "points": 0.5},
+        {"intitule": "L'inéquation est résolue : x < 3", "points": 0.5},
+        {"intitule": "Le domaine est donné en intervalle : ]−∞ ; 3[", "points": 0.5},
+    ]},
+    "correction": r"<p>\(h(x)\) existe si et seulement si \(6-2x>0\), soit \(x<3\). Donc \(D_h=]-\infty;3[\).</p>",
+}
+
+EXERCICE_CONSTRUCTION = {
+    "titre": "À toi de construire",
+    "enonce": "<p>Construis la médiatrice de [AB] avec les outils, puis vérifie.</p>",
+    "niveau": 2, "savoir_faire": "mediatrice",
+    "reponse": {"type": "construction", "construction": "demo-mediatrice"},
+    "correction": "<p>La médiatrice passe par le milieu de [AB] et elle est perpendiculaire à (AB).</p>",
+}
+
+EVALUATION_PARTIE = {
+    "titre": "Évaluation de la partie", "role": "evaluation", "duree_min": 5, "seuil": 2,
+    "questions": [
+        {"cle": "rationnelle", "savoir_faire": "domaine-rationnelle",
+         "enonce": r"<p>Le domaine de \(\dfrac{1}{x-1}\) est :</p>",
+         "choix": [r"\(\mathbb{R}\setminus\{1\}\)", r"\(\mathbb{R}\)", r"\(]1;+\infty[\)"], "bonnes": [0]},
+        {"cle": "racine", "savoir_faire": "domaine-racine",
+         "enonce": r"<p>Le domaine de \(\sqrt{x-2}\) est :</p>",
+         "choix": [r"\(]2;+\infty[\)", r"\([2;+\infty[\)", r"\(\mathbb{R}\)"], "bonnes": [1]},
+        {"cle": "melange", "savoir_faire": "domaine-racine",
+         "enonce": r"<p>Le domaine de \(\dfrac{1}{\sqrt{x}}\) est :</p>",
+         "choix": [r"\([0;+\infty[\)", r"\(]0;+\infty[\)", r"\(\mathbb{R}^*\)"], "bonnes": [1]},
+    ],
+}
+
+
+def manifeste4():
+    return {
+        "format": 4,
+        "parcours": {
+            "slug": "demo-format-4", "titre": "Démonstration du format 4", "matiere": "Mathématiques", "cycle": "lycee",
+            "theme": "Démonstration", "niveau": "Terminale", "couverture": {"symbole": "f(x)", "couleur": "#0e6293"},
+            "description": "Parcours d'essai : exercices suivis, graphique en données, construction, seuil et rattrapage.",
+        },
+        "savoir_faire": [
+            {"cle": "domaine-rationnelle", "titre": "Trouver le domaine d'une fonction rationnelle"},
+            {"cle": "domaine-racine", "titre": "Trouver le domaine d'une fonction avec une racine"},
+            {"cle": "mediatrice", "titre": "Construire la médiatrice d'un segment"},
+        ],
+        "parties": [{
+            "cle": "domaine", "titre": "Domaine de définition",
+            "etapes": [
+                {"cle": "domaine-types", "titre": "Le domaine, type par type", "fichier": "etapes/domaine-types.html",
+                 "duree_min": 15, "savoir_faire": ["domaine-rationnelle", "domaine-racine"],
+                 "graphiques": [{"cle": "demo-domaine", "fichier": "graphiques/demo-domaine.json"}],
+                 "exercices": [{"cle": "demo-choix", "fichier": "exercices/demo-choix.json"},
+                               {"cle": "demo-nombre", "fichier": "exercices/demo-nombre.json"},
+                               {"cle": "demo-redaction", "fichier": "exercices/demo-redaction.json"}]},
+                {"cle": "domaine-evaluation", "titre": "Évaluation de la partie", "fichier": "etapes/domaine-evaluation.html",
+                 "duree_min": 5,
+                 "evaluations": [{"cle": "demo-partie", "fichier": "evaluations/demo-partie.json"}]},
+                {"cle": "domaine-rattrapage", "titre": "Rattrapage : reprendre les deux conditions",
+                 "fichier": "etapes/domaine-rattrapage.html", "duree_min": 10, "rattrapage_de": "demo-partie",
+                 "savoir_faire": ["domaine-racine"]},
+                {"cle": "mediatrice", "titre": "Atelier : la médiatrice", "fichier": "etapes/mediatrice.html",
+                 "duree_min": 10, "savoir_faire": ["mediatrice"],
+                 "constructions": [{"cle": "demo-mediatrice", "fichier": "constructions/demo-mediatrice.json"}],
+                 "exercices": [{"cle": "demo-construction", "fichier": "exercices/demo-construction.json"}]},
+            ],
+        }],
+    }
+
+
+def fichiers4():
+    def j(d):
+        return json.dumps(d, ensure_ascii=False, indent=1)
+
+    return {
+        "etapes/domaine-types.html": (
+            "<h2>Le domaine, type par type</h2>"
+            r"<p>Une fonction existe là où on peut la calculer. Déplace le curseur : hors du domaine, le point disparaît.</p>"
+            '<div data-composant="graphique" data-cle="demo-domaine"></div>'
+            "<h3>À toi</h3>"
+            '<div data-composant="exercice" data-cle="demo-choix"></div>'
+            '<div data-composant="exercice" data-cle="demo-nombre"></div>'
+            '<div data-composant="exercice" data-cle="demo-redaction"></div>'
+        ),
+        "etapes/domaine-evaluation.html": (
+            "<h2>Évaluation de la partie</h2><p>Il faut 2 points sur 3 pour passer à la suite.</p>"
+            '<div data-composant="evaluation" data-cle="demo-partie"></div>'
+        ),
+        "etapes/domaine-rattrapage.html": (
+            "<h2>Reprendre les deux conditions</h2>"
+            r"<p>Une racine demande \(u(x)\geq 0\). Une racine au dénominateur demande \(u(x)>0\).</p>"
+        ),
+        "etapes/mediatrice.html": (
+            "<h2>La médiatrice</h2><p>La médiatrice d'un segment passe par son milieu et lui est perpendiculaire.</p>"
+            '<div data-composant="exercice" data-cle="demo-construction"></div>'
+        ),
+        "graphiques/demo-domaine.json": j(GRAPHIQUE_DOMAINE),
+        "constructions/demo-mediatrice.json": j(CONSTRUCTION_MEDIATRICE),
+        "exercices/demo-choix.json": j(EXERCICE_CHOIX),
+        "exercices/demo-nombre.json": j(EXERCICE_NOMBRE),
+        "exercices/demo-redaction.json": j(EXERCICE_REDACTION),
+        "exercices/demo-construction.json": j(EXERCICE_CONSTRUCTION),
+        "evaluations/demo-partie.json": j(EVALUATION_PARTIE),
+    }
+
+
+def paquet_exemple4() -> bytes:
+    return construire_paquet(manifeste4(), fichiers4())

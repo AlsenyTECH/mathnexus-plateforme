@@ -19,6 +19,11 @@ from .models import Etape, EtapeOuverte, Parcours, Rattachement, VersionParcours
 from .paquet import PaquetInvalide
 from .permissions import EstAdminOuCleDeploiement
 
+def figures_etape(etape):
+    """Format 4 : les graphiques et constructions d'une étape, par clé. Rien de secret : ce sont des dessins."""
+    return {f.cle: {"genre": f.genre, "donnees": f.donnees} for f in etape.figures.all()}
+
+
 # --- Administration des contenus ----------------------------------------------------
 
 
@@ -113,7 +118,10 @@ class EtapeVersionAdmin(APIView):
 
     def get(self, request, pk, cle):
         e = get_object_or_404(Etape, version_id=pk, cle=cle)
-        return Response({"cle": e.cle, "titre": e.titre, "acces": e.acces, "html": e.html})
+        from exercices.vues import exercices_complets
+
+        return Response({"cle": e.cle, "titre": e.titre, "acces": e.acces, "html": e.html, "figures": figures_etape(e),
+                         "exercices": exercices_complets(e)})
 
 
 class EvaluationVersionAdmin(APIView):
@@ -309,6 +317,7 @@ class LireEtape(APIView):
         return Response({
             "cle": etape.cle, "titre": etape.titre, "partie": etape.partie.titre,
             "duree_min": etape.duree_min, "acces": etape.acces, "html": etape.html, "validee": validee,
+            "figures": figures_etape(etape), "savoir_faire": etape.savoir_faire,
             "precedente": cles[i - 1] if i > 0 else None,
             "suivante": cles[i + 1] if i + 1 < len(cles) else None,
         })
@@ -352,4 +361,5 @@ class EtapePublique(APIView):
         )
         return Response({
             "parcours": etape.version.parcours.titre, "cle": etape.cle, "titre": etape.titre, "html": etape.html,
+            "figures": figures_etape(etape),
         })

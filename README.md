@@ -67,6 +67,7 @@ Essayer les évaluations en local (développement seulement) :
 ```bash
 python manage.py preparer_demo        # classe « Démo évaluations », parcours d'essai, un élève (mot de passe affiché)
 python manage.py paquet_exemple /tmp/exemple-format2.zip   # le paquet d'essai au format 2, seul
+python manage.py paquet_exemple --format4 /tmp/exemple-format4.zip   # format 4 : exercices suivis, graphique, construction
 python manage.py preparer_essai_v1    # comptes d'essai de e2e/v1.mjs (ligne MDP_…=… GROUPE_DEMO=… à mettre devant node)
 ```
 
@@ -204,6 +205,11 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST groupes/<id>/direct/questions/` | prof | Question éclair `{enonce, choix[2..6], bonne?}` |
 | `PATCH direct/questions/<id>/` | prof | `{montrer_correction}` |
 | `POST direct/questions/<id>/reponse/` | élève | `{choix}` ; 409 une fois close ; jamais la bonne réponse avant la correction |
+| `GET groupes/<id>/parcours/<slug>/etapes/<cle>/exercices/` | classe (étape accessible) | Lot 26 : exercices de l'étape ; la correction seulement pour ceux déjà faits |
+| `POST groupes/<id>/parcours/<slug>/exercices/<cle>/reponse/` | classe | Répondre `{choix}`, `{nombre}`, `{fait: true}` ou `{reussie}` (+ `indices_vus`) → correction ; prof : essai sans trace |
+| `POST groupes/<id>/parcours/<slug>/exercices/<cle>/indice/` | classe | L'indice `{numero}` |
+| `POST groupes/<id>/parcours/<slug>/exercices/<cle>/auto-evaluation/` | élève | Rédaction : `{niveau: tout, partie, rien}`, une fois par essai |
+| `GET groupes/<id>/exercices-a-revoir/` | classe | Exercices à refaire aujourd'hui (1, 3, 7, 30 jours) |
 | `POST groupes/<id>/parcours/<slug>/etapes/<cle>/je-ne-comprends-pas/` | élève (étape accessible), 10/h | « Je ne comprends pas » `{texte?}` |
 | `GET groupes/<id>/questions-eleves/`, `PATCH questions-eleves/<id>/` | prof de la classe | Questions ouvertes ; `{resolue}` |
 | `GET mes-rappels/`, `POST mes-rappels/<id>/lu/` | connecté (les siens) | Rappels préparés chaque matin (devoir à rendre dans les 24 h, révisions du jour) |

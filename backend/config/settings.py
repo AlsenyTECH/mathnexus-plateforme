@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "systeme",
     "ressources",
     "seances",
+    "exercices",
 ]
 
 MIDDLEWARE = [
@@ -169,7 +170,6 @@ SESSION_DUREE_MAX_PRIVILEGIE = int(os.environ.get("SESSION_DUREE_MAX_PRIVILEGIE"
 SESSION_INACTIVITE_ELEVE = int(os.environ.get("SESSION_INACTIVITE_ELEVE", str(7 * 24 * 3600)))
 SESSION_DUREE_MAX_ELEVE = int(os.environ.get("SESSION_DUREE_MAX_ELEVE", str(30 * 24 * 3600)))
 SESSION_COOKIE_AGE = max(SESSION_DUREE_MAX_PRIVILEGIE, SESSION_DUREE_MAX_ELEVE)
-SESSION_COOKIE_AGE = 60 * 60 * 24 * 14  # 14 jours
 CSRF_COOKIE_SAMESITE = "Lax"
 
 # --- Durcissement en production ------------------------------------------------
