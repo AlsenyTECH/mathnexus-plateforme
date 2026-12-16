@@ -5,6 +5,7 @@ import { resoudreLiens } from './liens'
 import { monterAutocorrections } from './autocorrection'
 import { monterEvaluations } from './evaluation'
 import { monterFigures } from './figures'
+import { monterSequences } from './sequence'
 import { rendreFormules } from './maths'
 import { nettoyer } from './nettoyage'
 import '../style/blocs.css'
@@ -42,6 +43,7 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
     const demonterFigures = monterFigures(racine)
     const demonterEvaluations = monterEvaluations(racine, prefixeNotes, rendreFormules)
     monterAutocorrections(racine, rendreFormules)
+    const demonterSequences = monterSequences(racine)
     const ctx = groupe && slug ? { groupe, slug } : null
     const demonterComposants = apercuVersion ? monterApercus(racine, apercuVersion, rendreFormules) : monterComposants(racine, ctx, rendreFormules)
     const demonterLiens = ctx && clesEtapes
@@ -52,6 +54,7 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
       demonterEvaluations()
       demonterComposants()
       demonterLiens()
+      demonterSequences()
     }
   }, [propre, prefixeNotes, groupe, slug, clesEtapes, apercuVersion, naviguer])
 

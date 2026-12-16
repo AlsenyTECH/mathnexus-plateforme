@@ -485,3 +485,7 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   `deploiement/tests/test_secrets.py` : aucun fichier de secrets suivi, aucune clé privée, DSN Sentry, clé B2 ni
   jeton GitHub dans le dépôt, `.gitignore` qui protège ces fichiers. Historique vérifié : aucun `.env` ni fichier de
   réponses n'a jamais été commité. Sentry, UptimeRobot, mises à jour et clé B2 faits par Alseny ; TOTP reporté.
+- 16/12 — Lecteur : bloc « séquence pas à pas » (`data-composant="sequence"`, `src/lecteur/sequence.ts`, tests). Le
+  paquet apporte toutes les étapes déjà dessinées (SVG + légende) ; le lecteur n'en montre qu'une et ajoute
+  « Précédent » / « Étape suivante » (styles `.lbody .seq…` dans `blocs.css`). Aucun script dans les paquets.
+  Premier usage : les quatre séquences de Réseau & Sécurité (dessinées par `outils/sequences.mjs` de ce dépôt).
