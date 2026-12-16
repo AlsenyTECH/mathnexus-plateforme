@@ -1,3 +1,4 @@
+import { CouvertureVersion } from './Maitrise'
 import type { EtatExercice, Figures } from '../lecteur/exercice'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -569,6 +570,7 @@ export function ApercuVersion() {
       <MessageErreur erreur={v.erreur ?? etape.erreur} />
       {v.donnees?.statut === 'brouillon' && <PanneauRelecture v={v.donnees} publier={publier} />}
       {v.donnees?.statut === 'publiee' && <p className="encart">Version publiée : c’est celle que voient les élèves.</p>}
+      <CouvertureVersion version={version} />
       <div className="chapitre-grille">
         <section className="lesson carte">
           {!cle && <p className="discret">Choisis une étape à droite pour la lire comme un élève.</p>}

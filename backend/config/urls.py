@@ -60,6 +60,8 @@ api = [
     path("groupes/<uuid:pk>/parcours/<slug:slug>/exercices/<slug:cle>/indice/", ex.IndiceExercice.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/exercices/<slug:cle>/auto-evaluation/", ex.AutoEvaluation.as_view()),
     path("groupes/<uuid:pk>/exercices-a-revoir/", ex.ExercicesARevoir.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/maitrise/", ex.MaitriseEleve.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/maitrise-classe/", ex.MaitriseClasse.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/ouverture/", ct.OuvrirEtapes.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/progression/", pr.ProgressionDuGroupe.as_view()),
     # Évaluations (format 2) : les réponses restent sur le serveur jusqu'à la fin de la tentative
@@ -157,6 +159,7 @@ api = [
     path("admin/contenus/parcours/", ct.ParcoursAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/", ct.VersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/etapes/<slug:cle>/", ct.EtapeVersionAdmin.as_view()),
+    path("admin/contenus/versions/<uuid:pk>/couverture/", ct.CouvertureVersion.as_view()),
     path("admin/contenus/versions/<uuid:pk>/publier/", ct.PublierVersion.as_view()),
     path("admin/contenus/versions/<uuid:pk>/relecture/", ct.RelireVersion.as_view()),
     path("admin/tableau/", sy.TableauAdmin.as_view()),

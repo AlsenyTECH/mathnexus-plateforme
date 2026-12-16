@@ -87,6 +87,9 @@ export interface EtapeSommaire {
   validee: boolean
   /** Ouverte pour les élèves (utile au prof, qui voit tout). */
   ouverte_eleves: boolean
+  /** Format 4 : nombre d'exercices suivis ; clé de l'évaluation dont l'étape est le rattrapage. */
+  exercices?: number
+  rattrapage_de?: string
 }
 
 export interface PartieSommaire {

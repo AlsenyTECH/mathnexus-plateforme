@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import status
@@ -124,6 +125,38 @@ class EtapeVersionAdmin(APIView):
                          "exercices": exercices_complets(e)})
 
 
+class CouvertureVersion(APIView):
+    """Lot 27 : la carte d'une version — ce que chaque partie contient, et les savoir-faire sans exercice."""
+
+    permission_classes = [EstAdmin]
+
+    def get(self, request, pk):
+        v = get_object_or_404(VersionParcours, pk=pk)
+        exercices = list(v.exercices.values_list("etape_id", "savoir_faire", "niveau"))
+        evaluations = dict(v.evaluations.values_list("etape").annotate(n=Count("id")))
+        figures = dict(v.figures.values_list("etape").annotate(n=Count("id")))
+        parties = []
+        for partie in v.parties.prefetch_related("etapes"):
+            etapes = list(partie.etapes.all())
+            ids = {e.id for e in etapes}
+            parties.append({
+                "cle": partie.cle, "titre": partie.titre, "etapes": len(etapes),
+                "exercices": sum(1 for x in exercices if x[0] in ids),
+                "type_examen": sum(1 for x in exercices if x[0] in ids and x[2] == 3),
+                "figures": sum(figures.get(i, 0) for i in ids),
+                "evaluations": sum(evaluations.get(i, 0) for i in ids),
+                "videos": sum(e.html.count('data-composant="video"') for e in etapes),
+                "rattrapages": sum(1 for e in etapes if e.rattrapage_de),
+            })
+        par_savoir = {}
+        for _, cle, _ in exercices:
+            par_savoir[cle] = par_savoir.get(cle, 0) + 1
+        return Response({
+            "parties": parties,
+            "savoir_faire": [{"cle": s.cle, "titre": s.titre, "exercices": par_savoir.get(s.cle, 0)} for s in v.savoir_faire.all()],
+        })
+
+
 class EvaluationVersionAdmin(APIView):
     """Lot 9 : aperçu d'une évaluation d'une version (brouillon compris), bonnes réponses comprises — admin seulement."""
 
@@ -232,6 +265,7 @@ def _sommaire(request, groupe, rattachement, version):
         ).values_list("cle_etape", flat=True)
     )
     parties, total, faites = [], 0, 0
+    exercices = dict(version.exercices.values_list("etape").annotate(n=Count("id")))
     for partie in version.parties.prefetch_related("etapes"):
         etapes = []
         for e in partie.etapes.all():
@@ -245,6 +279,8 @@ def _sommaire(request, groupe, rattachement, version):
                 "ouverte": ouverte, "accessible": accessible, "raison": raison, "validee": e.cle in validees,
                 # Ce que voient les élèves (le prof, lui, voit tout ouvert).
                 "ouverte_eleves": rattachement.ouverture == Rattachement.Ouverture.TOUT or e.cle in cles_ouvertes,
+                # Format 4 (lots 26 à 28) : exercices suivis de l'étape, et l'évaluation dont elle est le rattrapage.
+                "exercices": exercices.get(e.id, 0), "rattrapage_de": e.rattrapage_de,
             })
         parties.append({"cle": partie.cle, "titre": partie.titre, "etapes": etapes})
     p = rattachement.parcours

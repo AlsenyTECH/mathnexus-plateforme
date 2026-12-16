@@ -210,6 +210,9 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/indice/` | classe | L'indice `{numero}` |
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/auto-evaluation/` | élève | Rédaction : `{niveau: tout, partie, rien}`, une fois par essai |
 | `GET groupes/<id>/exercices-a-revoir/` | classe | Exercices à refaire aujourd'hui (1, 3, 7, 30 jours) |
+| `GET groupes/<id>/parcours/<slug>/maitrise/` | classe | Lot 27 : « ce que je sais faire », un état par savoir-faire (5 dernières réponses) |
+| `GET groupes/<id>/parcours/<slug>/maitrise-classe/` | prof de la matière (404 sinon) | Lot 27 : par savoir-faire, élèves dans chaque état et réussite |
+| `GET admin/contenus/versions/<id>/couverture/` | admin | Lot 27 : par partie, étapes, vidéos, graphiques, exercices, évaluations ; savoir-faire sans exercice |
 | `POST groupes/<id>/parcours/<slug>/etapes/<cle>/je-ne-comprends-pas/` | élève (étape accessible), 10/h | « Je ne comprends pas » `{texte?}` |
 | `GET groupes/<id>/questions-eleves/`, `PATCH questions-eleves/<id>/` | prof de la classe | Questions ouvertes ; `{resolue}` |
 | `GET mes-rappels/`, `POST mes-rappels/<id>/lu/` | connecté (les siens) | Rappels préparés chaque matin (devoir à rendre dans les 24 h, révisions du jour) |

@@ -5,6 +5,7 @@
  * Prof : <TableauDeClasse> (dans la page de la classe) et <PageFicheEleve> (tout sur un élève,
  * le bilan à envoyer au parent, le mot de passe à réinitialiser).
  */
+import { ExercicesARevoir } from './Maitrise'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -160,6 +161,7 @@ export function PageCarnet() {
           trois bonnes réponses de suite et la question est maîtrisée. · {donnees.en_cours} en cours, {donnees.maitrisees} maîtrisée{donnees.maitrisees > 1 ? 's' : ''}.
         </p>
       )}
+      <ExercicesARevoir groupe={groupe} />
       {dues && dues.length === 0 && <Vide titre="Rien à revoir aujourd'hui" texte="Bravo ! Les questions ratées reviendront ici au bon moment." />}
       {actuelle && (
         <>

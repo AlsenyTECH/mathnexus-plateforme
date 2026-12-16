@@ -293,6 +293,11 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   construction), indices un par un, révisions à 1, 3, 7, 30 jours, essai du prof sans trace. Front : `graphique.ts`
   (SVG, curseurs, zones, asymptotes, tangente), `exercice.ts`. **Le moteur doit recopier `paquet.py`** (sa tâche
   `contrat` est rouge d'ici là) et apprendre à écrire ces fichiers.
+- [x] **Lot 27** (16/12) : `exercices/maitrise.py` (rien de stocké : état d'un savoir-faire d'après les 5 dernières
+  réponses, exercices et questions d'évaluation), `maitrise/`, `maitrise-classe/` (prof de la matière), `couverture/`
+  (admin : ce que contient une version, savoir-faire sans exercice) ; la séance du jour devient le premier écran de la
+  classe (`pages/Maitrise.tsx` : réviser, avancer, rendre), « Ce que je sais faire » sur le chapitre, exercices à
+  refaire dans le carnet, trait qui relie les étapes.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -516,3 +521,9 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   au barème (passe à l'échelle sans prof) ; construction vérifiée dans le navigateur (entraînement, rien de secret) ;
   les révisions ne naissent que d'un échec ; le prof essaie sans trace. Reste de `settings.py` du lot 24 nettoyé
   (`SESSION_COOKIE_AGE` défini deux fois).
+- 2026-12-16 — Lot 27. Décisions : maîtrise calculée à la demande sur les 5 dernières réponses (acquis : 3 réponses au
+  moins et 80 % ; à retravailler : moins de 50 %) plutôt qu'un score stocké (rien à migrer si la règle change) ; l'état
+  est écrit en toutes lettres, la couleur ne fait que l'appuyer ; la séance du jour est une suite de trois temps
+  numérotés avec un seul bouton, qui mène au premier temps où il y a du travail ; `evaluations/savoirs.py` donne ses
+  réponses au module `exercices` (pas de lecture directe de ses tables) ; classes CSS `jour-…` (les noms `seance-…`
+  et `vide` existaient déjà et se mélangeaient).
