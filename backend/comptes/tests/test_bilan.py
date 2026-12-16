@@ -91,7 +91,7 @@ def test_les_parcours_precharges_sont_reconnus_par_leur_slug():
     for chemin in DOSSIER_PAQUETS.glob("*.zip"):
         with zipfile.ZipFile(chemin) as z:
             slugs.add(json.loads(z.read("manifeste.json"))["parcours"]["slug"])
-    assert slugs == slugs_precharges() and len(slugs) == 14
+    assert slugs == slugs_precharges() and len(slugs) == 15   # 14 parcours et l'essai du format 4
 
 
 def test_chaque_ligne_de_travail_a_un_auteur():

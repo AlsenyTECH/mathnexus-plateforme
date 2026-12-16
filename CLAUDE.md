@@ -312,6 +312,9 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   barème) par l'API d'un fournisseur (`ia/fournisseur.py`, urllib, sans dépendance). Trois garde-fous testés : réglages
   `IA_ACTIVE`, `IA_CLE`, `IA_MODELE` ; accord noté par l'admin (`AccordIA`) ; l'IA n'écrit jamais dans la copie.
   Plafond par prof et par jour (`IA_PAR_JOUR`), journal d'audit, aucune donnée d'identité envoyée.
+- [x] **Essai du format 4 en ligne** (16/12) : `contenus_initiaux/demo-format-4.zip` (identique à
+  `paquet_exemple --format4`, vérifié par test) est importé et publié au démarrage, et rattaché **une seule fois** à la
+  classe « M1 MCS — Alseny ». Moteur v0.7.0 : contrat recopié, exercices, graphiques et savoir-faire dans le paquet.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -562,3 +565,9 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   par défaut (un nom de modèle se périme). Pour les élèves, l'IA reste à l'atelier : explications des erreurs et indices
   écrits à l'avance dans les exercices du format 4. CI : Docker Hub a refusé les images pendant la soirée
   (« authentication required », 429) ; tâches relancées.
+- 2026-12-16 (nuit) — Alseny : « fais tout ce que tu peux, je teste dans l'application ». Fait : parcours d'essai du
+  format 4 préchargé et rattaché à sa classe privée par `initialiser_plateforme` (aucune commande à taper ; détaché, il
+  ne revient pas) ; moteur au format 4 (PR mathnexus-moteur#6) ; `docs/DEV-APP.md` resynchronisé. Non fait, parce que
+  cela demande Alseny : double authentification (son téléphone), étiquette `v0.7.0` du moteur, comptes Bunny et IA.
+  À savoir : connecté en admin, il essaie les exercices **sans trace** (ni maîtrise ni révisions) ; pour les voir, il
+  faut un compte élève dans une classe.
