@@ -90,6 +90,23 @@
 .lbody .mesure > .lab{color:var(--prof);margin:0}
 .lbody .mesure p{margin:2px 0}
 
+/* Séquences pas à pas (Réseau & Sécurité) : toutes les étapes sont dans le contenu, sequence.ts n'en montre qu'une.
+   Les dessins reprennent les couleurs du site du parcours ; on les définit ici, sur le bloc seulement. */
+.lbody .seq{--c1:#b4322a;--c3:#15609e;--c4:#6d3791;--c5:#0b7659;--term-bg:#101821;--term-fg:#d4e0ea;--term-y:#e0b544;
+  border:1px solid var(--line);border-radius:4px;background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lbody .seq{--c1:#f09186;--c3:#7fb6e8;--c4:#c79ae6;--c5:#6fd0ae;--term-bg:#0a1119}}
+:root[data-theme="dark"] .lbody .seq{--c1:#f09186;--c3:#7fb6e8;--c4:#c79ae6;--c5:#6fd0ae;--term-bg:#0a1119}
+.lbody .seq svg{width:100%;height:auto;display:block}
+.lbody .seq-etape{display:flex;flex-direction:column;gap:8px}
+.lbody .seq:not(.seq-active) .seq-etape + .seq-etape{border-top:1px dashed var(--line);padding-top:12px}
+.lbody .seq-cap{margin:0;font-size:.95rem;color:var(--muted)}
+.lbody .seq-cap b{color:var(--ink)}
+.lbody .seq-ctl{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.lbody .seq-btn{font:inherit;font-weight:700;border-radius:4px;padding:7px 14px;cursor:pointer;border:1.5px solid var(--pen);background:var(--pen);color:var(--btn-fg)}
+.lbody .seq-btn.seq-prec{background:transparent;color:var(--pen)}
+.lbody .seq-btn:disabled{opacity:.45;cursor:default}
+.lbody .seq-num{font-size:.88rem;color:var(--muted)}
+
 /* --- Propre à la plateforme : ce que le site public n'affiche jamais --- */
 /* Les quatre temps (Comprendre, Démontrer, …) sont des sections avec un titre <h3>. */
 .lbody .temps > h3{border-bottom:2px solid var(--line);padding-bottom:4px}
