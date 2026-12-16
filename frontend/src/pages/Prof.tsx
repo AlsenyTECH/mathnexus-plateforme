@@ -1,3 +1,4 @@
+import { MaitriseClasse } from './Maitrise'
 import { GestionSeries } from './Chapitre'
 import { TableauProfClasse, VueAujourdhui } from './Tableaux'
 import { LancerSeance } from './Direct'
@@ -203,6 +204,7 @@ export function ProgressionProf() {
       )}
       {s && <LancerSeance groupe={groupe} s={s} />}
       <GestionSeries groupe={groupe} slug={slug} />
+      <MaitriseClasse groupe={groupe} slug={slug} />
       {t && (
         <section>
           <h2>Progression des élèves</h2>

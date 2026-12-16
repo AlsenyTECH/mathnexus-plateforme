@@ -15,9 +15,10 @@ from rest_framework.views import APIView
 
 from contenus.acces import est_prof_ou_admin, etat_etape
 from contenus.vues import _contexte, vue_privilegiee
+from django.http import Http404
 from organisations.acces import groupes_visibles
 
-from . import regles
+from . import maitrise, regles
 from .models import Exercice, ReponseExercice, Revision
 
 REFUS = {
@@ -146,3 +147,27 @@ class ExercicesARevoir(APIView):
                                  "etape_titre": x.etape.titre, "cle": x.cle, "titre": x.titre or x.etape.titre,
                                  "reussites_de_suite": r.reussites_de_suite})
         return Response({"a_revoir": resultat, "total": dues.count()})
+
+
+class MaitriseEleve(APIView):
+    """Lot 27 : « ce que je sais faire » dans un parcours, savoir-faire par savoir-faire."""
+
+    def get(self, request, pk, slug):
+        groupe, rattachement, version = _contexte(request, pk, slug)
+        if version is None:
+            raise Http404
+        return Response({"savoir_faire": maitrise.maitrise_eleve(rattachement.parcours, version, request.user)})
+
+
+class MaitriseClasse(APIView):
+    """Lot 27 : la maîtrise de la classe, pour le prof de la matière (404 sinon : on ne révèle rien)."""
+
+    def get(self, request, pk, slug):
+        groupe, rattachement, version = _contexte(request, pk, slug)
+        if version is None or not est_prof_ou_admin(request.user, groupe, rattachement.parcours):
+            raise Http404
+        from organisations.models import Inscription
+
+        eleves = [i.utilisateur for i in Inscription.objects.filter(
+            groupe=groupe, role="eleve", statut=Inscription.Statut.VALIDEE).select_related("utilisateur")]
+        return Response({"eleves": len(eleves), "savoir_faire": maitrise.maitrise_classe(rattachement.parcours, version, eleves)})

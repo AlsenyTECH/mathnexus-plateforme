@@ -4,6 +4,7 @@ Rien n'est stocké ici : tout est calculé à la demande à partir des devoirs, 
 progression et du carnet d'erreurs. Accès : un élève ne voit que sa séance ; un prof ne voit que
 les élèves validés de ses classes (hors périmètre : 404).
 """
+from exercices.regles import nombre_a_revoir
 from datetime import timedelta
 
 from django.db.models import Max
@@ -169,6 +170,8 @@ class SeanceDuJour(APIView):
             "etapes": etapes[:nombre_etapes],
             "autres_parcours": max(0, len(etapes) - nombre_etapes),
             "revisions": dues.count(),
+            # Lot 27 : les exercices suivis à refaire (ratés hier, ou réussis il y a 3, 7, 30 jours).
+            "exercices_a_revoir": nombre_a_revoir(request.user, groupe, maintenant),
         })
 
 

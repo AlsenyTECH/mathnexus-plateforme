@@ -1,3 +1,4 @@
+import { MaitriseChapitre } from './Maitrise'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
@@ -84,6 +85,7 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe =
                               : <span className="etape-fermee">{numeros[x.cle]}. {x.titre}</span>}
                             <div className="discret">
                               {x.duree_min ? duree(x.duree_min) : ''}
+                              {x.exercices ? ` · ${x.exercices} exercice${x.exercices > 1 ? 's' : ''}` : ''}
                               {!x.accessible && (x.raison === 'premium' ? ' · offre Premium' : ' · pas encore ouverte par ton professeur')}
                             </div>
                           </div>
@@ -223,6 +225,7 @@ export function PageChapitre() {
       {vue.eleve && <BandeauVueEleve retour={`/prof/${groupe}/${slug}`} />}
       {(s.chargement || series.chargement || evals.chargement) && <Chargement />}
       <MessageErreur erreur={erreur} onReessayer={() => { s.recharger(); series.recharger(); evals.recharger() }} />
+      {s.donnees && !vue.eleve && <MaitriseChapitre groupe={groupe} slug={slug} />}
       {s.donnees && series.donnees && evals.donnees && (
         <VueChapitre groupe={groupe} s={s.donnees} series={series.donnees} evaluations={evals.donnees} devoirs={vue.eleve ? [] : devoirs.donnees ?? []} suffixe={vue.suffixe}
           ressources={(ressources.donnees ?? []).filter((r) => !vue.eleve || (r.publiee !== false && !r.masquee))} />

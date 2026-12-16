@@ -106,5 +106,12 @@ def noter_revision(utilisateur, groupe, parcours, cle, juste, maintenant=None):
     return revision
 
 
+def nombre_a_revoir(utilisateur, groupe, maintenant=None):
+    """Combien d'exercices sont à refaire aujourd'hui dans cette classe (séance du jour)."""
+    return Revision.objects.filter(
+        utilisateur=utilisateur, groupe=groupe, maitrisee_le__isnull=True, a_revoir_le__lte=maintenant or timezone.now()
+    ).count()
+
+
 def derniere_reponse(utilisateur, parcours, cle):
     return ReponseExercice.objects.filter(utilisateur=utilisateur, parcours=parcours, cle_exercice=cle).first()

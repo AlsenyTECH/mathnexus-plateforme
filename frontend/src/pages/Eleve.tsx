@@ -1,3 +1,4 @@
+import { SeanceDuJour } from './Maitrise'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
@@ -16,17 +17,6 @@ const RAISONS: Record<string, string> = {
 }
 
 /** Lot 14 : un rappel compact en tête de « Mes cours » ; le détail est dans le tableau de bord. */
-function AujourdhuiEleve({ groupe }: { groupe: string }) {
-  const s = useDonnees(() => api.get<{ devoirs: unknown[]; revisions: number }>(`groupes/${groupe}/seance/`), [groupe])
-  const n = (s.donnees?.devoirs?.length ?? 0) + (s.donnees?.revisions ?? 0)
-  if (!s.donnees || n === 0) return null
-  return (
-    <Link className="rappel-jour" to={`/classe/${groupe}/tableau`}>
-      <strong>Aujourd'hui : {n} chose{n > 1 ? 's' : ''} à faire</strong> <span>Voir mon tableau de bord →</span>
-    </Link>
-  )
-}
-
 export function TableauDeBordClasse() {
   const { groupe = '' } = useParams()
   const g = useDonnees(() => api.get<Groupe>(`groupes/${groupe}/`), [groupe])
@@ -35,7 +25,7 @@ export function TableauDeBordClasse() {
   return (
     <Cadre>
       {g.donnees && <p className="fil">{g.donnees.nom} · {g.donnees.annee_libelle}</p>}
-      <AujourdhuiEleve groupe={groupe} />
+      <SeanceDuJour groupe={groupe} />
       {(g.chargement || parcours.chargement) && <Chargement />}
       <MessageErreur erreur={g.erreur ?? parcours.erreur} onReessayer={() => { g.recharger(); parcours.recharger() }} />
       {parcours.donnees && <Catalogue groupe={groupe} parcours={parcours.donnees} sujets={sujets.donnees ?? []} />}
