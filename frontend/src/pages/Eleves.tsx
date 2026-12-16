@@ -8,6 +8,7 @@
  * React : la recherche attend 300 ms après la dernière touche avant d'interroger le serveur (useEffect + minuterie
  * annulée à chaque frappe), pour ne pas envoyer une requête par lettre en 3G.
  */
+import { AccordIA } from './AideIA'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -228,6 +229,7 @@ export function FicheEleve({ eleve: e, classes, recharger, fermer }: {
         )}
       </section>
 
+      <AccordIA eleve={e.id} mineur={mineur} />
       <section className="fiche-bloc" aria-label="Accès au compte">
         <h3>Accès au compte</h3>
         <div className="actions-ligne">

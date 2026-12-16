@@ -205,6 +205,9 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST groupes/<id>/direct/questions/` | prof | Question éclair `{enonce, choix[2..6], bonne?}` |
 | `PATCH direct/questions/<id>/` | prof | `{montrer_correction}` |
 | `POST direct/questions/<id>/reponse/` | élève | `{choix}` ; 409 une fois close ; jamais la bonne réponse avant la correction |
+| `GET devoirs/<id>/eleves/<eleve>/ia/` | prof de la classe | Aide à la correction par IA (éteinte par défaut) : possible ou non, raison, dernière proposition |
+| `POST devoirs/<id>/eleves/<eleve>/ia/proposer/` | prof de la classe ; 503 si éteinte, 409 sans accord, sans barème ou au plafond du jour | Proposition `{points, commentaire, erreurs, illisible}` ; n'écrit rien dans la copie |
+| `GET, POST, DELETE admin/eleves/<id>/accord-ia/` | admin | Noter ou retirer l'accord (des parents) ; le retrait efface les propositions gardées |
 | `GET groupes/<id>/parcours/<slug>/etapes/<cle>/exercices/` | classe (étape accessible) | Lot 26 : exercices de l'étape ; la correction seulement pour ceux déjà faits |
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/reponse/` | classe | Répondre `{choix}`, `{nombre}`, `{fait: true}` ou `{reussie}` (+ `indices_vus`) → correction ; prof : essai sans trace |
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/indice/` | classe | L'indice `{numero}` |

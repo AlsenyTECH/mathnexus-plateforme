@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "ressources",
     "seances",
     "exercices",
+    "ia",
 ]
 
 MIDDLEWARE = [
@@ -159,6 +160,13 @@ BUNNY_DUREE_JETON = int(os.environ.get("BUNNY_DUREE_JETON", str(4 * 3600)))
 # 1 : l'admin et les profs doivent activer la double authentification (TOTP) pour utiliser l'application.
 # À mettre seulement après avoir enrôlé le compte admin (Mon compte → Sécurité).
 TOTP_OBLIGATOIRE = os.environ.get("TOTP_OBLIGATOIRE", "0") == "1"
+
+# --- Aide à la correction par IA (plan du 16/12) : ÉTEINTE tant que ces trois réglages ne sont pas donnés --------
+IA_ACTIVE = os.environ.get("IA_ACTIVE", "0") == "1"
+IA_CLE = os.environ.get("IA_CLE", "")
+IA_MODELE = os.environ.get("IA_MODELE", "")
+IA_URL = os.environ.get("IA_URL", "https://api.anthropic.com/v1/messages")
+IA_PAR_JOUR = int(os.environ.get("IA_PAR_JOUR", "40"))   # propositions par prof et par jour
 
 # --- Sessions et cookies -----------------------------------------------------
 SESSION_COOKIE_HTTPONLY = True
