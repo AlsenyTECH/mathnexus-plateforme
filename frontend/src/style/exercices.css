@@ -52,3 +52,28 @@
   .lbody .exercice-verdict.juste{animation:exercice-juste .35s ease-out}
   @keyframes exercice-juste{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
 }
+
+/* Lot 29 : atelier de géométrie */
+.lbody .construction{margin:1rem 0;padding:.75rem;border:1px solid var(--line);border-radius:var(--r-carte);background:var(--surface)}
+.lbody .construction svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);touch-action:none;cursor:crosshair}
+.lbody .construction-outils{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+.lbody .construction-outil{min-height:2.75rem;padding:.4rem .8rem;border:1.5px solid var(--line-fort);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.lbody .construction-outil[aria-pressed="true"]{background:var(--pen);border-color:var(--pen);color:var(--btn-fg);font-weight:600}
+.lbody .construction-mesures{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:.5rem}
+.lbody .construction-mesures label{display:flex;align-items:center;gap:.4rem}
+.lbody .construction-mesures label[hidden]{display:none}
+.lbody .construction-mesures input{width:5rem;min-height:2.5rem;padding:.3rem .5rem;border:1.5px solid var(--line-fort);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit}
+.lbody .construction-aide{min-height:1.5rem;margin:.4rem 0;color:var(--muted)}
+.lbody .construction-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.lbody .construction-actions .btn{width:auto}
+.lbody .construction .c-grille{stroke:var(--grid);stroke-width:1}
+.lbody .construction line.c-donne,.lbody .construction circle.c-donne{stroke:var(--ink);stroke-width:2;fill:none}
+.lbody .construction line.c-trace,.lbody .construction circle.c-trace{stroke:var(--pen);stroke-width:2.5;fill:none}
+.lbody .construction circle.c-point.c-donne{fill:var(--ink);stroke:none}
+.lbody .construction circle.c-point.c-trace{fill:var(--pen);stroke:none}
+.lbody .construction .c-nom{font:600 18px var(--f-body);fill:var(--ink)}
+.lbody .construction .c-en-cours{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-dasharray:4 3}
+.lbody .construction-attendus{list-style:none;padding:0;margin:.3rem 0}
+.lbody .construction-attendus li{padding:.3rem 0}
+.lbody .construction-attendus li.ok{color:var(--prof)}
+.lbody .construction-attendus li.manque{color:var(--rouge)}
