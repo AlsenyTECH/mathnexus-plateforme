@@ -369,3 +369,5 @@ form.objectif-semaine .btn{justify-self:start}
 /* le chemin du chapitre : un trait relie les pastilles des étapes */
 .liste-etapes li{position:relative}
 .liste-etapes li + li::before{content:"";position:absolute;left:15px;top:-9px;height:20px;border-left:2px solid var(--line-fort)}
+.etat-savoir.rattrapage{display:inline-block;min-width:0;margin-left:8px;font-size:.78rem}
+.liste-maitrise a{font-size:.95rem}

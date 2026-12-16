@@ -4,6 +4,7 @@ Rien n'est stocké ici : tout est calculé à la demande à partir des devoirs, 
 progression et du carnet d'erreurs. Accès : un élève ne voit que sa séance ; un prof ne voit que
 les élèves validés de ses classes (hors périmètre : 404).
 """
+from evaluations.savoirs import evaluations_echouees
 from exercices.regles import nombre_a_revoir
 from datetime import timedelta
 
@@ -140,11 +141,19 @@ class SeanceDuJour(APIView):
                 continue
             progres = {p.cle_etape: p for p in Progression.objects.filter(utilisateur=request.user, parcours=r.parcours)}
             cles_ouvertes = r.cles_ouvertes()
-            for partie in version.parties.prefetch_related("etapes"):
+            echouees = evaluations_echouees(request.user, r.parcours)
+            parties = list(version.parties.prefetch_related("etapes"))
+            # Lot 28 : un rattrapage prescrit (évaluation sous le seuil) passe avant la suite du parcours.
+            parties.sort(key=lambda pt: not any(
+                e.rattrapage_de in echouees and not (progres.get(e.cle) and progres[e.cle].validee_le) for e in pt.etapes.all()))
+            for partie in parties:
                 suivante = None
-                for e in partie.etapes.all():
+                etapes_partie = sorted(partie.etapes.all(), key=lambda e: e.rattrapage_de not in echouees)
+                for e in etapes_partie:
                     p = progres.get(e.cle)
                     if p and p.validee_le:
+                        continue
+                    if e.rattrapage_de and e.rattrapage_de not in echouees:
                         continue
                     _, accessible, _ = etat_etape(request.user, groupe, r, e, privilegie=False, cles_ouvertes=cles_ouvertes)
                     if accessible:
@@ -156,6 +165,7 @@ class SeanceDuJour(APIView):
                         "parcours": r.parcours.slug, "parcours_titre": r.parcours.titre, "cle": suivante.cle,
                         "titre": suivante.titre, "duree_min": suivante.duree_min, "partie": partie.titre,
                         "commencee": suivante.cle in progres, "derniere_ouverture": derniere,
+                        "rattrapage": bool(suivante.rattrapage_de),
                     })
                     break
         etapes.sort(key=lambda x: (x["derniere_ouverture"] is None, -(x["derniere_ouverture"].timestamp() if x["derniere_ouverture"] else 0)))

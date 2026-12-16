@@ -259,3 +259,28 @@ class EvaluationsDuChapitre(APIView):
                              "reussie": meilleur.reussie} if meilleur else None,
             })
         return Response(resultat)
+
+
+class Diagnostic(APIView):
+    """Lot 28 : après le test d'entrée, les savoir-faire à reprendre d'abord et les étapes qui les travaillent."""
+
+    def get(self, request, pk, slug):
+        from .savoirs import savoirs_rates_au_test_d_entree
+
+        groupe, rattachement, version = _contexte(request, pk, slug)
+        if version is None:
+            return Response({"fait": False, "a_reprendre": []})
+        rates, date = savoirs_rates_au_test_d_entree(request.user, rattachement.parcours)
+        if rates is None:
+            return Response({"fait": False, "a_reprendre": []})
+        titres = dict(version.savoir_faire.values_list("cle", "titre"))
+        etapes = list(version.etapes.all())
+        a_reprendre = []
+        for cle in rates:
+            ou = []
+            for e in etapes:
+                _, accessible, _ = etat_etape(request.user, groupe, rattachement, e)
+                if cle in e.savoir_faire and accessible:
+                    ou.append({"cle": e.cle, "titre": e.titre})
+            a_reprendre.append({"cle": cle, "titre": titres.get(cle, cle), "etapes": ou[:3]})
+        return Response({"fait": True, "passe_le": date, "a_reprendre": a_reprendre})

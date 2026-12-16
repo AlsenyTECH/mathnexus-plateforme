@@ -135,10 +135,14 @@ def test_reviser_une_question_du_carnet(demo, eleve, terminale):
     e = EntreeCarnet.objects.get(pk=entree["id"])
     r = eleve.post(f"/api/carnet/{entree['id']}/repondre/", {"choix": e.question.bonnes}, format="json").json()
     assert r["juste"] and r["entree"]["due"] is False and "explication" in r
-    # Trois bonnes réponses de suite : maîtrisée
-    for _ in range(2):
+    # Cinq bonnes réponses de suite (1, 3, 7, 30 jours) : maîtrisée
+    assert EntreeCarnet.objects.get(pk=e.pk).a_revoir_le - timezone.now() < timedelta(days=1, minutes=1)
+    for jours in (3, 7, 30, None):
         EntreeCarnet.objects.filter(pk=e.pk).update(a_revoir_le=timezone.now())
         r = eleve.post(f"/api/carnet/{entree['id']}/repondre/", {"choix": e.question.bonnes}, format="json").json()
+        if jours:
+            ecart = EntreeCarnet.objects.get(pk=e.pk).a_revoir_le - timezone.now()
+            assert timedelta(days=jours, minutes=-1) < ecart < timedelta(days=jours, minutes=1) and r["entree"]["maitrisee_le"] is None
     assert r["entree"]["maitrisee_le"] is not None
     # Une erreur fait revenir la question le lendemain
     autre = EntreeCarnet.objects.exclude(pk=e.pk).filter(utilisateur=e.utilisateur).first()

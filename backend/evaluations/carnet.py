@@ -5,8 +5,10 @@ from django.utils import timezone
 
 from .models import EntreeCarnet, Reponse
 
-INTERVALLES_JOURS = (1, 3, 7)  # après 1, 2, 3 bonnes réponses de suite
-MAITRISE = len(INTERVALLES_JOURS)
+# Lot 28 : après 1, 2, 3, 4 bonnes réponses de suite la question revient dans 1, 3, 7 puis 30 jours ;
+# la cinquième bonne réponse (un mois plus tard) la déclare maîtrisée.
+INTERVALLES_JOURS = (1, 3, 7, 30)
+MAITRISE = len(INTERVALLES_JOURS) + 1
 
 
 def synchroniser(utilisateur):

@@ -9,7 +9,7 @@ import { useDonnees } from '../composants/communs'
 
 export interface Seance {
   devoirs: { id: string; titre: string; statut: string }[]
-  etapes: { parcours: string; parcours_titre: string; cle: string; titre: string; duree_min: number | null; partie: string; commencee: boolean }[]
+  etapes: { parcours: string; parcours_titre: string; cle: string; titre: string; duree_min: number | null; partie: string; commencee: boolean; rattrapage?: boolean }[]
   revisions: number
   exercices_a_revoir?: number
 }
@@ -21,7 +21,7 @@ export function tempsDeSeance(s: Seance, groupe: string) {
   return [
     { cle: 'reviser', titre: 'Réviser', actif: aRevoir > 0, lien: `/classe/${groupe}/carnet`,
       texte: aRevoir > 0 ? `${aRevoir} question${aRevoir > 1 ? 's' : ''} à revoir, environ 5 minutes` : 'Rien à revoir aujourd’hui' },
-    { cle: 'avancer', titre: 'Avancer', actif: Boolean(etape), lien: etape ? `/classe/${groupe}/${etape.parcours}/${etape.cle}` : '',
+    { cle: 'avancer', titre: etape?.rattrapage ? 'Rattraper' : 'Avancer', actif: Boolean(etape), lien: etape ? `/classe/${groupe}/${etape.parcours}/${etape.cle}` : '',
       texte: etape ? `${etape.titre}${etape.duree_min ? `, ${etape.duree_min} min` : ''} · ${etape.parcours_titre}` : 'Aucune étape ouverte pour l’instant' },
     { cle: 'rendre', titre: 'Rendre', actif: s.devoirs.length > 0, lien: `/classe/${groupe}/tableau`,
       texte: s.devoirs.length > 0 ? `${s.devoirs.length} devoir${s.devoirs.length > 1 ? 's' : ''} à rendre${s.devoirs.some((d) => d.statut === 'en_retard') ? ', dont un en retard' : ''}` : 'Aucun devoir en attente' },
@@ -170,4 +170,37 @@ export function TableauCouverture({ c }: { c: Couverture }) {
 export function CouvertureVersion({ version }: { version: string }) {
   const c = useDonnees(() => api.get<Couverture>(`admin/contenus/versions/${version}/couverture/`), [version])
   return c.donnees ? <TableauCouverture c={c.donnees} /> : null
+}
+
+interface DiagnosticEntree { fait: boolean; a_reprendre: { cle: string; titre: string; etapes: { cle: string; titre: string }[] }[] }
+
+/** Lot 28 : après le test d'entrée, ce qu'il faut reprendre d'abord, avec les étapes qui y préparent. */
+export function CarteDiagnostic({ d, groupe, slug }: { d: DiagnosticEntree; groupe: string; slug: string }) {
+  if (!d.fait) return null
+  return (
+    <section className="carte maitrise" aria-labelledby="titre-diagnostic">
+      <h2 id="titre-diagnostic">Après ton test d’entrée</h2>
+      {d.a_reprendre.length === 0
+        ? <p>Tout est en place : tu peux commencer le chapitre.</p>
+        : (
+          <>
+            <p className="discret">Reprends d’abord ces points : la suite du chapitre s’appuie dessus.</p>
+            <ul className="liste-maitrise">
+              {d.a_reprendre.map((s) => (
+                <li key={s.cle}>
+                  <span className="etat-savoir fragile">À reprendre</span>
+                  <span>{s.titre}</span>
+                  {s.etapes.map((e) => <Link key={e.cle} to={`/classe/${groupe}/${slug}/${e.cle}`}>{e.titre}</Link>)}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+    </section>
+  )
+}
+
+export function DiagnosticChapitre({ groupe, slug }: { groupe: string; slug: string }) {
+  const d = useDonnees(() => api.get<DiagnosticEntree>(`groupes/${groupe}/parcours/${slug}/diagnostic/`), [groupe, slug])
+  return d.donnees ? <CarteDiagnostic d={d.donnees} groupe={groupe} slug={slug} /> : null
 }

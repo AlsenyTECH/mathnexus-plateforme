@@ -298,6 +298,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   (admin : ce que contient une version, savoir-faire sans exercice) ; la séance du jour devient le premier écran de la
   classe (`pages/Maitrise.tsx` : réviser, avancer, rendre), « Ce que je sais faire » sur le chapitre, exercices à
   refaire dans le carnet, trait qui relie les étapes.
+- [x] **Lot 28** (16/12) : une étape `rattrapage_de` n'apparaît à l'élève qu'après une dernière tentative sous le seuil
+  (ou s'il l'a commencée) : sommaire, précédente/suivante, séance du jour (« Rattraper » passe en premier) ; le prof les
+  voit toutes. `diagnostic/` : après un test d'entrée (`role: entree`), savoir-faire ratés et étapes qui les travaillent.
+  Carnet d'erreurs : rappels à 1, 3, 7 puis **30 jours**, maîtrise à la cinquième bonne réponse.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -527,3 +531,9 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   numérotés avec un seul bouton, qui mène au premier temps où il y a du travail ; `evaluations/savoirs.py` donne ses
   réponses au module `exercices` (pas de lecture directe de ses tables) ; classes CSS `jour-…` (les noms `seance-…`
   et `vide` existaient déjà et se mélangeaient).
+- 2026-12-16 — Lot 28. Décisions : le rattrapage est **prescrit par la dernière tentative** (une réussite l'efface)
+  plutôt que verrouiller la suite du parcours (un élève bloqué décroche ; le prof garde la main avec l'ouverture
+  progressive) ; un rattrapage non prescrit n'est pas listé mais reste lisible par son adresse (rien de secret) ;
+  l'avancement ne compte pas les rattrapages non prescrits ; le diagnostic lit la dernière tentative du test d'entrée
+  et renvoie aux étapes accessibles qui déclarent le savoir-faire ; le test de niveau public (sans compte) reste à
+  faire avant l'ouverture au public.

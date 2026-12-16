@@ -256,6 +256,14 @@ def vue_privilegiee(request, groupe, parcours=None):
     return est_prof_ou_admin(request.user, groupe, parcours) and request.query_params.get("vue") != "eleve"
 
 
+def rattrapages_de(utilisateur, parcours):
+    """(clés des évaluations échouées, clés des étapes déjà ouvertes) : ce qui décide d'afficher un rattrapage."""
+    from evaluations.savoirs import evaluations_echouees
+
+    commencees = set(Progression.objects.filter(utilisateur=utilisateur, parcours=parcours).values_list("cle_etape", flat=True))
+    return evaluations_echouees(utilisateur, parcours), commencees
+
+
 def _sommaire(request, groupe, rattachement, version):
     privilegie = vue_privilegiee(request, groupe, rattachement.parcours)
     cles_ouvertes = rattachement.cles_ouvertes()
@@ -266,12 +274,18 @@ def _sommaire(request, groupe, rattachement, version):
     )
     parties, total, faites = [], 0, 0
     exercices = dict(version.exercices.values_list("etape").annotate(n=Count("id")))
+    echouees, commencees = rattrapages_de(request.user, rattachement.parcours)
     for partie in version.parties.prefetch_related("etapes"):
         etapes = []
         for e in partie.etapes.all():
             ouverte, accessible, raison = etat_etape(
                 request.user, groupe, rattachement, e, privilegie=privilegie, cles_ouvertes=cles_ouvertes
             )
+            # Lot 28 : une étape de rattrapage n'apparaît à l'élève que si sa dernière tentative est sous le seuil
+            # (ou s'il l'a déjà commencée) ; le prof les voit toutes.
+            prescrit = bool(e.rattrapage_de) and e.rattrapage_de in echouees
+            if e.rattrapage_de and not privilegie and not prescrit and e.cle not in commencees:
+                continue
             total += 1
             faites += e.cle in validees
             etapes.append({
@@ -281,6 +295,7 @@ def _sommaire(request, groupe, rattachement, version):
                 "ouverte_eleves": rattachement.ouverture == Rattachement.Ouverture.TOUT or e.cle in cles_ouvertes,
                 # Format 4 (lots 26 à 28) : exercices suivis de l'étape, et l'évaluation dont elle est le rattrapage.
                 "exercices": exercices.get(e.id, 0), "rattrapage_de": e.rattrapage_de,
+                "rattrapage_conseille": prescrit and e.cle not in validees,
             })
         parties.append({"cle": partie.cle, "titre": partie.titre, "etapes": etapes})
     p = rattachement.parcours
@@ -348,12 +363,16 @@ class LireEtape(APIView):
                 request.user.dernier_groupe = groupe
                 request.user.save(update_fields=["dernier_groupe"])
 
-        cles = list(version.etapes.values_list("cle", flat=True))
+        echouees, commencees = rattrapages_de(request.user, rattachement.parcours)
+        cles = [
+            c for c, rattrapage in version.etapes.values_list("cle", "rattrapage_de")
+            if c == etape.cle or not rattrapage or privilegie or rattrapage in echouees or c in commencees
+        ]
         i = cles.index(etape.cle)
         return Response({
             "cle": etape.cle, "titre": etape.titre, "partie": etape.partie.titre,
             "duree_min": etape.duree_min, "acces": etape.acces, "html": etape.html, "validee": validee,
-            "figures": figures_etape(etape), "savoir_faire": etape.savoir_faire,
+            "figures": figures_etape(etape), "savoir_faire": etape.savoir_faire, "rattrapage_de": etape.rattrapage_de,
             "precedente": cles[i - 1] if i > 0 else None,
             "suivante": cles[i + 1] if i + 1 < len(cles) else None,
         })
