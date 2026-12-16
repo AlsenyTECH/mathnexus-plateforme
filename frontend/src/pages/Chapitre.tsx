@@ -1,4 +1,4 @@
-import { MaitriseChapitre } from './Maitrise'
+import { DiagnosticChapitre, MaitriseChapitre } from './Maitrise'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
@@ -83,6 +83,8 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe =
                             {x.accessible
                               ? <Link to={`/classe/${groupe}/${s.slug}/${x.cle}${suffixe}`}>{numeros[x.cle]}. {x.titre}</Link>
                               : <span className="etape-fermee">{numeros[x.cle]}. {x.titre}</span>}
+                            {x.rattrapage_conseille && <span className="etat-savoir fragile rattrapage">Rattrapage conseillé</span>}
+                            {x.rattrapage_de && !x.rattrapage_conseille && <span className="etat-savoir rattrapage">Rattrapage</span>}
                             <div className="discret">
                               {x.duree_min ? duree(x.duree_min) : ''}
                               {x.exercices ? ` · ${x.exercices} exercice${x.exercices > 1 ? 's' : ''}` : ''}
@@ -225,6 +227,7 @@ export function PageChapitre() {
       {vue.eleve && <BandeauVueEleve retour={`/prof/${groupe}/${slug}`} />}
       {(s.chargement || series.chargement || evals.chargement) && <Chargement />}
       <MessageErreur erreur={erreur} onReessayer={() => { s.recharger(); series.recharger(); evals.recharger() }} />
+      {s.donnees && !vue.eleve && <DiagnosticChapitre groupe={groupe} slug={slug} />}
       {s.donnees && !vue.eleve && <MaitriseChapitre groupe={groupe} slug={slug} />}
       {s.donnees && series.donnees && evals.donnees && (
         <VueChapitre groupe={groupe} s={s.donnees} series={series.donnees} evaluations={evals.donnees} devoirs={vue.eleve ? [] : devoirs.donnees ?? []} suffixe={vue.suffixe}

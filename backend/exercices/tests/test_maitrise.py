@@ -78,7 +78,7 @@ def test_seance_du_jour_compte_les_exercices_a_refaire(client_api, classe, creer
 
 
 def test_sommaire_annonce_exercices_et_rattrapage(client_api, classe, creer_eleve):
-    connecter(client_api, creer_eleve(classe))
+    connecter(client_api, creer_eleve(classe, role="prof"))   # le prof voit aussi les rattrapages (lot 28)
     etapes = {e["cle"]: e for e in client_api.get(f"/api/groupes/{classe.id}/parcours/demo-format-4/").data["parties"][0]["etapes"]}
     assert etapes["domaine-types"]["exercices"] == 3 and etapes["domaine-rattrapage"]["rattrapage_de"] == "demo-partie"
 

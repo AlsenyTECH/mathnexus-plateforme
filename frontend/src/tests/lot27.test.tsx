@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import { ListeMaitrise, SeanceDuJour, TableauCouverture, TableauMaitriseClasse, tempsDeSeance, type Seance } from '../pages/Maitrise'
+import { CarteDiagnostic, ListeMaitrise, SeanceDuJour, TableauCouverture, TableauMaitriseClasse, tempsDeSeance, type Seance } from '../pages/Maitrise'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -66,5 +66,24 @@ describe('maîtrise', () => {
       savoir_faire: [{ cle: 'a', titre: 'Domaine d’une rationnelle', exercices: 3 }, { cle: 'b', titre: 'Fonctions par morceaux', exercices: 0 }],
     }} />)
     expect(screen.getByText('Sans exercice : Fonctions par morceaux.')).toBeTruthy()
+  })
+})
+
+describe('lot 28 : rattrapage et diagnostic', () => {
+  it('la séance du jour dit « Rattraper » quand l’évaluation est sous le seuil', () => {
+    const t = tempsDeSeance({ ...SEANCE, etapes: [{ ...SEANCE.etapes[0], rattrapage: true }] }, 'g1')
+    expect(t[1].titre).toBe('Rattraper')
+  })
+  it('après le test d’entrée : les points à reprendre et où les travailler', () => {
+    render(<MemoryRouter><CarteDiagnostic groupe="g1" slug="etude" d={{ fait: true, a_reprendre: [
+      { cle: 'trinome', titre: 'Étudier le signe d’un trinôme', etapes: [{ cle: 'rappel-trinome', titre: 'Rappel : le trinôme' }] }] }} /></MemoryRouter>)
+    expect(screen.getByText('Étudier le signe d’un trinôme')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Rappel : le trinôme' }).getAttribute('href')).toBe('/classe/g1/etude/rappel-trinome')
+  })
+  it('test réussi : une phrase ; pas de test : rien', () => {
+    const { container, rerender } = render(<MemoryRouter><CarteDiagnostic groupe="g" slug="s" d={{ fait: true, a_reprendre: [] }} /></MemoryRouter>)
+    expect(screen.getByText(/Tout est en place/)).toBeTruthy()
+    rerender(<MemoryRouter><CarteDiagnostic groupe="g" slug="s" d={{ fait: false, a_reprendre: [] }} /></MemoryRouter>)
+    expect(container.querySelector('section')).toBeNull()
   })
 })

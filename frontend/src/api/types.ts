@@ -90,6 +90,8 @@ export interface EtapeSommaire {
   /** Format 4 : nombre d'exercices suivis ; clé de l'évaluation dont l'étape est le rattrapage. */
   exercices?: number
   rattrapage_de?: string
+  /** Lot 28 : la dernière tentative de l'évaluation est sous le seuil et l'étape n'est pas validée. */
+  rattrapage_conseille?: boolean
 }
 
 export interface PartieSommaire {

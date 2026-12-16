@@ -157,8 +157,8 @@ export function PageCarnet() {
       <MessageErreur erreur={erreur} />
       {donnees && (
         <p className="discret">
-          Les questions ratées de tes évaluations arrivent ici. Une bonne réponse les fait revenir dans 1, puis 3, puis 7 jours ;
-          trois bonnes réponses de suite et la question est maîtrisée. · {donnees.en_cours} en cours, {donnees.maitrisees} maîtrisée{donnees.maitrisees > 1 ? 's' : ''}.
+          Les questions ratées de tes évaluations arrivent ici. Une bonne réponse les fait revenir dans 1, 3, 7 puis 30 jours ;
+          cinq bonnes réponses de suite et la question est maîtrisée. · {donnees.en_cours} en cours, {donnees.maitrisees} maîtrisée{donnees.maitrisees > 1 ? 's' : ''}.
         </p>
       )}
       <ExercicesARevoir groupe={groupe} />

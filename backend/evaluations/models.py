@@ -134,8 +134,8 @@ class Reponse(models.Model):
 class EntreeCarnet(models.Model):
     """Le carnet d'erreurs : chaque question ratée (ou laissée sans réponse) d'une évaluation terminée.
 
-    L'élève la retravaille plus tard : une bonne réponse la repousse (1 jour, 3 jours, 7 jours) ;
-    après trois bonnes réponses de suite, elle est maîtrisée. Une erreur la fait revenir le lendemain.
+    L'élève la retravaille plus tard : une bonne réponse la repousse (1, 3, 7 puis 30 jours) ;
+    après cinq bonnes réponses de suite, elle est maîtrisée. Une erreur la fait revenir le lendemain.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

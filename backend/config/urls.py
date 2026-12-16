@@ -105,6 +105,7 @@ api = [
     # Séries d'exercices d'un parcours (lot 10)
     path("groupes/<uuid:pk>/parcours/<slug:slug>/series/", rs.SeriesDuParcours.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/evaluations-chapitre/", ev.EvaluationsDuChapitre.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/diagnostic/", ev.Diagnostic.as_view()),
     path("series/<uuid:pk>/", rs.DetailSerie.as_view()),
     path("groupes/<uuid:pk>/ressources/", bi.RessourcesDeLaClasse.as_view()),
     path("ressources/<uuid:pk>/enonce/", bi.EnonceRessource.as_view()),

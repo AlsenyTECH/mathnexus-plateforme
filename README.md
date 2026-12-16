@@ -210,6 +210,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/indice/` | classe | L'indice `{numero}` |
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/auto-evaluation/` | élève | Rédaction : `{niveau: tout, partie, rien}`, une fois par essai |
 | `GET groupes/<id>/exercices-a-revoir/` | classe | Exercices à refaire aujourd'hui (1, 3, 7, 30 jours) |
+| `GET groupes/<id>/parcours/<slug>/diagnostic/` | classe | Lot 28 : après le test d'entrée, savoir-faire à reprendre et étapes qui les travaillent |
 | `GET groupes/<id>/parcours/<slug>/maitrise/` | classe | Lot 27 : « ce que je sais faire », un état par savoir-faire (5 dernières réponses) |
 | `GET groupes/<id>/parcours/<slug>/maitrise-classe/` | prof de la matière (404 sinon) | Lot 27 : par savoir-faire, élèves dans chaque état et réussite |
 | `GET admin/contenus/versions/<id>/couverture/` | admin | Lot 27 : par partie, étapes, vidéos, graphiques, exercices, évaluations ; savoir-faire sans exercice |
