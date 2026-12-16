@@ -1,3 +1,4 @@
+import type { EtatExercice, Figures } from '../lecteur/exercice'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
@@ -557,7 +558,7 @@ export function ApercuVersion() {
     return d
   }, [version])
   const [cle, setCle] = useState<string | null>(null)
-  const etape = useDonnees(() => (cle ? api.get<{ titre: string; html: string }>(`admin/contenus/versions/${version}/etapes/${cle}/`) : Promise.resolve(undefined)), [version, cle])
+  const etape = useDonnees(() => (cle ? api.get<{ titre: string; html: string; figures?: Figures; exercices?: EtatExercice[] }>(`admin/contenus/versions/${version}/etapes/${cle}/`) : Promise.resolve(undefined)), [version, cle])
   async function publier() {
     await api.post(`admin/contenus/versions/${version}/publier/`)
     naviguer('/admin/contenus')
@@ -571,7 +572,7 @@ export function ApercuVersion() {
       <div className="chapitre-grille">
         <section className="lesson carte">
           {!cle && <p className="discret">Choisis une étape à droite pour la lire comme un élève.</p>}
-          {etape.donnees && <><h2>{etape.donnees.titre}</h2><Contenu html={etape.donnees.html} prefixeNotes="apercu" apercuVersion={version} /></>}
+          {etape.donnees && <><h2>{etape.donnees.titre}</h2><Contenu html={etape.donnees.html} prefixeNotes="apercu" apercuVersion={version} figures={etape.donnees.figures} apercuExercices={etape.donnees.exercices} /></>}
         </section>
         <aside className="carte">
           {v.donnees?.parties.map((p) => (

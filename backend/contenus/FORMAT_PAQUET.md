@@ -1,4 +1,4 @@
-# Format des paquets de parcours (format 3)
+# Format des paquets de parcours (format 4)
 
 Le moteur de parcours produit, pour chaque parcours, une archive ZIP que la plateforme importe.
 
@@ -181,3 +181,102 @@ Dans un fragment (tous formats), une vidéo hébergée chez Bunny Stream s'écri
 L'identifiant est donné par la page « Vidéos » de l'administration. La plateforme remplace l'emplacement par le
 lecteur de Bunny, avec un jeton signé à durée limitée, pour les seuls comptes qui voient le parcours ; la vidéo doit
 être rattachée à ce parcours. Aucun changement de `FORMAT_ACTUEL` : ce n'est qu'un emplacement `data-*`.
+
+## Format 4 : exercices suivis, graphiques, constructions, savoir-faire (lot 26)
+
+`"format": 4`. Les formats 1 à 3 restent acceptés ; aucun de leurs champs ne change. Nouveautés, toutes facultatives :
+
+```
+manifeste.json
+  parcours.cycle            + "college" et "elementaire"
+  savoir_faire              [{ "cle", "titre" }]  — la plus petite chose qu'on sait faire ou non
+  parties[].etapes[]
+    savoir_faire            ["cle", …]            — ceux que l'étape travaille
+    rattrapage_de           "cle d'évaluation"    — l'étape est le rattrapage de cette évaluation (lot 28)
+    graphiques              [{ "cle", "fichier": "graphiques/<nom>.json" }]
+    constructions           [{ "cle", "fichier": "constructions/<nom>.json" }]
+    exercices               [{ "cle", "fichier": "exercices/<nom>.json" }]
+evaluations/*.json          questions[].savoir_faire : "cle" (facultatif)
+```
+
+Les clés de graphiques et de constructions sont uniques dans le parcours (un seul espace de noms), celles des
+exercices aussi. Fichiers de 64 Ko au plus. Emplacements dans le fragment :
+
+```html
+<div data-composant="graphique" data-cle="…"></div>      facultatif (un exercice peut aussi montrer la figure)
+<div data-composant="construction" data-cle="…"></div>   facultatif
+<div data-composant="exercice" data-cle="…"></div>       exactement un par exercice déclaré
+```
+
+### Expressions
+
+Un graphique ne contient jamais de code : ses formules sont des **expressions** lues par un petit analyseur, le
+même sur le serveur (`analyser_expression`) et dans le navigateur (`lecteur/expression.ts`).
+
+- opérateurs `+ - * / ^`, parenthèses, nombres à point décimal (`2.5`) ;
+- fonctions `sqrt ln exp sin cos tan abs` ; constantes `pi`, `e` ;
+- variables : `x` (dans une courbe) et les noms des curseurs ;
+- **pas de multiplication implicite** : `2*x`, jamais `2x` ; 200 caractères au plus.
+
+### graphiques/<nom>.json
+
+| Champ | Contenu |
+| --- | --- |
+| `titre` | texte |
+| `fenetre` | `[xmin, xmax, ymin, ymax]` (obligatoire) |
+| `curseurs` | 4 au plus : `{nom, min, max, pas, init, etiquette}` ; `nom` = une lettre minuscule, ni `x` ni `e` |
+| `courbes` | 6 au plus : `{expr, de, a, couleur, pointille, etiquette}` ; `de` et `a` bornent le tracé |
+| `droites` | 8 au plus : `{x}` verticale, `{y}` horizontale ou `{a, b}` pour y = a·x + b |
+| `points` | 12 au plus : `{x, y, couleur, etiquette}` ; un point qui n'existe pas est dessiné vide sur l'axe |
+| `zones` | 8 au plus : `{de, a, sorte}` avec `sorte` = `permis` ou `interdit` (bandes verticales) |
+| `lectures` | 6 au plus : `{etiquette, expr}`, valeurs écrites sous le graphique |
+| `tangente` | `{courbe: numéro à partir de 1, en: expression}` |
+
+Couleurs : `encre`, `bleu`, `rouge`, `vert`, `orange`, `violet`. Tout champ inconnu est refusé.
+
+### constructions/<nom>.json (atelier de géométrie, lot 29)
+
+| Champ | Contenu |
+| --- | --- |
+| `titre`, `consigne` | texte ; HTML contrôlé |
+| `fenetre`, `grille` | comme un graphique ; quadrillage affiché par défaut |
+| `donnes` | ce qui est déjà dessiné : `{type: "point", nom, x, y}` (nom = une majuscule), `{type: "segment" ou "droite", de, a}`, `{type: "cercle", centre, rayon}` |
+| `outils` | parmi `point segment droite cercle perpendiculaire parallele milieu angle` (tous par défaut) |
+| `attendus` | 1 à 12 choses à trouver dans la figure de l'élève (voir ci-dessous) |
+| `tolerance` | écart accepté, en unités du dessin (0,15 par défaut) |
+
+Attendus : `{type: "segment", de, longueur}` · `{type: "milieu", de, a}` · `{type: "mediatrice", de, a}` ·
+`{type: "perpendiculaire" ou "parallele", a: [P, Q], par}` · `{type: "cercle", centre, rayon}` ·
+`{type: "angle", sommet, cote, mesure}` (degrés) · `{type: "triangle", cotes: [a, b, c]}`.
+
+### exercices/<nom>.json
+
+| Champ | Contenu |
+| --- | --- |
+| `titre` | texte (facultatif) |
+| `enonce` | HTML contrôlé (obligatoire) |
+| `niveau` | 1 application, 2 entraînement, 3 type examen (1 par défaut) |
+| `savoir_faire` | clé déclarée dans le manifeste |
+| `source` | par exemple « Bac S2 2025, problème, B.1 » |
+| `figure` | clé d'un graphique ou d'une construction de la même étape, montré avec l'énoncé |
+| `indices` | 3 morceaux de HTML au plus, donnés un par un à la demande |
+| `correction` | HTML contrôlé (obligatoire) |
+| `reponse` | obligatoire, voir ci-dessous |
+
+```json
+{"type": "choix", "choix": [{"texte": "…", "juste": true}, {"texte": "…", "retour": "<p>Tu as oublié…</p>"}]}
+{"type": "nombre", "valeur": 2.5, "tolerance": 0.001, "unite": "cm"}
+{"type": "redaction", "bareme": [{"intitule": "La condition est écrite", "points": 0.5}]}
+{"type": "construction", "construction": "cle-de-la-construction"}
+```
+
+- `choix` : 2 à 8 choix, **un seul juste** ; chaque mauvais choix peut porter son `retour` (l'erreur qu'il révèle).
+- `nombre` : l'élève peut écrire `2,5` ; juste si l'écart ne dépasse pas `tolerance`.
+- `redaction` : l'élève rédige sur sa feuille, ouvre la correction et le barème, puis s'évalue (tout, une partie, rien).
+- `construction` : la figure est vérifiée dans le navigateur contre les `attendus`.
+
+**Règle de sécurité** : avant la réponse de l'élève, le serveur n'envoie que l'énoncé, les textes des choix, l'unité
+et le nombre d'indices. `juste`, `retour`, `valeur`, `bareme`, `correction` et les indices non demandés restent sur
+le serveur (`exercices/tests/test_exercices.py::test_rien_de_la_correction_avant_la_reponse`).
+
+Exemple complet : `python manage.py paquet_exemple --format4 exemple-format4.zip` (`contenus/exemple.py`).

@@ -5,6 +5,7 @@ from comptes import vues as c
 from contenus import vues as ct
 from devoirs import vues as dv
 from evaluations import vues as ev
+from exercices import vues as ex
 from organisations import vues as o
 from organisations import vues_eleves as oe
 from organisations import vues_profs as op
@@ -53,6 +54,12 @@ api = [
     path("groupes/<uuid:pk>/parcours/<slug:slug>/", ct.SommaireParcours.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/etapes/<slug:cle>/", ct.LireEtape.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/etapes/<slug:cle>/valider/", pr.ValiderEtape.as_view()),
+    # Lot 26 : exercices suivis (format 4)
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/etapes/<slug:cle>/exercices/", ex.ExercicesEtape.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/exercices/<slug:cle>/reponse/", ex.RepondreExercice.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/exercices/<slug:cle>/indice/", ex.IndiceExercice.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/exercices/<slug:cle>/auto-evaluation/", ex.AutoEvaluation.as_view()),
+    path("groupes/<uuid:pk>/exercices-a-revoir/", ex.ExercicesARevoir.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/ouverture/", ct.OuvrirEtapes.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/progression/", pr.ProgressionDuGroupe.as_view()),
     # Évaluations (format 2) : les réponses restent sur le serveur jusqu'à la fin de la tentative

@@ -54,6 +54,7 @@ python manage.py runserver                :: http://localhost:8000 ; admin Djang
 python manage.py importer_paquet chemin\paquet.zip [--publier]
 python manage.py preparer_demo            :: classe « Démo évaluations » + parcours d'essai + un élève
 python manage.py paquet_exemple %TEMP%\exemple-format2.zip
+python manage.py paquet_exemple --format4 %TEMP%\exemple-format4.zip   :: exercices suivis, graphique, construction
 
 cd frontend
 npm install
@@ -99,6 +100,8 @@ backend/
   devoirs/         Devoir, Rendu, Photo, PieceJointe ; regles.py = qui voit quoi ; stockage.py = dossier privé
                    (FICHIERS_RACINE) ; fichiers.py = écrire / servir / effacer (seul endroit qui touche au disque) ;
                    metadonnees.py = photos sans EXIF/XMP ; photos.py = types et tailles
+  exercices/       exercices suivis du format 4 (Exercice, ReponseExercice, Revision) ; regles.py = ce qu'on montre avant
+                   et après la réponse, révisions à 1, 3, 7, 30 jours (lot 26)
   ressources/      séries d'exercices (Serie, Document PDF) d'un parcours dans une classe (lot 10)
   suivi/           séance du jour, tableau de classe, fiche élève, bilan parent ; tableaux.py = tableaux de bord (lot 14)
   seances/         séance en direct, questions éclair, « Je ne comprends pas » (lot 15)
@@ -107,7 +110,8 @@ frontend/src/
   api/             client (cookie + CSRF ; GET, POST, PUT, PATCH, DELETE) et types
   pages/           Entree (connexion, inscription…), Eleve (lecteur), Prof, Admin
   lecteur/         Contenu.tsx (HTML nettoyé + composants), composants.ts (registre data-composant),
-                   evaluation.ts (évaluations à barème des pages cahier, format 1), figures, KaTeX
+                   evaluation.ts (évaluations à barème des pages cahier, format 1), figures, KaTeX ;
+                   format 4 : expression.ts (formules lues sans code), graphique.ts (SVG), exercice.ts, construction.ts
   partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
 docs/              DEV-APP.md (copie du document Dev-app), GESTES.md (gestes d'Alseny et leur état), securite/ (lot 5)
@@ -128,7 +132,7 @@ depuis le lot 1g (Celery au lot 6).
 ## Contrat avec le moteur de contenu
 
 `backend/contenus/FORMAT_PAQUET.md` et `backend/contenus/paquet.py` (`lire_paquet`) **font autorité** sur le format
-des paquets (format 3 depuis le lot 13, `FORMAT_ACTUEL` ; les formats 1 et 2 restent acceptés). Le moteur produit exactement ce
+des paquets (format 4 depuis le lot 26, `FORMAT_ACTUEL` ; les formats 1 à 3 restent acceptés). Le moteur produit exactement ce
 format et vérifie ses paquets avec une copie exacte de `paquet.py` (son `controle.py`, surveillé par empreinte et
 par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spécification, validation, tests,
 `FORMAT_ACTUEL` augmenté, anciens formats toujours acceptés ; puis le moteur recopie `paquet.py`.
@@ -283,6 +287,12 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   « Pas connecté » porte le code `non_connecte` (`config/exceptions.py`) : le client renvoie vers la connexion
   (corrige la page Profs restée affichée avec « Informations d'authentification non fournies »). Menu Affichage fermé
   par un clic ailleurs, Échap ou un changement de page.
+- [x] **Lot 26** (16/12, plan du 16/12) : **format 4**. `paquet.py` : exercices, graphiques et constructions en données,
+  savoir-faire, `rattrapage_de`, cycles `college` et `elementaire`, expressions lues par un analyseur (jamais de code).
+  Module `exercices` : répondre avant de voir (choix avec retour par erreur, nombre, rédaction + auto-évaluation au barème,
+  construction), indices un par un, révisions à 1, 3, 7, 30 jours, essai du prof sans trace. Front : `graphique.ts`
+  (SVG, curseurs, zones, asymptotes, tangente), `exercice.ts`. **Le moteur doit recopier `paquet.py`** (sa tâche
+  `contrat` est rouge d'ici là) et apprendre à écrire ces fichiers.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -293,7 +303,13 @@ l'accord d'Alseny.** Étapes historiques : 1 ordre [x] ; 2 contenu prépa [x] ; 
 [x] ; 5 serveur [x] (lots 1a–1h) ; 6 espace élève d'Alseny [x] ; 7 classe pilote [~] (inviter les élèves) ;
 8 ensuite (séance du jour, carnet, Celery, Bunny, bilan parent, PWA) → lots 6, 7, 9.
 
-Pas en Version 1 : pgvector et IA, paiement, préproduction, supervision payante.
+**Plan du 16/12/2026** (analyse d'expert, document « Analyse d'expert — pédagogie, plateforme, sécurité » du projet ;
+validé en QCM, carte blanche, lots à la suite) : 26 format 4 (exercices suivis, graphiques) → 27 séance du jour en
+premier écran, chemin du chapitre, maîtrise par savoir-faire → 28 seuil, rattrapage, test d'entrée → 29 atelier de
+géométrie (6e à 3e, écrit maison) → aide à la correction par IA, **préparée mais éteinte**. Gestes d'Alseny :
+`docs/GESTES.md` (double authentification, pilote, contenus).
+
+Pas en Version 1 : pgvector, paiement, préproduction, supervision payante.
 
 ## À reprendre plus tard
 
@@ -489,3 +505,14 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   paquet apporte toutes les étapes déjà dessinées (SVG + légende) ; le lecteur n'en montre qu'une et ajoute
   « Précédent » / « Étape suivante » (styles `.lbody .seq…` dans `blocs.css`). Aucun script dans les paquets.
   Premier usage : les quatre séquences de Réseau & Sécurité (dessinées par `outils/sequences.mjs` de ce dépôt).
+- 2026-12-16 — Analyse d'expert (pédagogie, technique, sécurité) à la demande d'Alseny, puis plan validé en QCM :
+  graphiques écrits maison, IA préparée éteinte, lots 26 à 29 à la suite en carte blanche, gestes notés.
+  **Lot 26**. Décisions : un seul format 4 pour tout le plan (exercices, graphiques, constructions, savoir-faire,
+  rattrapage) plutôt qu'un format par lot (le moteur ne recopie qu'une fois) ; graphique décrit par des expressions et
+  lu par un analyseur écrit deux fois (Python pour valider, TypeScript pour dessiner) — ni `eval` ni `new Function`,
+  donc un paquet ne peut toujours rien exécuter ; SVG plutôt que canvas (net, thème sombre par variables CSS) ;
+  l'exercice est une donnée gardée par le serveur, comme l'évaluation : rien de la correction avant une réponse ;
+  mauvais choix avec son explication écrite à l'avance (c'est là que l'IA sert, à l'atelier) ; rédaction auto-évaluée
+  au barème (passe à l'échelle sans prof) ; construction vérifiée dans le navigateur (entraînement, rien de secret) ;
+  les révisions ne naissent que d'un échec ; le prof essaie sans trace. Reste de `settings.py` du lot 24 nettoyé
+  (`SESSION_COOKIE_AGE` défini deux fois).

@@ -4,11 +4,13 @@ import { type ContexteParcours, monterApercus, monterComposants } from './compos
 import { resoudreLiens } from './liens'
 import { monterAutocorrections } from './autocorrection'
 import { monterEvaluations } from './evaluation'
+import { monterFormat4, type EtatExercice, type Figures } from './exercice'
 import { monterFigures } from './figures'
 import { monterSequences } from './sequence'
 import { rendreFormules } from './maths'
 import { nettoyer } from './nettoyage'
 import '../style/blocs.css'
+import '../style/exercices.css'
 
 /**
  * Affiche le HTML d'une étape et y monte les composants (formules, graphiques, évaluations).
@@ -18,7 +20,7 @@ import '../style/blocs.css'
  * fonction renvoyée par useEffect les démonte quand on change d'étape (minuteurs arrêtés,
  * dernier temps de réponse envoyé).
  */
-export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVersion }: {
+export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVersion, cleEtape, figures, apercuExercices }: {
   html: string
   prefixeNotes: string
   contexte?: ContexteParcours | null
@@ -26,6 +28,11 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
   etapes?: string[]
   /** Lot 9 : aperçu admin d'une version : les évaluations s'affichent avec leurs bonnes réponses. */
   apercuVersion?: string
+  /** Lot 26 (format 4) : la clé de l'étape (pour charger ses exercices), ses graphiques et constructions. */
+  cleEtape?: string
+  figures?: Figures
+  /** Aperçu admin : les exercices complets, correction comprise. */
+  apercuExercices?: EtatExercice[]
 }) {
   const naviguer = useNavigate()
   const clesEtapes = etapes?.join(' ') ?? ''
@@ -46,6 +53,7 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
     const demonterSequences = monterSequences(racine)
     const ctx = groupe && slug ? { groupe, slug } : null
     const demonterComposants = apercuVersion ? monterApercus(racine, apercuVersion, rendreFormules) : monterComposants(racine, ctx, rendreFormules)
+    const demonterFormat4 = monterFormat4(racine, { contexte: ctx, cleEtape, figures, apercu: apercuVersion ? apercuExercices ?? [] : undefined }, rendreFormules)
     const demonterLiens = ctx && clesEtapes
       ? resoudreLiens(racine, clesEtapes.split(' '), (cle) => `/classe/${ctx.groupe}/${ctx.slug}/${cle}${window.location.search}`, naviguer)
       : () => {}
@@ -53,10 +61,13 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
       demonterFigures()
       demonterEvaluations()
       demonterComposants()
+      demonterFormat4()
       demonterLiens()
       demonterSequences()
     }
-  }, [propre, prefixeNotes, groupe, slug, clesEtapes, apercuVersion, naviguer])
+  // figures et apercuExercices arrivent avec le HTML de l'étape (même réponse du serveur) : `propre` suffit à relancer.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [propre, prefixeNotes, groupe, slug, clesEtapes, apercuVersion, naviguer, cleEtape])
 
   return <div ref={ref} className="lbody" dangerouslySetInnerHTML={{ __html: propre }} />
 }

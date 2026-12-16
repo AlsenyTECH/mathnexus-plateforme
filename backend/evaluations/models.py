@@ -57,6 +57,7 @@ class Question(models.Model):
     bonnes = models.JSONField(help_text="Indices des bonnes réponses (à partir de 0) : jamais envoyés avant la fin")
     points = models.DecimalField(max_digits=6, decimal_places=2, default=1)
     explication = models.TextField(blank=True)
+    savoir_faire = models.CharField(max_length=60, blank=True, help_text="Format 4 : clé du savoir-faire mesuré")
 
     class Meta:
         ordering = ["evaluation", "ordre"]
