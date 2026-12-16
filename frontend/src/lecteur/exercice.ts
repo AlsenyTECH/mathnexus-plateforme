@@ -110,7 +110,8 @@ export function afficherExercice(
     }
 
     if (etat.repondu || !actions) {
-      demonterFigure = monterFigure(zoneFigure, figure)
+      // Une construction déjà vérifiée n'est pas remontée (l'atelier repartirait de zéro) : « Refaire » la rouvre.
+      if (!construction || !actions) demonterFigure = monterFigure(zoneFigure, figure)
       hote.append(correction())
     } else {
       demonterFigure = monterFigure(zoneFigure, figure, construction ? (reussie) => envoyer({ reussie }) : undefined)
