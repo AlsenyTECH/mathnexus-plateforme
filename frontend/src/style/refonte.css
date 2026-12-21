@@ -231,3 +231,13 @@ h3{line-height:1.25}
 .topbar .brand{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.15rem}
 .topbar .mini{white-space:nowrap}
 .topbar img{display:none}   /* la place va au titre */
+
+/* ==================== lot 36 : fonds vidéo des bandeaux, par matière ==================== */
+/* Le clip remplit le bandeau ; un voile sombre, plus dense à gauche, garde le texte blanc lisible. */
+.banniere-dessin.banniere-video{opacity:1}
+.banniere-video img,.banniere-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%;display:block}
+.banniere-video::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(6,12,30,.86) 0%,rgba(6,12,30,.62) 42%,rgba(6,12,30,.12) 100%)}
+@media (max-width: 760px){
+  .banniere-video::after{background:linear-gradient(180deg,rgba(6,12,30,.5) 0%,rgba(6,12,30,.72) 100%)}
+}

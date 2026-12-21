@@ -1,3 +1,4 @@
+import { FondMatiere } from '../composants/FondMatiere'
 import { DiagnosticChapitre, MaitriseChapitre } from './Maitrise'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -28,7 +29,7 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe =
     <div className="chapitre">
       <nav className="fil" aria-label="Fil d'Ariane"><Link to={`/classe/${groupe}`}>Mes cours</Link> › {s.matiere} › {s.titre}</nav>
       <section className="chapitre-tete banniere-chapitre" style={{ background: `linear-gradient(120deg, ${assombrir(s.couverture.couleur, 0.6)} 0%, ${s.couverture.couleur} 100%)` }}>
-        <span className="banniere-dessin"><IllustrationParcours p={s} forme="banniere" /></span>
+        <FondMatiere matiere={s.matiere}><IllustrationParcours p={s} forme="banniere" /></FondMatiere>
         <div className="chapitre-tete-corps">
           <div className="badges">
             {s.niveau && <span className="badge">{s.niveau}</span>}

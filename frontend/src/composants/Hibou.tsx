@@ -78,15 +78,17 @@ function Clip({ base, largeur, hauteur }: { base: string; largeur: number; haute
  * le voile qui garde le texte lisible et la place du hibou se règlent en CSS (variables `--hibou-*`, refonte.css).
  */
 export function HibouFond() {
+  return <div className="hibou-fond" aria-hidden="true"><ClipAdapte base="/hibou/hibou-fond" /></div>
+}
+
+/**
+ * Un clip de fond en deux tailles : `<base>` (1280 × 720) sur écran large, `<base>-petit` (640 × 360) sur téléphone
+ * et en 3G. Sert au hibou et aux fonds vidéo des matières (lot 36).
+ */
+export function ClipAdapte({ base }: { base: string }) {
   // Choisi une fois : on ne recharge pas un autre clip si la fenêtre change de taille.
   const [clip] = useState(() => choisirClip({ largeur: window.innerWidth, reseau: connexionActuelle()?.effectiveType }))
-  return (
-    <div className="hibou-fond" aria-hidden="true">
-      {clip === 'grand'
-        ? <Clip base="/hibou/hibou-fond" largeur={1280} hauteur={720} />
-        : <Clip base="/hibou/hibou-fond-petit" largeur={640} hauteur={360} />}
-    </div>
-  )
+  return clip === 'grand' ? <Clip base={base} largeur={1280} hauteur={720} /> : <Clip base={`${base}-petit`} largeur={640} hauteur={360} />
 }
 
 /** La petite fenêtre du lot 34, avec une phrase. */
