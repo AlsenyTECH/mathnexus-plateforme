@@ -327,12 +327,13 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   dessin, sur le bandeau du chapitre), « Le lien du jour » sur l'accueil élève (`lienDuJour.ts`, change à chaque visite).
   **34** : le **hibou** (`composants/Hibou.tsx`, `hibou.ts`, `public/hibou/` : clip réel de 5 s sans son, WebM 53 Ko,
   MP4 65 Ko, image fixe 26 Ko) sur la connexion et l'accueil élève. Tout le nouveau style est dans `style/refonte.css`.
-- [~] **Lot 35** (21/12, après l'essai d'Alseny ; PR #72, branche `lot-35-hibou-en-grand`, **à fusionner par Alseny**) : **le hibou
+- [~] **Lot 35** (21/12, après l'essai d'Alseny ; PR #72, **fusionnée le 21/12 à sa demande**) : **le hibou
   en grand**. `HibouFond` (fond de son parent : connexion, bandeau d'accueil élève, félicitations, page introuvable),
   `HibouCoin` (rond animé en bas à droite au-delà de 1100 px, monté par la coquille ; ouvre les raccourcis de l'espace,
   pas de chat), `Vide hibou` (photo, écrans vides de l'élève) ; `hibou.ts` : `choisirClip` (grand clip 1280 × 720,
   108 Ko en WebM, au-delà de 760 px hors 3G ; petit 640 × 360, 47 Ko, sinon), `coinPermis`. `CadreNexus scene="hibou"`
-  pour la connexion et « Mot de passe oublié ? » ; l'inscription garde la constellation. Ciel étoilé qui dérive sur tous
+  pour la connexion et « Mot de passe oublié ? » : **le hibou est le fond de toute la page et le formulaire une carte au
+  centre** (`.nexus-plein`) ; l'inscription garde la constellation. Ciel étoilé qui dérive sur tous
   les bandeaux (`ciel-derive`, calque déplacé par `transform`). Style : fin de `style/refonte.css` (« lot 35 »),
   couleur `--hibou-ciel`. Service worker v4. **Reste du lot 35** : relire les pages prof et admin aux 4 tailles, jour
   et soir.
@@ -630,3 +631,12 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   soir ; les deux clips jouent, aucune erreur dans la console). Sécurité : aucune route, aucune donnée, aucune
   dépendance ; fichiers servis par le même domaine (CSP inchangée). `docs/DEV-APP.md` et le document du projet
   resynchronisés (lots 31 à 35). **Non fait** : relecture des pages prof et admin aux 4 tailles.
+- 2026-12-21 (lot 35, suite) — Alseny, après les captures : « sur la page de connexion, le formulaire doit être au
+  centre et le hibou en fond de toute la page », puis « tu peux passer directement au code, tout fusionner ».
+  Décisions : le hibou est au milieu du clip, donc une carte centrée le cacherait : le calque du clip fait 120 % de la
+  page et déborde à gauche (le hibou se retrouve à 22 % de la largeur, 16 % sur un petit portable), son bord droit se
+  fond dans le bleu ; l'en-tête et la devise sont posés par-dessus pour que la carte soit vraiment au milieu (marges
+  mesurées égales à gauche et à droite, en haut et en bas) ; la carte prend la couleur de surface du thème (blanche
+  le jour, bleu nuit le soir) pour rester lisible sur le clip ; jusqu'à 1100 px, le hibou est en haut de la page et la
+  carte centrée le chevauche. Vérifié : 233 tests Vitest, captures de la connexion aux 4 tailles et à 1101 px, jour et
+  soir. PR #72 fusionnée par la session à la demande d'Alseny (la fusion déploie).

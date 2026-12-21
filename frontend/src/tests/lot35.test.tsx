@@ -57,9 +57,14 @@ describe('lot 35 : le hibou en grand', () => {
     expect(lire('public/sw.js')).toContain('/hibou/hibou-fond.jpg')
   })
 
-  it('la connexion montre le hibou en fond, l’inscription garde la constellation', () => {
+  it('à la connexion, le hibou est le fond de toute la page et le formulaire est au centre ; l’inscription garde la constellation', () => {
     const connexion = render(<MemoryRouter><CadreNexus scene="hibou" parole="Content de te revoir."><p>formulaire</p></CadreNexus></MemoryRouter>)
-    expect(connexion.container.querySelector('.nexus-scene .hibou-fond')).toBeTruthy()
+    const page = connexion.container.querySelector('.nexus.nexus-plein')!
+    expect(page.querySelector(':scope > .hibou-fond')).toBeTruthy()            // le fond est celui de la page, pas d'un panneau
+    expect(page.querySelector('.nexus-scene')).toBeNull()                      // plus de moitié d'écran réservée à la scène
+    expect(page.querySelector(':scope > main#contenu .nexus-formulaire')!.textContent).toBe('formulaire')
+    const css = lire('src/style/refonte.css')
+    expect(css).toMatch(/\.nexus-plein > \.nexus-cote\{[^}]*place-items:center/)   // la carte au milieu de l'écran
     expect(connexion.container.querySelector('.constellation')).toBeNull()
     expect(screen.getByText('Content de te revoir.')).toBeTruthy()
     connexion.unmount()

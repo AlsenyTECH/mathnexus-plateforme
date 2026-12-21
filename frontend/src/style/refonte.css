@@ -129,20 +129,39 @@ h3{line-height:1.25}
   .felicitations.fond-hibou p{max-width:60%}
 }
 
-/* ---------- la connexion : le hibou est toute la scène ---------- */
-.nexus-scene-hibou{isolation:isolate;justify-content:space-between;background:var(--hibou-ciel)}
-.nexus-scene-hibou > .hibou-fond{--hibou-y:42%;
-  --hibou-voile:linear-gradient(180deg,rgba(6,20,40,.74) 0%,rgba(6,20,40,0) 20%,rgba(6,20,40,0) 56%,rgba(6,20,40,.9) 100%)}
-.nexus-scene-hibou .nexus-bas{display:grid;gap:14px;justify-items:start}
-.nexus-scene-hibou .hibou-parole{margin:0;color:#16202a;font-size:1rem}
-.nexus-devise{margin:0;max-width:13ch;font-family:var(--f-titre);font-weight:600;font-size:clamp(2rem,3.2vw,2.8rem);
+/* ---------- la connexion : le hibou est le fond de toute la page, le formulaire est une carte au centre ----------
+   Le hibou est au milieu du clip : une carte centrée le cacherait. Le calque du clip fait donc 120 % de la page et
+   déborde à gauche (left:-38 %) : le hibou se retrouve à 22 % de la largeur, la carte reste au centre, et le bord
+   droit du clip se fond dans le bleu du ciel. En-tête et devise sont posés par-dessus (position:absolute) pour que
+   la carte soit vraiment au milieu de l'écran. */
+.nexus.nexus-plein{position:relative;isolation:isolate;display:block;min-height:100vh;min-height:100dvh;overflow:hidden;
+  background:var(--hibou-ciel);color:#fff}
+.nexus-plein > .hibou-fond{left:-38%;right:18%;--hibou-y:38%;
+  --hibou-voile:linear-gradient(90deg,rgba(11,41,68,0) 66%,var(--hibou-ciel) 100%),
+    linear-gradient(180deg,rgba(6,20,40,.66) 0%,rgba(6,20,40,0) 20%,rgba(6,20,40,0) 58%,rgba(6,20,40,.88) 100%)}
+.nexus-plein > .nexus-haut{position:absolute;inset:0 0 auto 0;z-index:2;padding:26px clamp(20px,3.5vw,48px)}
+.nexus-plein > .nexus-cote{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:84px 20px}
+.nexus-plein .nexus-formulaire{flex:none;display:block;width:min(440px,100%);padding:0}
+.nexus-plein .carte-formulaire,.nexus-plein .carte-formulaire.large{max-width:none;box-sizing:border-box;padding:30px 28px;border-radius:20px;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 26px 64px rgba(3,10,24,.55)}
+.nexus-plein > .nexus-bas{position:absolute;left:clamp(20px,3.5vw,48px);bottom:34px;z-index:1;display:grid;gap:14px;justify-items:start;
+  max-width:min(30vw,380px);pointer-events:none}
+.nexus-plein .hibou-parole{margin:0;color:#16202a;font-size:1rem}
+.nexus-devise{margin:0;max-width:13ch;font-family:var(--f-titre);font-weight:600;font-size:clamp(1.7rem,2.6vw,2.5rem);
   line-height:1.08;letter-spacing:-.01em;color:#f1f4fa}
-@media (max-width: 900px){
-  .nexus-scene-hibou{min-height:max(58vw,250px)}
-  .nexus-scene-hibou > .hibou-fond{left:20%;right:-20%;--hibou-y:26%;
-    --hibou-voile:linear-gradient(90deg,var(--hibou-ciel) 0%,rgba(11,41,68,.7) 14%,rgba(11,41,68,0) 46%)}
-  .nexus-devise{font-size:clamp(1.25rem,4.6vw,1.8rem);max-width:11ch}
-  .nexus-scene-hibou .hibou-parole{font-size:.88rem}
+/* Petit portable : le hibou recule encore vers la gauche (16 % de la largeur) pour que la carte ne touche pas ses yeux. */
+@media (min-width: 1101px) and (max-width: 1400px){.nexus-plein > .hibou-fond{left:-44%;right:24%}}
+/* Tablette et téléphone : le hibou en haut de la page, la carte centrée qui le chevauche un peu, la devise dessous. */
+@media (max-width: 1100px){
+  .nexus-plein{--hibou-haut:min(78vw,50vh)}
+  .nexus-plein > .hibou-fond{left:0;right:0;bottom:auto;height:var(--hibou-haut);--hibou-y:20%;
+    --hibou-voile:linear-gradient(180deg,rgba(6,20,40,.6) 0%,rgba(6,20,40,0) 24%,rgba(11,41,68,0) 58%,var(--hibou-ciel) 100%)}
+  .nexus-plein > .nexus-haut{padding:14px 16px}
+  .nexus-plein > .nexus-cote{min-height:0;display:block;padding:calc(var(--hibou-haut) - 64px) 16px 0}
+  .nexus-plein .nexus-formulaire{margin:0 auto}
+  .nexus-plein .carte-formulaire,.nexus-plein .carte-formulaire.large{padding:22px 18px}
+  .nexus-plein > .nexus-bas{position:static;max-width:none;justify-items:center;text-align:center;padding:22px 16px 30px}
+  .nexus-devise{max-width:none;font-size:clamp(1.2rem,4.4vw,1.6rem)}
 }
 
 /* ---------- le hibou du coin (ordinateur) ---------- */

@@ -49,31 +49,41 @@ export function Constellation() {
 
 /**
  * Le cadre des pages de connexion et d'inscription.
- * Lot 35 : deux scènes. `hibou` (connexion, mot de passe oublié) : le hibou en grand, en fond de toute la scène,
- * comme sur la maquette validée. `constellation` (inscription) : les mathématiques reliées aux huit sciences.
+ * Lot 35 : deux scènes.
+ * - `hibou` (connexion, mot de passe oublié) : le hibou est le fond de TOUTE la page et le formulaire est une carte
+ *   posée au centre (demande d'Alseny). Le clip est décalé vers la gauche pour que la carte ne cache pas le hibou.
+ * - `constellation` (inscription) : la scène à gauche, le formulaire à droite, comme au lot 23.
  */
 export function CadreNexus({ children, scene = 'constellation', parole }: { children: ReactNode; scene?: 'hibou' | 'constellation'; parole?: string }) {
-  return (
-    <div className="nexus">
-      <section className={`nexus-scene nexus-scene-${scene}`}>
-        {scene === 'hibou' && <HibouFond />}
+  if (scene === 'hibou') {
+    return (
+      <div className="nexus nexus-plein">
+        <HibouFond />
         <div className="nexus-haut">
           <p className="nexus-mot">MathNexus</p>
           <ReglagesAffichage />
         </div>
-        {scene === 'hibou' ? (
-          <div className="nexus-bas">
-            {parole && <p className="hibou-parole"><span className="sr-only">Le hibou de MathNexus : </span>{parole}</p>}
-            <p className="nexus-devise">Les maths, reliées à toutes les sciences.</p>
-          </div>
-        ) : (
-          <>
-            <Constellation />
-            <div className="nexus-bas">
-              <p className="nexus-accroche">Les mathématiques au cœur des sciences : cours, exercices et suivi de ta classe.</p>
-            </div>
-          </>
-        )}
+        <main id="contenu" className="nexus-cote">
+          <div className="nexus-formulaire">{children}</div>
+        </main>
+        <div className="nexus-bas">
+          {parole && <p className="hibou-parole"><span className="sr-only">Le hibou de MathNexus : </span>{parole}</p>}
+          <p className="nexus-devise">Les maths, reliées à toutes les sciences.</p>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="nexus">
+      <section className="nexus-scene">
+        <div className="nexus-haut">
+          <p className="nexus-mot">MathNexus</p>
+          <ReglagesAffichage />
+        </div>
+        <Constellation />
+        <div className="nexus-bas">
+          <p className="nexus-accroche">Les mathématiques au cœur des sciences : cours, exercices et suivi de ta classe.</p>
+        </div>
       </section>
       <main id="contenu" className="nexus-cote">
         <div className="nexus-formulaire">{children}</div>
