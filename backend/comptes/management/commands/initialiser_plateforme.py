@@ -5,10 +5,11 @@
   à la première connexion (ADMIN_TELEPHONE, ADMIN_PRENOM, ADMIN_NOM, ADMIN_MOT_DE_PASSE_PROVISOIRE) ;
 - tant que cet admin n'a jamais choisi son mot de passe, lui redonne le mot de passe provisoire actuel
   (pour s'en sortir si on l'a oublié : changer la variable, puis redéployer) ;
-- importe les paquets de contenus_initiaux/ qui ne le sont pas encore, et publie un parcours
-  qui n'a pas encore de version publiée.
+- importe les paquets de contenus_initiaux/ qui n'ont jamais été reçus (même si le parcours a eu d'autres
+  versions depuis), et publie un parcours qui n'a pas encore de version publiée.
 """
 import datetime
+import hashlib
 import os
 from pathlib import Path
 
@@ -67,8 +68,14 @@ class Command(BaseCommand):
                 self.stdout.write(f"Mot de passe provisoire de {admin.telephone} remis à jour (jamais changé).")
 
         for chemin in sorted(DOSSIER_PAQUETS.glob("*.zip")):
+            donnees = chemin.read_bytes()
+            # Un paquet préchargé déjà reçu une fois ne revient jamais : sinon, dès que le dépôt du parcours a
+            # envoyé une version plus récente, chaque déploiement réimportait l'ancien paquet par-dessus
+            # (nouveau brouillon, et titre du parcours remis à l'ancien).
+            if VersionParcours.objects.filter(parcours__slug=chemin.stem, empreinte=hashlib.sha256(donnees).hexdigest()).exists():
+                continue
             try:
-                version = importer_paquet(chemin.read_bytes())
+                version = importer_paquet(donnees)
             except PaquetDejaImporte:
                 continue
             except PaquetInvalide as e:
