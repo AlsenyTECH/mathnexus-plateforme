@@ -259,6 +259,37 @@ def test_initialiser_plateforme_est_idempotent(db, monkeypatch):
     assert all(c.isascii() for c in Groupe.objects.get(nom="Parcours prépa").code_inscription)
 
 
+def test_initialiser_plateforme_ne_reimporte_pas_un_paquet_deja_recu(db, monkeypatch):
+    """Le dépôt du parcours a envoyé une version plus récente : un redéploiement ne remet pas l'ancien paquet par-dessus."""
+    import io
+    import json
+    import zipfile
+
+    from django.core.management import call_command
+
+    from comptes.management.commands.initialiser_plateforme import DOSSIER_PAQUETS
+    from contenus.importation import importer_paquet
+    from contenus.models import Parcours
+    from contenus.paquet import construire_paquet
+
+    monkeypatch.setenv("ADMIN_TELEPHONE", "77 100 00 00")
+    monkeypatch.setenv("ADMIN_MOT_DE_PASSE_PROVISOIRE", "Provisoire-tres-long-2026")
+    call_command("initialiser_plateforme")
+    # La version suivante, telle que le moteur l'enverrait : même contenu, nouveau titre
+    with zipfile.ZipFile(io.BytesIO((DOSSIER_PAQUETS / "etude-de-fonction.zip").read_bytes())) as z:
+        manifeste = json.loads(z.read("manifeste.json"))
+        fichiers = {n: z.read(n) for n in z.namelist() if n != "manifeste.json"}
+    manifeste["parcours"]["titre"] = "Fonctions algébriques"
+    importer_paquet(construire_paquet(manifeste, fichiers))
+    parcours = Parcours.objects.get(slug="etude-de-fonction")
+    assert parcours.versions.count() == 2 and parcours.titre == "Fonctions algébriques"
+
+    call_command("initialiser_plateforme")   # un redéploiement
+    parcours.refresh_from_db()
+    assert parcours.versions.count() == 2, "l'ancien paquet préchargé a été réimporté"
+    assert parcours.titre == "Fonctions algébriques"
+
+
 def test_preparer_pilote_renomme_l_ancienne_classe_prepa_sur_place(db, monkeypatch, creer_eleve):
     """L'ancienne classe « Prépa ECG1 — … » devient « Parcours prépa » : même code, mêmes élèves, pas de doublon."""
     from django.core.management import call_command

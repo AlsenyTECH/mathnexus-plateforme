@@ -687,3 +687,11 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   `liensPour` (les mêmes liens que le menu, donc jamais désaccordés), cachés en « vue élève » du prof ; le **fil
   d'Ariane** de toutes les pages change par le style seul : son premier lien devient un bouton avec une flèche dessinée
   en CSS, aucune page n'est réécrite. Vérifié : 245 tests Vitest (2 nouveaux), captures du lecteur et du chapitre.
+- 2026-12-21 (correctif, paquets préchargés) — Alseny ne trouvait pas « Fonctions algébriques » dans Parcours : la page
+  montrait « Étude de fonction · v11 ». Cause : `initialiser_plateforme` ne comparait le paquet préchargé qu'à la
+  **dernière** version du parcours. Dès que le dépôt d'un parcours avait envoyé une version plus récente, chaque
+  déploiement réimportait l'ancien paquet de `contenus_initiaux/` par-dessus : nouveau brouillon avec l'ancien contenu,
+  et titre, description et couverture du parcours remis aux anciens (touchés le 21/12 : étude de fonction, nombres
+  complexes, physique P1 et P2). Correctif : un paquet préchargé dont l'empreinte a déjà été reçue pour ce parcours
+  n'est plus jamais réimporté. Test écrit avant (rouge, puis vert) ; suite serveur complète verte. Les bons contenus
+  ont été renvoyés depuis `mathnexus-terminale` (tâche « Plateforme » relancée).
