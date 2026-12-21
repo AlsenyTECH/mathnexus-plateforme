@@ -14,6 +14,7 @@ from ressources import bibliotheque as bi
 from progression import vues as pr
 from suivi import vues as sv
 from suivi import tableaux as tb
+from suivi import parcours as sp
 from comptes import vues_totp as ct2
 from contenus import vues_videos as vv
 from suivi import outils as so
@@ -98,6 +99,7 @@ api = [
     # Tableaux de bord (lot 14)
     path("tableau-eleve/", tb.TableauEleve.as_view()),
     path("groupes/<uuid:pk>/tableau-prof/", tb.TableauProf.as_view()),
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/suivi/", sp.SuiviParcours.as_view()),
     path("aujourdhui/", tb.Aujourdhui.as_view()),
     path("groupes/<uuid:pk>/notes/<str:type>/", so.ExporterNotes.as_view()),
     path("groupes/<uuid:pk>/objectif/", so.ObjectifSemaine.as_view()),

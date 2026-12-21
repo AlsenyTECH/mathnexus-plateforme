@@ -20,7 +20,7 @@ import '../style/exercices.css'
  * fonction renvoyée par useEffect les démonte quand on change d'étape (minuteurs arrêtés,
  * dernier temps de réponse envoyé).
  */
-export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVersion, cleEtape, figures, apercuExercices }: {
+export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVersion, apercuEleve = false, cleEtape, figures, apercuExercices }: {
   html: string
   prefixeNotes: string
   contexte?: ContexteParcours | null
@@ -28,6 +28,8 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
   etapes?: string[]
   /** Lot 9 : aperçu admin d'une version : les évaluations s'affichent avec leurs bonnes réponses. */
   apercuVersion?: string
+  /** Lot 37 : dans l'aperçu, passer les évaluations comme un élève (correction dans le navigateur). */
+  apercuEleve?: boolean
   /** Lot 26 (format 4) : la clé de l'étape (pour charger ses exercices), ses graphiques et constructions. */
   cleEtape?: string
   figures?: Figures
@@ -52,7 +54,7 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
     monterAutocorrections(racine, rendreFormules)
     const demonterSequences = monterSequences(racine)
     const ctx = groupe && slug ? { groupe, slug } : null
-    const demonterComposants = apercuVersion ? monterApercus(racine, apercuVersion, rendreFormules) : monterComposants(racine, ctx, rendreFormules)
+    const demonterComposants = apercuVersion ? monterApercus(racine, apercuVersion, rendreFormules, apercuEleve) : monterComposants(racine, ctx, rendreFormules)
     const demonterFormat4 = monterFormat4(racine, { contexte: ctx, cleEtape, figures, apercu: apercuVersion ? apercuExercices ?? [] : undefined }, rendreFormules)
     const demonterLiens = ctx && clesEtapes
       ? resoudreLiens(racine, clesEtapes.split(' '), (cle) => `/classe/${ctx.groupe}/${ctx.slug}/${cle}${window.location.search}`, naviguer)
@@ -67,7 +69,7 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
     }
   // figures et apercuExercices arrivent avec le HTML de l'étape (même réponse du serveur) : `propre` suffit à relancer.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [propre, prefixeNotes, groupe, slug, clesEtapes, apercuVersion, naviguer, cleEtape])
+  }, [propre, prefixeNotes, groupe, slug, clesEtapes, apercuVersion, apercuEleve, naviguer, cleEtape])
 
   return <div ref={ref} className="lbody" dangerouslySetInnerHTML={{ __html: propre }} />
 }

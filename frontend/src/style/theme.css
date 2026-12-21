@@ -342,3 +342,37 @@ input:focus,select:focus,textarea:focus{border-color:var(--pen);box-shadow:0 0 0
   .cadre-haut-int{gap:10px}
   .cadre-nav{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap}
 }
+
+/* Lot 38 : suivi d'un parcours (grille élèves × étapes, en ce moment, évolution) */
+.suivi{display:grid;gap:16px;margin-top:8px}
+.suivi > *{min-width:0}
+.suivi-entete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.suivi-entete h2{margin:0}
+.suivi-direct{font-size:.85rem;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.suivi-point{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--prof);margin-right:6px;vertical-align:middle;animation:suivi-pouls 2s ease-in-out infinite}
+@keyframes suivi-pouls{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.suivi-point{animation:none}}
+.suivi-haut{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.suivi-haut > *{min-width:0}
+.suivi-haut h3,.suivi-detail h3{margin:0 0 8px}
+.suivi-fil{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto;font-size:.92rem}
+.suivi-barre{fill:var(--accent-bg);stroke:var(--accent);stroke-width:1}
+.courbe-texte.petit{font-size:10px;fill:var(--muted)}
+.suivi-grille td,.suivi-grille th{white-space:nowrap}
+.suivi-grille td:first-child,.suivi-grille th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
+.suivi-grille tr[aria-selected="true"] td{background:var(--pen-bg)}
+.suivi-grille tfoot td,.suivi-grille tfoot th{border-top:2px solid var(--line-fort);font-weight:600}
+.suivi-case{text-align:center;min-width:44px;line-height:1.15}
+.suivi-case > span,.suivi-grille tfoot td > span{display:block}
+.suivi-validee{color:var(--prof);font-weight:700}
+.suivi-en_cours{color:var(--accent)}
+.suivi-rattrapage{color:var(--rouge);font-weight:700}
+.suivi-pas_commencee{color:var(--muted-2)}
+.suivi-note{font-size:.78rem;font-weight:600;color:var(--ink)}
+.suivi-note.ok{color:var(--prof)}
+.suivi-note.ko{color:var(--rouge)}
+.suivi-maitrise{font-size:.85rem}
+.suivi-fragile{color:var(--rouge)}
+.courbe-mini{margin:0;display:inline-block}
+.courbe-mini svg{width:96px;height:28px;display:block}
+.suivi-legende{font-size:.82rem;margin:0}

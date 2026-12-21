@@ -6,12 +6,13 @@ import { LancerSeance } from './Direct'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { AujourdhuiDonnees, Groupe, Membre, ResumeParcours, Sommaire, TableauProgression } from '../api/types'
+import type { AujourdhuiDonnees, Groupe, Membre, ResumeParcours, Sommaire } from '../api/types'
 import { Decor } from '../composants/Decor'
 import { assombrir, Illustration, IllustrationParcours } from '../illustrations'
 import { apparenceMatiere } from '../matieres'
+import { SuiviParcours } from './SuiviParcours'
 import { useSession } from '../session'
-import { BarreAvancement, Cadre, Chargement, MessageErreur, Onglets, useDonnees, Vide } from '../composants/communs'
+import { Cadre, Chargement, MessageErreur, Onglets, useDonnees, Vide } from '../composants/communs'
 import { ACorriger, DevoirsDeLaClasse } from './Devoirs'
 import { TableauDeClasse } from './Suivi'
 
@@ -171,11 +172,9 @@ export function ClasseProf() {
 
 export function ProgressionProf() {
   const { groupe = '', slug = '' } = useParams()
-  const tableau = useDonnees(() => api.get<TableauProgression>(`groupes/${groupe}/parcours/${slug}/progression/`), [groupe, slug])
   const sommaire = useDonnees(() => api.get<Sommaire>(`groupes/${groupe}/parcours/${slug}/`), [groupe, slug])
   const [ouvertes, setOuvertes] = useState<string[] | null>(null)
   const [erreur, setErreur] = useState<Error | null>(null)
-  const t = tableau.donnees
   const s = sommaire.donnees
 
   async function basculer(cle: string, ouvrir: boolean) {
@@ -195,8 +194,8 @@ export function ProgressionProf() {
         <Link className="btn" to={`/classe/${groupe}/${slug}?vue=eleve`}>Voir comme un élève</Link>
         {s?.reprendre && <Link className="btn ghost" to={`/classe/${groupe}/${slug}/${s.parties[0]?.etapes[0]?.cle ?? ''}?projeter=1`}>Projeter en classe</Link>}
       </div>
-      <MessageErreur erreur={tableau.erreur ?? sommaire.erreur ?? erreur} />
-      {(tableau.chargement || sommaire.chargement) && <Chargement />}
+      <MessageErreur erreur={sommaire.erreur ?? erreur} />
+      {sommaire.chargement && <Chargement />}
       {s?.ouverture === 'progressive' && (
         <section className="encart">
           <h2>Ouvrir les étapes au fil du cours</h2>
@@ -206,37 +205,7 @@ export function ProgressionProf() {
       {s && <LancerSeance groupe={groupe} s={s} />}
       <GestionSeries groupe={groupe} slug={slug} />
       <MaitriseClasse groupe={groupe} slug={slug} />
-      {t && (
-        <section>
-          <h2>Progression des élèves</h2>
-          <div className="table-wrap">
-            <table className="tableau-progression">
-              <thead>
-                <tr>
-                  <th>Élève</th>
-                  <th>Avancement</th>
-                  {t.etapes.map((e, i) => <th key={e.cle} className="c" title={e.titre}>{i + 1}</th>)}
-                  <th>Dernière activité</th>
-                </tr>
-              </thead>
-              <tbody>
-                {t.eleves.map((el) => (
-                  <tr key={el.utilisateur}>
-                    <td>{el.prenom} {el.nom}</td>
-                    <td><BarreAvancement validees={el.validees.length} total={t.etapes.length} /></td>
-                    {t.etapes.map((e) => (
-                      <td key={e.cle} className="c" aria-label={`${e.titre} : ${el.validees.includes(e.cle) ? 'validée' : 'non validée'}`}>
-                        {el.validees.includes(e.cle) ? '✓' : ''}
-                      </td>
-                    ))}
-                    <td>{el.derniere_activite ? new Date(el.derniere_activite).toLocaleDateString('fr-FR') : 'jamais'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      <SuiviParcours groupe={groupe} slug={slug} />
     </Cadre>
   )
 }
