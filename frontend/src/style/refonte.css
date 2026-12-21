@@ -241,3 +241,22 @@ h3{line-height:1.25}
 @media (max-width: 760px){
   .banniere-video::after{background:linear-gradient(180deg,rgba(6,12,30,.5) 0%,rgba(6,12,30,.72) 100%)}
 }
+
+/* ---------- lot 35 : se repérer et revenir en arrière, partout ----------
+   Le fil d'Ariane était une ligne de 13 px dont seul le premier mot se cliquait, sans que rien le montre. Son premier
+   lien devient un bouton de retour (même allure que .retour), sur les 9 pages qui ont un fil, sans toucher à leur code :
+   la flèche est dessinée en CSS (deux bords d'un petit carré tourné de 45°). */
+.fil{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 14px;font-size:.95rem;color:var(--muted)}
+.fil > a:first-child{display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:8px 16px 8px 14px;
+  border-radius:999px;border:1px solid transparent;background:var(--pen-bg);color:var(--pen-fonce);font-weight:700;text-decoration:none}
+.fil > a:first-child::before{content:"";flex:none;width:8px;height:8px;margin-left:3px;border-left:2.4px solid currentColor;
+  border-bottom:2.4px solid currentColor;transform:rotate(45deg)}
+.fil > a:first-child:hover{border-color:var(--pen)}
+.fil > a:first-child:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+/* Les raccourcis du lecteur : trois cases égales, l'icône au-dessus du mot. */
+.side-raccourcis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 16px}
+.side-raccourcis a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:6px 4px;
+  border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:.8rem;font-weight:600;
+  text-decoration:none;text-align:center;line-height:1.15}
+.side-raccourcis a:hover{border-color:var(--pen);color:var(--pen-fonce)}
+.side-raccourcis a:focus-visible{outline:3px solid var(--pen);outline-offset:2px}

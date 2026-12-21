@@ -5,6 +5,8 @@ import { api, ErreurApi } from '../api/client'
 import type { EtapeLue, EtapeSommaire, Groupe, RessourceDoc, ResumeParcours, Sommaire } from '../api/types'
 import { BarreAvancement, Cadre, Chargement, MessageErreur, Retour, useDonnees } from '../composants/communs'
 import { Contenu } from '../lecteur/Contenu'
+import { Pictogramme } from '../composants/Coquille'
+import { estEspaceEtudes, liensPour } from '../navigation'
 import { useSession } from '../session'
 import { numeroterEtapes } from '../utilitaires'
 import { BandeauVueEleve, cibleClavier, useVue } from '../vueEleve'
@@ -125,6 +127,8 @@ export function LecteurEtape() {
 
   const e = etape.donnees
   const s = sommaire.donnees
+  const moi = session?.utilisateur
+  const raccourcis = liensPour(moi && estEspaceEtudes(moi, groupe) ? 'etudes' : 'eleve', `/classe/${groupe}`)
   const erreurEtape = etape.erreur instanceof ErreurApi ? etape.erreur : null
 
   async function compris() {
@@ -162,6 +166,16 @@ export function LecteurEtape() {
       <nav className={`side${menuOuvert ? ' open' : ''}`} id="side" aria-label="Sommaire du parcours">
         {/* Lot 35 : le retour est un vrai bouton, en haut du sommaire, et il ramène au chapitre (pas à toute la classe). */}
         <Retour vers={`/classe/${groupe}/${slug}${q}`} libelle="Retour au chapitre" />
+        {/* Lot 35 : dans le lecteur, le menu de l'application n'est pas là. Ces trois raccourcis (les mêmes liens que le
+            menu : accueil, cours, carnet) permettent d'aller ailleurs sans passer par le chapitre. Pas en « vue élève »
+            du prof : il sort par le bandeau du haut. */}
+        {!vue.eleve && (
+          <nav className="side-raccourcis" aria-label="Aller ailleurs">
+            {raccourcis.map((l) => (
+              <Link key={l.vers} to={l.vers}><Pictogramme nom={l.icone} taille={18} /><span>{l.libelle.replace(" d'erreurs", '')}</span></Link>
+            ))}
+          </nav>
+        )}
         <div className="brand-row">
           <img src="/logo.svg" alt="Logo Mathnexus" />
           <div>

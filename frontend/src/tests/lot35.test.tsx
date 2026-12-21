@@ -182,3 +182,20 @@ describe('lot 35 : le retour en arrière est un vrai bouton', () => {
     expect(lire('src/style/refonte.css')).toMatch(/\.retour\{[^}]*min-height:44px/)
   })
 })
+
+describe('lot 35 : se repérer dans un parcours', () => {
+  it('le lecteur offre les trois liens du menu (accueil, cours, carnet), sauf en vue élève du prof', async () => {
+    const { liensPour } = await import('../navigation')
+    const liens = liensPour('eleve', '/classe/g1')
+    expect(liens.map((l) => l.vers)).toEqual(['/classe/g1/tableau', '/classe/g1', '/classe/g1/carnet'])
+    const lecteur = lire('src/pages/Eleve.tsx')
+    expect(lecteur).toContain('className="side-raccourcis" aria-label="Aller ailleurs"')
+    expect(lecteur).toMatch(/\{!vue\.eleve && \(\s*<nav className="side-raccourcis"/)
+  })
+
+  it('le premier lien de chaque fil d’Ariane est un bouton de 44 px, pas une petite ligne', () => {
+    const css = lire('src/style/refonte.css')
+    expect(css).toMatch(/\.fil > a:first-child\{[^}]*min-height:44px/)
+    expect(css).toMatch(/\.side-raccourcis a\{[^}]*min-height:56px/)
+  })
+})

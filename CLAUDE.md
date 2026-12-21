@@ -339,7 +339,9 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   texte des étapes de publication par `--etape-texte-0…3` (illisible le soir avant), bouton WhatsApp en `var(--prof)`,
   `.pile > *{min-width:0}` (l'onglet « Élèves » élargissait la page de 135 px sur téléphone), champs limités à leur cadre.
   **Retour en arrière** : composant `Retour` (`communs.tsx`), vrai bouton de 44 px, dans le lecteur (ramène au chapitre ;
-  flèche seule dans la barre du haut sur téléphone), la page d'un devoir et le carnet. Non relu : la correction d'une copie
+  flèche seule dans la barre du haut sur téléphone), la page d'un devoir et le carnet ; trois raccourcis dans le sommaire du
+  lecteur (`side-raccourcis` : les liens du menu, accueil, cours, carnet) ; le premier lien de chaque fil d'Ariane (`.fil`,
+  9 pages) est un bouton de 44 px, en CSS seulement. Non relu : la correction d'une copie
   (aucune copie rendue dans la base d'essai).
 - [~] **Lot 36** (21/12, choix d'Alseny : de vraies vidéos par matière) : `fonds.ts` (`FONDS_VIDEO`, `fondVideo(matiere)` :
   une ligne par clip, reconnu par des morceaux du nom de la matière), `composants/FondMatiere.tsx` (la vidéo si la matière
@@ -678,3 +680,10 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   Coût : 2 890 crédits. Vérifié : 243 tests Vitest (5 nouveaux, `tests/lot36.test.tsx`, écrits avant), construction,
   captures du chapitre « Cinématique » (ordinateur, téléphone, grand écran le soir ; le clip joue). Aucune route, aucune
   donnée, aucune dépendance.
+- 2026-12-21 (navigation dans un parcours) — Alseny, de vive voix : une fois plongé dans un parcours, le retour était
+  « une petite écriture en jaune » que tout le monde ne voit pas ni ne comprend ; il faut pouvoir changer de chapitre,
+  aller à l'accueil ou voir un exercice. Le bouton du lecteur était déjà en ligne (PR #73) ; restaient deux manques.
+  Décisions : dans le lecteur, qui n'a pas le menu de l'application, **trois raccourcis** en haut du sommaire, pris dans
+  `liensPour` (les mêmes liens que le menu, donc jamais désaccordés), cachés en « vue élève » du prof ; le **fil
+  d'Ariane** de toutes les pages change par le style seul : son premier lien devient un bouton avec une flèche dessinée
+  en CSS, aucune page n'est réécrite. Vérifié : 245 tests Vitest (2 nouveaux), captures du lecteur et du chapitre.
