@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Bilan, Carnet, EntreeCarnet, FicheEleve, LigneSuivi, ReponseCarnet, SeanceDuJour as Seance } from '../api/types'
-import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
+import { Cadre, Chargement, MessageErreur, Retour, useDonnees, Vide } from '../composants/communs'
 import { useSession } from '../session'
 import { rendreFormules } from '../lecteur/maths'
 import { nettoyer } from '../lecteur/nettoyage'
@@ -152,7 +152,7 @@ export function PageCarnet() {
 
   return (
     <Cadre titre="Mon carnet d'erreurs">
-      <p className="fil"><Link to={`/classe/${groupe}`}>← Ma classe</Link></p>
+      <Retour vers={`/classe/${groupe}`} libelle="Retour à ma classe" />
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} />
       {donnees && (

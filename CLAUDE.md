@@ -327,7 +327,7 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   dessin, sur le bandeau du chapitre), « Le lien du jour » sur l'accueil élève (`lienDuJour.ts`, change à chaque visite).
   **34** : le **hibou** (`composants/Hibou.tsx`, `hibou.ts`, `public/hibou/` : clip réel de 5 s sans son, WebM 53 Ko,
   MP4 65 Ko, image fixe 26 Ko) sur la connexion et l'accueil élève. Tout le nouveau style est dans `style/refonte.css`.
-- [~] **Lot 35** (21/12, après l'essai d'Alseny ; PR #72, **fusionnée le 21/12 à sa demande**) : **le hibou
+- [x] **Lot 35** (21/12, après l'essai d'Alseny ; PR #72 puis relecture prof et admin, fusionnées le 21/12 à sa demande) : **le hibou
   en grand**. `HibouFond` (fond de son parent : connexion, bandeau d'accueil élève, félicitations, page introuvable),
   `HibouCoin` (rond animé en bas à droite au-delà de 1100 px, monté par la coquille ; ouvre les raccourcis de l'espace,
   pas de chat), `Vide hibou` (photo, écrans vides de l'élève) ; `hibou.ts` : `choisirClip` (grand clip 1280 × 720,
@@ -335,8 +335,12 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   pour la connexion et « Mot de passe oublié ? » : **le hibou est le fond de toute la page et le formulaire une carte au
   centre** (`.nexus-plein`) ; l'inscription garde la constellation. Ciel étoilé qui dérive sur tous
   les bandeaux (`ciel-derive`, calque déplacé par `transform`). Style : fin de `style/refonte.css` (« lot 35 »),
-  couleur `--hibou-ciel`. Service worker v4. **Reste du lot 35** : relire les pages prof et admin aux 4 tailles, jour
-  et soir.
+  couleur `--hibou-ciel`. Service worker v4. **Relecture prof et admin** (16 pages, 4 tailles, jour et soir, mesurée par script) :
+  texte des étapes de publication par `--etape-texte-0…3` (illisible le soir avant), bouton WhatsApp en `var(--prof)`,
+  `.pile > *{min-width:0}` (l'onglet « Élèves » élargissait la page de 135 px sur téléphone), champs limités à leur cadre.
+  **Retour en arrière** : composant `Retour` (`communs.tsx`), vrai bouton de 44 px, dans le lecteur (ramène au chapitre ;
+  flèche seule dans la barre du haut sur téléphone), la page d'un devoir et le carnet. Non relu : la correction d'une copie
+  (aucune copie rendue dans la base d'essai).
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -357,6 +361,9 @@ Pas en Version 1 : pgvector, paiement, préproduction, supervision payante.
 
 ## À reprendre plus tard
 
+- **`frontend/e2e/v1.mjs` ne passe plus** (constaté le 21/12 sur une plateforme locale) : il date d'avant les lots 21 et
+  27. « Donner du travail » est maintenant dans l'onglet « Devoirs » de la classe, et la séance du jour a changé d'écran
+  (`.seance` n'existe plus). À remettre à jour avant de le relancer sur le domaine.
 - Tableau des résultats d'évaluation pour le prof (aujourd'hui dans l'admin Django seulement), avec la fiche élève.
 - Atelier Pyodide interactif : étape à part, dans une iframe isolée (sans les cookies de session), CSP adaptée.
   Animateur et mesure : quand leur code aura quitté Complexité pour le moteur.
@@ -640,3 +647,16 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   le jour, bleu nuit le soir) pour rester lisible sur le clip ; jusqu'à 1100 px, le hibou est en haut de la page et la
   carte centrée le chevauche. Vérifié : 233 tests Vitest, captures de la connexion aux 4 tailles et à 1101 px, jour et
   soir. PR #72 fusionnée par la session à la demande d'Alseny (la fusion déploie).
+- 2026-12-21 (lot 35, fin) — Alseny : « continue sur le reste », « ce que Claude peut faire sans moi, fais-le », outils
+  externes bienvenus. **Relecture des pages prof et admin** : plutôt que 144 captures regardées une à une, un script
+  (hors dépôt) ouvre chaque page aux 4 tailles, jour et soir, clique chaque onglet et mesure deux choses : ce qui dépasse
+  de l'écran, et le contraste de chaque texte avec son fond. 16 pages, 15 constats, tous corrigés puis remesurés à zéro :
+  couleurs écrites en dur sur le texte des étapes de publication (1,8 à 2,8 le soir), vert WhatsApp à 4,3 le jour et 3,5
+  le soir, onglet « Élèves » qui élargissait la page de 135 px sur téléphone, champ qui dépassait dans « Parcours ».
+  Limite du script : il ne juge pas un texte posé sur une image ou un dégradé, ni l'élégance d'une mise en page.
+  **Retour en arrière** (remarque d'Alseny avec une capture du lecteur : « il faut trouver mieux que cette ligne ») : la
+  ligne « ← Ma classe » devient un bouton `Retour` ; dans le lecteur il ramène au **chapitre** (la ligne sautait à la
+  classe), « Ma classe » reste en lien sous le titre ; sur téléphone, une flèche dans la barre du haut évite d'ouvrir le
+  sommaire. Trouvé en passant : `e2e/v1.mjs` ne passe plus depuis les lots 21 et 27 (noté dans « À reprendre »).
+  Vérifié : 238 tests Vitest (5 nouveaux), construction, captures du lecteur et du carnet. **Reste à décider par
+  Alseny** : fonds par matière en vraies vidéos (crédits) ou en dessins animés.

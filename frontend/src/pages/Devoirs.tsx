@@ -15,7 +15,7 @@ import type {
   CopieACorriger, CopieEleve, DevoirEleve, DevoirProf, EtatDevoir, EvaluationResume, Membre, PhotoCopie,
   PieceJointe, Rendu, ResumeParcours, Sommaire, StatutDevoir, SuiviDevoir, TypeDevoir,
 } from '../api/types'
-import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
+import { Cadre, Chargement, MessageErreur, Retour, useDonnees, Vide } from '../composants/communs'
 import { rendreFormules } from '../lecteur/maths'
 import { adresse, compresserImage, lienWhatsApp, lireBareme, messageRappel } from '../utilitaires'
 import { AnnoterPhoto } from './Annotation'
@@ -273,7 +273,7 @@ export function PageDevoirEleve() {
   const r = actuel.rendu
   return (
     <Cadre titre={actuel.titre}>
-      <p className="fil"><Link to={`/classe/${groupe}`}>← Ma classe</Link></p>
+      <Retour vers={`/classe/${groupe}`} libelle="Retour à ma classe" />
       <p>
         <BadgeStatut statut={actuel.statut} /> <span className="discret">À rendre pour {dateCourte(actuel.date_limite)}</span>
       </p>

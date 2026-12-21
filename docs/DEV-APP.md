@@ -113,7 +113,7 @@ Redis, Caddy, worker et Beat Celery) ; Vercel est en pause (projets et base Neon
 | Élément | État |
 | --- | --- |
 | Plateforme, `main` | Tous les lots de la V1, de la refonte et les lots 23 à 30 livrés, dépendances à jour ; déploiement automatique vert après chaque fusion |
-| Tests | 509 serveur (SQLite et PostgreSQL 16), 233 Vitest (dont toutes les formules des parcours passées dans KaTeX), tests de déploiement ; CI verte |
+| Tests | 509 serveur (SQLite et PostgreSQL 16), 238 Vitest (dont toutes les formules des parcours passées dans KaTeX), tests de déploiement ; CI verte |
 | Dépendances | Django 5.2 LTS + DRF 3.18, Python 3.13, Node 24 LTS ; Dependabot ne propose plus les montées de Python et de Node (faites à la main) |
 | Interface | Coquille à barre latérale fixe et onglets du téléphone, illustrations SVG par chapitre, accueils élève, prof et admin, bibliothèque, publication en 4 étapes, gestion des comptes élèves ; logo MathNexus en SVG ; connexion et inscription avec la constellation des sciences ; refonte visuelle du 21 décembre (thème du jour et du soir, 4 tailles d'écran, hibou réel en grand, ciel animé) |
 | Sécurité | Sessions selon le rôle (admin et profs : 30 min sans activité, 12 h au plus ; élèves : 7 j, 30 j) et « Déconnecter mes autres appareils » ; TOTP prêt (obligatoire avec `TOTP_OBLIGATOIRE=1`) ; profs limités à leurs matières ; `docs/securite/` : modèle de menaces, revue ASVS 2, compte rendu publiable |
@@ -190,12 +190,13 @@ Demandée par Alseny, hors feuille de route. Maquette validée : « MathNexus �
 - [x] **Lot 33** (PR #70) — quatre scènes animées (gravitation, oscillations, division cellulaire, radioactivité), le lien
   maths-sciences sur chaque chapitre, « Le lien du jour » sur l'accueil élève.
 - [x] **Lot 34** (PR #70) — le hibou réel en clip (5 s, sans son), dans une petite fenêtre.
-- [~] **Lot 35** (PR #72, fusionnée le 21 décembre) — après son essai : le hibou n'était qu'une
+- [x] **Lot 35** (PR #72 et relecture, fusionnées le 21 décembre) — après son essai : le hibou n'était qu'une
   petite fenêtre et les fonds animés de la maquette ne se voyaient pas. Fait : **le hibou en grand**, en fond de toute la page de
   connexion (formulaire en carte au centre), du bandeau d'accueil élève, des félicitations et de la page introuvable ; sa photo dans les écrans vides de
   l'élève ; **le hibou du coin** en bas à droite sur ordinateur (raccourcis de l'espace, pas de chat) ; **ciel étoilé qui
-  dérive** sur tous les bandeaux ; la constellation des sciences reste la scène de l'inscription. Reste : relire les pages
-  prof et admin aux 4 tailles, jour et soir ; décider si de vraies vidéos par matière remplacent les dessins animés
+  dérive** sur tous les bandeaux ; la constellation des sciences reste la scène de l'inscription. Puis relecture des pages prof et admin aux 4 tailles,
+  jour et soir (contrastes et débordements corrigés), et un vrai bouton de retour dans le lecteur, le devoir et le carnet.
+  Reste : remettre à jour `e2e/v1.mjs` ; décider si de vraies vidéos par matière remplacent les dessins animés
   (environ 2 900 crédits ElevenLabs par clip de 5 s) ; d'autres clips du hibou (bravo, réflexion).
 
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après

@@ -201,3 +201,33 @@ h3{line-height:1.25}
 @keyframes dessin-flotte{0%,100%{transform:translate3d(0,5px,0) scale(1.06)}50%{transform:translate3d(0,-5px,0) scale(1.06)}}
 /* Sur ordinateur, la page garde de la place en bas : on peut toujours faire défiler ce que le hibou du coin recouvre. */
 @media (min-width: 1101px){.coquille-contenu{padding-bottom:120px}}
+
+/* ==================== lot 35, relecture des pages prof et admin (4 tailles, jour et soir) ==================== */
+/* Texte coloré des quatre étapes de publication : les couleurs du jour, éclaircies le soir (contraste AA testé). */
+:root{--etape-texte-0:#5b6382;--etape-texte-1:#b3400a;--etape-texte-2:#5a35a0;--etape-texte-3:#1b7a43}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--etape-texte-0:#aab2d0;--etape-texte-1:#ffb07a;--etape-texte-2:#c9b3ff;--etape-texte-3:#7fd8a4}
+}
+:root[data-theme="dark"]{--etape-texte-0:#aab2d0;--etape-texte-1:#ffb07a;--etape-texte-2:#c9b3ff;--etape-texte-3:#7fd8a4}
+/* Téléphone : dans une grille, un enfant ne rétrécit pas sous la largeur de son contenu, sauf si on le lui permet
+   (min-width:0). Sans cela, le tableau de la classe élargissait toute la page de 135 px (onglet « Élèves »). */
+.pile > *{min-width:0}
+/* Un champ ne dépasse jamais de son cadre (le champ « fichier » a une largeur propre au navigateur). */
+.coquille-contenu input,.coquille-contenu select,.coquille-contenu textarea{max-width:100%;box-sizing:border-box}
+
+
+/* ---------- lot 35 : le bouton de retour (lecteur, devoir, carnet) ----------
+   44 px de haut au moins (taille conseillée pour le doigt), couleurs du thème, flèche dessinée en SVG. */
+.retour{display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:8px 16px 8px 10px;margin:0 0 14px;
+  border-radius:999px;border:1px solid transparent;background:var(--pen-bg);color:var(--pen-fonce);font-weight:700;font-size:.95rem;
+  line-height:1.2;text-decoration:none}
+.retour:hover{border-color:var(--pen);color:var(--pen-fonce)}
+.retour:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.retour svg{flex:none}
+.side > .retour{display:flex}
+.retour-compact{width:44px;padding:0;margin:0;justify-content:center;flex:none}
+/* Barre du haut du lecteur sur téléphone : avec la flèche de retour, le titre tient sur une ligne (coupé par « … »). */
+.topbar .tb-mid{flex:1 1 auto}
+.topbar .brand{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.15rem}
+.topbar .mini{white-space:nowrap}
+.topbar img{display:none}   /* la place va au titre */
