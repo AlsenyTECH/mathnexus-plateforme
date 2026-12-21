@@ -7,7 +7,7 @@ import { matchPath } from 'react-router-dom'
 import type { Utilisateur } from './api/types'
 
 export type Espace = 'eleve' | 'etudes' | 'prof' | 'admin' | 'compte'
-export type Icone = 'accueil' | 'cours' | 'carnet' | 'classes' | 'banque' | 'comptes' | 'parcours' | 'videos' | 'securite' | 'aujourdhui' | 'bibliotheque'
+export type Icone = 'accueil' | 'cours' | 'carnet' | 'classes' | 'banque' | 'comptes' | 'parcours' | 'videos' | 'securite' | 'profil' | 'aujourdhui' | 'bibliotheque'
 
 export interface Lien {
   vers: string

@@ -260,3 +260,50 @@ h3{line-height:1.25}
   text-decoration:none;text-align:center;line-height:1.15}
 .side-raccourcis a:hover{border-color:var(--pen);color:var(--pen-fonce)}
 .side-raccourcis a:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+
+/* ==================== lot 39 : galerie de thèmes, « Mon profil » ==================== */
+/* Les vignettes : un aperçu du thème (fond, carte, accent, trois couleurs), le nom dessous. */
+.themes-galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.themes-galerie.compact{grid-template-columns:repeat(5,52px);gap:8px 6px}
+.theme-choix{display:grid;gap:6px;justify-items:start;padding:8px;border-radius:16px;border:2px solid transparent;background:transparent;
+  color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.theme-choix:hover{border-color:var(--line-fort)}
+.theme-choix:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.theme-choix[aria-pressed="true"]{border-color:var(--pen);background:var(--pen-bg)}
+.theme-apercu{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+.theme-apercu-carte{position:absolute;left:12%;top:16%;width:56%;height:56%;border-radius:8px;padding:6px 8px;box-sizing:border-box;
+  font-family:var(--f-titre);font-weight:700;font-size:1.05rem;line-height:1}
+.theme-apercu-trait{position:absolute;left:8px;right:8px;bottom:8px;height:6px;border-radius:3px}
+.theme-apercu-points{position:absolute;right:9%;top:16%;display:grid;gap:5px}
+.theme-apercu-points i{display:block;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.theme-nom{font-weight:700}
+.theme-source{font-size:.82rem;color:var(--muted);line-height:1.3}
+.compact .theme-choix{padding:3px;border-radius:12px;justify-items:center;gap:3px}
+.compact .theme-apercu{border-radius:8px;aspect-ratio:1}
+.compact .theme-apercu-carte{left:14%;top:14%;width:58%;height:58%;border-radius:5px;padding:0;font-size:0}
+.compact .theme-apercu-trait{left:4px;right:4px;bottom:4px;height:4px}
+.compact .theme-apercu-points{right:8%;gap:3px}
+.compact .theme-apercu-points i{width:6px;height:6px}
+.compact .theme-nom{font-size:.68rem;font-weight:600;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reglages-panneau{max-height:min(80vh,640px);overflow:auto}
+.reglages-plus{font-size:.88rem;font-weight:600;margin-top:4px}
+
+/* La page « Mon profil ». */
+.profil-page{max-width:920px}
+.profil-page .aide{margin:0;color:var(--muted);font-size:.92rem}
+.profil-identite{display:flex;gap:18px;align-items:flex-start}
+.profil-identite h2{margin:0 0 6px}
+.avatar.grand{flex:none;width:64px;height:64px;font-size:1.4rem;background:var(--pen);color:var(--btn-fg)}
+.profil-infos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px;margin:0 0 10px}
+.profil-infos div{margin:0}
+.profil-infos dt{font-size:.82rem;color:var(--muted)}
+.profil-infos dd{margin:0;font-weight:600}
+.profil-page form.pile{max-width:420px}
+.profil-taille{border:0;margin:14px 0 0;padding:0}
+.profil-taille legend{font-weight:600;margin-bottom:6px}
+/* La carte du compte, en bas de la barre latérale, mène au profil. */
+.profil-lien{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:inherit;text-decoration:none;border-radius:10px}
+.profil-lien:hover .profil-nom{text-decoration:underline}
+.profil-lien:focus-visible{outline:3px solid var(--lateral-actif);outline-offset:2px}
+@media (max-width: 760px){.profil-identite{flex-direction:column}}

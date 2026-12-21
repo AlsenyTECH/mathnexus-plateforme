@@ -119,16 +119,21 @@ export function HibouCoin({ liens, parole = 'Je suis là. Où veux-tu aller ?' }
     window.addEventListener('resize', suivre)
     return () => window.removeEventListener('resize', suivre)
   }, [])
+  // Lot 39 : le panneau se ferme aussi par un clic (ou un toucher) n'importe où ailleurs, comme le menu Affichage ;
+  // avant, il fallait recliquer sur le hibou. `zone` est le hibou et son panneau : un clic dedans ne ferme rien.
+  const zone = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!ouvert) return
     const touche = (e: KeyboardEvent) => { if (e.key === 'Escape') setOuvertSur(null) }
+    const dehors = (e: PointerEvent) => { if (zone.current && !zone.current.contains(e.target as Node)) setOuvertSur(null) }
     window.addEventListener('keydown', touche)
-    return () => window.removeEventListener('keydown', touche)
+    document.addEventListener('pointerdown', dehors)
+    return () => { window.removeEventListener('keydown', touche); document.removeEventListener('pointerdown', dehors) }
   }, [ouvert])
 
   if (!visible) return null
   return (
-    <div className="hibou-coin">
+    <div className="hibou-coin" ref={zone}>
       {ouvert && (
         <div className="hibou-coin-panneau" id="hibou-coin-panneau">
           <p className="hibou-coin-parole">{parole}</p>

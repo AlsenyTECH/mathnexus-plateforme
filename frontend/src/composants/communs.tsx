@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type DependencyList, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Coquille } from './Coquille'
-import { enregistrerPreferences, lirePreferences, TAILLES, THEMES, type Preferences } from '../preferences'
+import { enregistrerPreferences, lirePreferences, TAILLES, type Preferences } from '../preferences'
+import { ChoixTheme } from './Themes'
 import { ErreurApi } from '../api/client'
 import { routePour, useSession } from '../session'
 
@@ -155,9 +156,9 @@ export function ReglagesAffichage() {
         <div className="reglages-panneau" id="reglages-affichage">
           <fieldset>
             <legend>Thème</legend>
-            <div className="segments">
-              {THEMES.map((t) => <button key={t.id} type="button" aria-pressed={prefs.theme === t.id} onClick={() => choisir({ ...prefs, theme: t.id })}>{t.nom}</button>)}
-            </div>
+            {/* Lot 39 : quinze thèmes en vignettes ; le détail de chacun est dans « Mon profil ». */}
+            <ChoixTheme compact valeur={prefs.theme} choisir={(theme) => choisir({ ...prefs, theme })} />
+            <Link className="reglages-plus" to="/compte/profil">Tous les thèmes, en grand</Link>
           </fieldset>
           <fieldset>
             <legend>Taille du texte</legend>
