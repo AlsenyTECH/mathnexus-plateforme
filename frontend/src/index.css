@@ -140,7 +140,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--pen); outline: n
 .chiffres strong { font-size: 1.3rem; }
 .chiffres span { font-size: .8rem; color: var(--muted); }
 .contacts { display: flex; gap: 8px; flex-wrap: wrap; }
-.btn.whatsapp, .btn.ghost.whatsapp { border-color: #1fa855; color: #128c45; }
+/* Lot 35 : le vert de WhatsApp (#128c45) n'atteignait pas 4,5 de contraste ; --prof est un vert qui suit le thème. */
+.btn.whatsapp, .btn.ghost.whatsapp { border-color: var(--prof); color: var(--prof); }
 .btn.whatsapp:not(.ghost) { background: #1fa855; color: #fff; }
 .ligne-avec-action { display: flex; gap: 8px; align-items: stretch; }
 .ligne-avec-action .ligne-devoir { flex: 1; }

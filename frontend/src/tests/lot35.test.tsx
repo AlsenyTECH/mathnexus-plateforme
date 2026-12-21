@@ -125,3 +125,60 @@ describe('lot 35 : écrans vides, félicitations, ciel animé', () => {
     expect(hors).not.toMatch(/animation\s*:/)
   })
 })
+
+describe('lot 35 : relecture des pages prof et admin', () => {
+  // Contraste WCAG entre deux couleurs « #rrggbb ».
+  const lum = (h: string) => {
+    const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
+  }
+  const contraste = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
+
+  it('le texte coloré des étapes de publication est lisible le jour et le soir (AA, 4,5)', () => {
+    const css = lire('src/style/refonte.css')
+    const jour = css.match(/:root\{(--etape-texte-0:[^}]+)\}/)![1]
+    const soir = css.match(/:root\[data-theme="dark"\]\{(--etape-texte-0:[^}]+)\}/)![1]
+    const couleurs = (bloc: string) => [...bloc.matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0])
+    expect(couleurs(jour)).toHaveLength(4)
+    expect(couleurs(soir)).toHaveLength(4)
+    for (const c of couleurs(jour)) expect(contraste(c, '#ffffff'), `jour ${c}`).toBeGreaterThanOrEqual(4.5)
+    for (const c of couleurs(soir)) expect(contraste(c, '#1d2540'), `soir ${c}`).toBeGreaterThanOrEqual(4.5)
+    // le même bloc sert au réglage « Soir » et au thème automatique du téléphone
+    expect(css).toContain(`:root:not([data-theme="light"]){${soir}}`)
+    // plus de couleur écrite en dur sur ces textes
+    expect(lire('src/pages/Admin.tsx')).not.toMatch(/etat-publication" style=\{\{ color: COULEURS/)
+  })
+
+  it('le bouton WhatsApp prend un vert du thème (l’ancien #128c45 n’atteignait pas 4,5)', () => {
+    expect(contraste('#128c45', '#ffffff')).toBeLessThan(4.5)
+    const css = lire('src/index.css')
+    expect(css).toMatch(/\.btn\.whatsapp[^{]*\{[^}]*color: var\(--prof\)/)
+    const theme = lire('src/style/theme.css')
+    const [jour, soir] = [...theme.matchAll(/--prof:(#[0-9a-f]{6})/g)].map((m) => m[1])
+    expect(contraste(jour, '#ffffff')).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(soir, '#1d2540')).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('sur téléphone, un tableau large défile dans son cadre sans élargir la page', () => {
+    expect(lire('src/style/refonte.css')).toMatch(/\.pile > \*\{min-width:0\}/)
+  })
+})
+
+describe('lot 35 : le retour en arrière est un vrai bouton', () => {
+  it('le bouton porte son libellé ; en version compacte, il garde un nom pour les lecteurs d’écran', async () => {
+    const { Retour } = await import('../composants/communs')
+    render(<MemoryRouter><Retour vers="/classe/g1/etude-de-fonction" libelle="Retour au chapitre" /></MemoryRouter>)
+    const lien = screen.getByRole('link', { name: 'Retour au chapitre' })
+    expect(lien.getAttribute('href')).toBe('/classe/g1/etude-de-fonction')
+    expect(lien.className).toBe('retour')
+    const compact = render(<MemoryRouter><Retour compact vers="/classe/g1" libelle="Retour à ma classe" /></MemoryRouter>)
+    expect(compact.getByRole('link', { name: 'Retour à ma classe' }).textContent).toBe('')
+  })
+
+  it('le lecteur ramène au chapitre, et plus aucune page n’utilise la ligne « ← Ma classe »', () => {
+    const lecteur = lire('src/pages/Eleve.tsx')
+    expect(lecteur).toContain('<Retour vers={`/classe/${groupe}/${slug}${q}`} libelle="Retour au chapitre" />')
+    for (const page of ['src/pages/Eleve.tsx', 'src/pages/Devoirs.tsx', 'src/pages/Suivi.tsx']) expect(lire(page), page).not.toContain('← Ma classe')
+    expect(lire('src/style/refonte.css')).toMatch(/\.retour\{[^}]*min-height:44px/)
+  })
+})

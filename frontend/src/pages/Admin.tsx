@@ -342,6 +342,8 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
 
 // --- Contenus --------------------------------------------------------------------------
 
+// Fonds des pastilles (texte blanc dessus). Le TEXTE coloré d'une étape passe par --etape-texte-0…3 (refonte.css),
+// qui s'éclaircit le soir : ces quatre couleurs, écrites en dur, étaient illisibles sur fond bleu nuit (lot 35).
 const COULEURS_ETAPES = ['#5b6382', '#b3400a', '#5a35a0', '#1b7a43']
 const TEXTES_ETAPES = [
   ['Rédaction', 'Le cours s’écrit dans le projet Claude du parcours, puis se range dans son dépôt GitHub.', 'Hors de la plateforme'],
@@ -420,7 +422,7 @@ export function LigneParcours({ p }: { p: ParcoursCatalogue }) {
         </span>
       </span>
       <Frise etape={e.etape} />
-      <span className="etat-publication" style={{ color: COULEURS_ETAPES[e.etape] }}>{ETAPES_PUBLICATION[e.etape]}</span>
+      <span className="etat-publication" style={{ color: `var(--etape-texte-${e.etape})` }}>{ETAPES_PUBLICATION[e.etape]}</span>
       {derniere && (
         <Link className={`btn petit${e.aRelire ? '' : ' ghost'}`} to={`/admin/contenus/versions/${derniere.id}`}>
           {e.aRelire ? (e.etape === 2 ? 'Continuer la relecture' : 'Relire') : 'Voir'}<span className="sr-only"> : {p.titre}</span>
@@ -462,7 +464,7 @@ export function VueContenus({ catalogue, recharger }: { catalogue: ParcoursCatal
             <span className="etape-num" style={{ background: COULEURS_ETAPES[i] }} aria-hidden="true">{i + 1}</span>
             <strong>{nom}</strong>
             <span className="discret">{texte}</span>
-            <span className="etape-ou" style={{ color: COULEURS_ETAPES[i] }}>{ou}</span>
+            <span className="etape-ou" style={{ color: `var(--etape-texte-${i})` }}>{ou}</span>
           </li>
         ))}
       </ol>

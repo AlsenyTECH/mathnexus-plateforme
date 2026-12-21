@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import type { EtapeLue, EtapeSommaire, Groupe, RessourceDoc, ResumeParcours, Sommaire } from '../api/types'
-import { BarreAvancement, Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
+import { BarreAvancement, Cadre, Chargement, MessageErreur, Retour, useDonnees } from '../composants/communs'
 import { Contenu } from '../lecteur/Contenu'
 import { useSession } from '../session'
 import { numeroterEtapes } from '../utilitaires'
@@ -147,6 +147,7 @@ export function LecteurEtape() {
     <div className={`app${vue.projeter ? ' presentation' : ''}`}>
       {vue.eleve && <BandeauVueEleve retour={`/prof/${groupe}/${slug}`} />}
       <div className="topbar">
+        <Retour compact vers={`/classe/${groupe}/${slug}${q}`} libelle="Retour au chapitre" />
         <button type="button" className="btn ghost" aria-controls="side" aria-expanded={menuOuvert}
           onClick={() => setMenuOuvert(!menuOuvert)}>
           Sommaire
@@ -159,12 +160,14 @@ export function LecteurEtape() {
       </div>
       {menuOuvert && <div className="scrim" onClick={() => setMenuOuvert(false)} />}
       <nav className={`side${menuOuvert ? ' open' : ''}`} id="side" aria-label="Sommaire du parcours">
+        {/* Lot 35 : le retour est un vrai bouton, en haut du sommaire, et il ramène au chapitre (pas à toute la classe). */}
+        <Retour vers={`/classe/${groupe}/${slug}${q}`} libelle="Retour au chapitre" />
         <div className="brand-row">
           <img src="/logo.svg" alt="Logo Mathnexus" />
           <div>
             <p className="brand">{s?.titre ?? '…'}</p>
             <p className="brand-sub">
-              <Link to={`/classe/${groupe}`}>← Ma classe</Link>
+              <Link to={`/classe/${groupe}`}>Ma classe</Link>{s?.matiere ? ` › ${s.matiere}` : ''}
             </p>
           </div>
         </div>

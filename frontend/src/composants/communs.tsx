@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DependencyList, type KeyboardEvent, type ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Coquille } from './Coquille'
 import { enregistrerPreferences, lirePreferences, TAILLES, THEMES, type Preferences } from '../preferences'
 import { ErreurApi } from '../api/client'
@@ -67,6 +67,20 @@ export function Vide({ titre, texte, action, hibou = false }: { titre: string; t
       {texte && <p>{texte}</p>}
       {action && <button type="button" className="btn ghost" onClick={action.agir}>{action.libelle}</button>}
     </div>
+  )
+}
+
+/**
+ * Lot 35 : le retour en arrière, en vrai bouton. Avant, c'était une ligne de texte « ← Ma classe » : peu visible,
+ * petite au doigt, et dans le lecteur elle sautait le chapitre pour revenir à la classe.
+ * `compact` : seulement la flèche (barre du haut du lecteur, sur téléphone) ; le libellé reste lu par les lecteurs d'écran.
+ */
+export function Retour({ vers, libelle, compact = false }: { vers: string; libelle: string; compact?: boolean }) {
+  return (
+    <Link className={compact ? 'retour retour-compact' : 'retour'} to={vers} aria-label={compact ? libelle : undefined}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      {!compact && <span>{libelle}</span>}
+    </Link>
   )
 }
 
