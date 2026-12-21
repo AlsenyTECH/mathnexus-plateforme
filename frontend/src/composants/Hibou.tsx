@@ -1,15 +1,22 @@
 /**
- * Le hibou de MathNexus (lot 34) : un vrai grand-duc filmé, dans une petite fenêtre, avec une phrase.
+ * Le hibou de MathNexus : un vrai grand-duc filmé, sur sa branche, la nuit.
  *
- * Comment ça marche :
- * - l'image fixe (26 Ko) s'affiche toujours, tout de suite ;
+ * Trois façons de le montrer :
+ * - `HibouFond` (lot 35) : en grand, comme fond d'une page ou d'un bandeau (connexion, accueil, félicitations, 404) ;
+ * - `HibouCoin` (lot 35) : un rond animé en bas à droite, sur ordinateur, qui ouvre les raccourcis de l'espace ;
+ * - `Hibou` (lot 34) : une petite fenêtre avec une phrase.
+ *
+ * Comment ça marche, pour les trois :
+ * - l'image fixe s'affiche toujours, tout de suite ;
  * - le clip (5 s, sans son, en boucle) se pose par-dessus seulement si `videoPermise` le veut (voir hibou.ts) ;
  * - le navigateur charge le clip à part : la page n'attend jamais la vidéo ;
  * - onglet caché → le clip se met en pause (batterie du téléphone).
- * La fenêtre est décorative (alt vide, vidéo cachée aux lecteurs d'écran) ; la phrase est du vrai texte.
+ * Le hibou est décoratif (alt vide, vidéo cachée aux lecteurs d'écran) ; ce qu'il « dit » est du vrai texte.
  */
 import { useEffect, useRef, useState } from 'react'
-import { connexionActuelle, videoPermise } from '../hibou'
+import type { RefObject } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { choisirClip, coinPermis, connexionActuelle, videoPermise } from '../hibou'
 
 const reduit = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : undefined)
 function permise(animationsReduites = false): boolean {
@@ -17,7 +24,11 @@ function permise(animationsReduites = false): boolean {
   return videoPermise({ animationsReduites, economie: !!c?.saveData, reseau: c?.effectiveType })
 }
 
-export function Hibou({ parole, taille = 'moyen' }: { parole?: string; taille?: 'petit' | 'moyen' | 'grand' }) {
+/**
+ * Un « hook » : une fonction qui range dans un composant un état et ses effets, pour les réutiliser.
+ * Celui-ci dit s'il faut jouer le clip, et donne la référence à poser sur la balise <video>.
+ */
+function useClip(): { video: boolean; ref: RefObject<HTMLVideoElement | null> } {
   // Décidé une fois, au premier affichage (la fonction passée à useState n'est appelée qu'à ce moment-là).
   const [video, setVideo] = useState(() => permise(reduit()?.matches))
   const ref = useRef<HTMLVideoElement>(null)
@@ -43,18 +54,93 @@ export function Hibou({ parole, taille = 'moyen' }: { parole?: string; taille?: 
     return () => document.removeEventListener('visibilitychange', selonOnglet)
   }, [video])
 
+  return { video, ref }
+}
+
+/** L'image fixe, et le clip par-dessus quand il est permis. `base` : adresse sans extension. */
+function Clip({ base, largeur, hauteur }: { base: string; largeur: number; hauteur: number }) {
+  const { video, ref } = useClip()
+  return (
+    <>
+      <img src={`${base}.jpg`} alt="" width={largeur} height={hauteur} decoding="async" />
+      {video && (
+        <video ref={ref} muted loop playsInline autoPlay preload="auto" poster={`${base}.jpg`} aria-hidden="true" tabIndex={-1}>
+          <source src={`${base}.webm`} type="video/webm" />
+          <source src={`${base}.mp4`} type="video/mp4" />
+        </video>
+      )}
+    </>
+  )
+}
+
+/**
+ * Le hibou en grand, en fond de son parent (lot 35). Le parent doit être positionné (`position:relative`) ;
+ * le voile qui garde le texte lisible et la place du hibou se règlent en CSS (variables `--hibou-*`, refonte.css).
+ */
+export function HibouFond() {
+  // Choisi une fois : on ne recharge pas un autre clip si la fenêtre change de taille.
+  const [clip] = useState(() => choisirClip({ largeur: window.innerWidth, reseau: connexionActuelle()?.effectiveType }))
+  return (
+    <div className="hibou-fond" aria-hidden="true">
+      {clip === 'grand'
+        ? <Clip base="/hibou/hibou-fond" largeur={1280} hauteur={720} />
+        : <Clip base="/hibou/hibou-fond-petit" largeur={640} hauteur={360} />}
+    </div>
+  )
+}
+
+/** La petite fenêtre du lot 34, avec une phrase. */
+export function Hibou({ parole, taille = 'moyen' }: { parole?: string; taille?: 'petit' | 'moyen' | 'grand' }) {
   return (
     <figure className={`hibou hibou-${taille}`}>
       {parole && <figcaption className="hibou-parole"><span className="sr-only">Le hibou de MathNexus : </span>{parole}</figcaption>}
-      <div className="hibou-fenetre">
-        <img src="/hibou/hibou.jpg" alt="" width={640} height={480} decoding="async" />
-        {video && (
-          <video ref={ref} muted loop playsInline autoPlay preload="auto" poster="/hibou/hibou.jpg" aria-hidden="true" tabIndex={-1}>
-            <source src="/hibou/hibou.webm" type="video/webm" />
-            <source src="/hibou/hibou.mp4" type="video/mp4" />
-          </video>
-        )}
-      </div>
+      <div className="hibou-fenetre"><Clip base="/hibou/hibou" largeur={640} hauteur={480} /></div>
     </figure>
+  )
+}
+
+/**
+ * Le hibou du coin (lot 35) : en bas à droite sur ordinateur, à la place habituelle d'une aide.
+ * Un clic ouvre les raccourcis de l'espace où l'on est (les mêmes liens que le menu) ; Échap ou un changement de
+ * page le referme. Ce n'est pas un chat : aucune donnée ne part, rien n'est demandé au serveur.
+ */
+export function HibouCoin({ liens, parole = 'Je suis là. Où veux-tu aller ?' }: { liens: { vers: string; libelle: string }[]; parole?: string }) {
+  const [visible, setVisible] = useState(() => coinPermis(window.innerWidth))
+  // Le panneau est ouvert « sur » une adresse : en changeant de page, il se retrouve fermé sans rien faire de plus.
+  const chemin = useLocation().pathname
+  const [ouvertSur, setOuvertSur] = useState<string | null>(null)
+  const ouvert = ouvertSur === chemin
+  const setOuvert = (o: boolean) => setOuvertSur(o ? chemin : null)
+
+  useEffect(() => {
+    const suivre = () => setVisible(coinPermis(window.innerWidth))
+    window.addEventListener('resize', suivre)
+    return () => window.removeEventListener('resize', suivre)
+  }, [])
+  useEffect(() => {
+    if (!ouvert) return
+    const touche = (e: KeyboardEvent) => { if (e.key === 'Escape') setOuvertSur(null) }
+    window.addEventListener('keydown', touche)
+    return () => window.removeEventListener('keydown', touche)
+  }, [ouvert])
+
+  if (!visible) return null
+  return (
+    <div className="hibou-coin">
+      {ouvert && (
+        <div className="hibou-coin-panneau" id="hibou-coin-panneau">
+          <p className="hibou-coin-parole">{parole}</p>
+          <nav aria-label="Raccourcis du hibou">
+            {liens.map((l) => <Link key={l.vers} to={l.vers}>{l.libelle}</Link>)}
+            <Link to="/guide">Aide et guide</Link>
+          </nav>
+        </div>
+      )}
+      <button type="button" className="hibou-coin-bouton" aria-expanded={ouvert} aria-controls="hibou-coin-panneau"
+        aria-label={ouvert ? 'Le hibou de MathNexus : fermer les raccourcis' : 'Le hibou de MathNexus : ouvrir les raccourcis'}
+        onClick={() => setOuvert(!ouvert)}>
+        <Clip base="/hibou/hibou" largeur={640} hauteur={480} />
+      </button>
+    </div>
   )
 }

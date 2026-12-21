@@ -1,0 +1,127 @@
+/// <reference types="node" />
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it } from 'vitest'
+import { Vide } from '../composants/communs'
+import { HibouCoin, HibouFond } from '../composants/Hibou'
+import { CadreNexus } from '../composants/Nexus'
+import { choisirClip, coinPermis } from '../hibou'
+import { Felicitations } from '../pages/Tableaux'
+
+/** Lot 35 : le hibou en grand (fond de la connexion et des bandeaux), le hibou du coin, le ciel animé partout. */
+const lire = (chemin: string) => readFileSync(resolve(process.cwd(), chemin), 'utf8')
+const largeur = (px: number) => Object.defineProperty(window, 'innerWidth', { value: px, configurable: true })
+
+afterEach(() => largeur(1024))
+
+describe('lot 35 : le hibou en grand', () => {
+  it('le grand clip va aux écrans larges, le petit au téléphone et à la 3G', () => {
+    expect(choisirClip({ largeur: 1366 })).toBe('grand')
+    expect(choisirClip({ largeur: 1366, reseau: '4g' })).toBe('grand')
+    expect(choisirClip({ largeur: 1366, reseau: '3g' })).toBe('petit')
+    expect(choisirClip({ largeur: 760 })).toBe('petit')
+    expect(choisirClip({ largeur: 390, reseau: '4g' })).toBe('petit')
+  })
+
+  it('en fond, l’image fixe est toujours là et tout le fond est décoratif', () => {
+    largeur(1366)
+    const { container } = render(<HibouFond />)
+    const fond = container.querySelector('.hibou-fond')!
+    expect(fond.getAttribute('aria-hidden')).toBe('true')
+    const image = fond.querySelector('img')!
+    expect(image.getAttribute('src')).toBe('/hibou/hibou-fond.jpg')
+    expect(image.getAttribute('alt')).toBe('')
+    const video = fond.querySelector('video')
+    if (video) expect(video.muted || video.hasAttribute('muted')).toBe(true)
+  })
+
+  it('sur téléphone, le fond prend les petits fichiers', () => {
+    largeur(390)
+    const { container } = render(<HibouFond />)
+    expect(container.querySelector('.hibou-fond img')!.getAttribute('src')).toBe('/hibou/hibou-fond-petit.jpg')
+  })
+
+  it('les fichiers du grand hibou restent légers et le service worker garde ses images', () => {
+    const limites = [
+      ['hibou-fond.webm', 250_000], ['hibou-fond.mp4', 300_000], ['hibou-fond.jpg', 80_000],
+      ['hibou-fond-petit.webm', 100_000], ['hibou-fond-petit.mp4', 100_000], ['hibou-fond-petit.jpg', 40_000],
+    ] as const
+    for (const [fichier, max] of limites) {
+      const chemin = resolve(process.cwd(), 'public/hibou', fichier)
+      expect(existsSync(chemin), fichier).toBe(true)
+      expect(statSync(chemin).size, fichier).toBeLessThan(max)
+    }
+    expect(lire('src/composants/Hibou.tsx')).not.toMatch(/https?:\/\//)
+    expect(lire('public/sw.js')).toContain('/hibou/hibou-fond.jpg')
+  })
+
+  it('à la connexion, le hibou est le fond de toute la page et le formulaire est au centre ; l’inscription garde la constellation', () => {
+    const connexion = render(<MemoryRouter><CadreNexus scene="hibou" parole="Content de te revoir."><p>formulaire</p></CadreNexus></MemoryRouter>)
+    const page = connexion.container.querySelector('.nexus.nexus-plein')!
+    expect(page.querySelector(':scope > .hibou-fond')).toBeTruthy()            // le fond est celui de la page, pas d'un panneau
+    expect(page.querySelector('.nexus-scene')).toBeNull()                      // plus de moitié d'écran réservée à la scène
+    expect(page.querySelector(':scope > main#contenu .nexus-formulaire')!.textContent).toBe('formulaire')
+    const css = lire('src/style/refonte.css')
+    expect(css).toMatch(/\.nexus-plein > \.nexus-cote\{[^}]*place-items:center/)   // la carte au milieu de l'écran
+    expect(connexion.container.querySelector('.constellation')).toBeNull()
+    expect(screen.getByText('Content de te revoir.')).toBeTruthy()
+    connexion.unmount()
+    const inscription = render(<MemoryRouter><CadreNexus><p>formulaire</p></CadreNexus></MemoryRouter>)
+    expect(inscription.container.querySelector('.constellation')).toBeTruthy()
+    expect(inscription.container.querySelector('.hibou-fond')).toBeNull()
+  })
+})
+
+describe('lot 35 : le hibou du coin (ordinateur)', () => {
+  const liens = [{ vers: '/classe/g1', libelle: 'Accueil' }, { vers: '/classe/g1/carnet', libelle: "Carnet d'erreurs" }]
+
+  it('n’existe que sur un écran large', () => {
+    expect(coinPermis(1101)).toBe(true)
+    expect(coinPermis(1100)).toBe(false)
+    largeur(390)
+    const { container } = render(<MemoryRouter><HibouCoin liens={liens} /></MemoryRouter>)
+    expect(container.querySelector('.hibou-coin')).toBeNull()
+  })
+
+  it('s’ouvre au clic sur les raccourcis de l’espace et se ferme avec Échap', () => {
+    largeur(1366)
+    render(<MemoryRouter><HibouCoin liens={liens} /></MemoryRouter>)
+    const bouton = screen.getByRole('button', { name: /hibou/i })
+    expect(bouton.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('link', { name: 'Accueil' })).toBeNull()
+    fireEvent.click(bouton)
+    expect(bouton.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('link', { name: 'Accueil' }).getAttribute('href')).toBe('/classe/g1')
+    expect(screen.getByRole('link', { name: "Carnet d'erreurs" })).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(bouton.getAttribute('aria-expanded')).toBe('false')
+  })
+})
+
+describe('lot 35 : écrans vides, félicitations, ciel animé', () => {
+  it('un écran vide peut montrer le hibou, en image décorative', () => {
+    const { container } = render(<Vide titre="Rien à revoir aujourd'hui" hibou />)
+    const image = container.querySelector('.vide img')!
+    expect(image.getAttribute('src')).toBe('/hibou/hibou.jpg')
+    expect(image.getAttribute('alt')).toBe('')
+    expect(render(<Vide titre="Aucun élève" />).container.querySelector('img')).toBeNull()
+  })
+
+  it('les félicitations restent annoncées et montrent le hibou', () => {
+    const { container } = render(<Felicitations liste={[{ type: 'objectif', texte: 'Objectif de la semaine atteint.' }]} />)
+    const encart = container.querySelector('[role="status"]')!
+    expect(encart.textContent).toContain('Objectif de la semaine atteint.')
+    expect(encart.querySelector('.hibou-fond')).toBeTruthy()
+    expect(render(<Felicitations liste={[]} />).container.querySelector('[role="status"]')).toBeNull()
+  })
+
+  it('rien ne bouge avec « Réduire les animations » : chaque animation du lot est dans no-preference', () => {
+    const css = lire('src/style/refonte.css')
+    const lot = css.slice(css.indexOf('lot 35'))
+    expect(lot).toContain('@keyframes ciel-derive')
+    const hors = lot.replace(/@media \(prefers-reduced-motion: no-preference\)\{[\s\S]*?\n\}/g, '')
+    expect(hors).not.toMatch(/animation\s*:/)
+  })
+})

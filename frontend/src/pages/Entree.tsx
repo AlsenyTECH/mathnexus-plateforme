@@ -82,7 +82,7 @@ export function Connexion() {
 
   if (etapeCode) {
     return (
-      <CadreNexus>
+      <CadreNexus scene="hibou" parole="Encore un pas, et tu y es.">
         <form className="carte-formulaire" onSubmit={soumettreCode} noValidate>
           <h1>Code de vérification</h1>
           <p className="discret">Ouvre ton application d’authentification et tape le code à 6 chiffres de MathNexus (ou un code de secours).</p>
@@ -98,7 +98,7 @@ export function Connexion() {
   }
 
   return (
-    <CadreNexus>
+    <CadreNexus scene="hibou" parole="Content de te revoir.">
       <form className="carte-formulaire" onSubmit={soumettre} noValidate>
         <h1>Se connecter à MathNexus</h1>
         {expiree && (
@@ -134,7 +134,7 @@ export function DejaConnecte({ session, code }: { session: Session; code: string
   const [envoi, setEnvoi] = useState(false)
   const u = session.utilisateur
   return (
-    <CadreNexus>
+    <CadreNexus scene="hibou" parole="Tu es déjà chez toi.">
       <div className="carte-formulaire">
         <h1>Tu es déjà connecté</h1>
         <p>
@@ -323,7 +323,7 @@ export function ChoisirClasse() {
 export function AucuneClasse() {
   return (
     <Cadre titre="Aucune classe pour l'instant">
-      <Vide titre="Pas encore de classe" texte="Ton compte est actif mais n'est rattaché à aucune classe. Demande à ton prof de t'y ajouter." />
+      <Vide hibou titre="Pas encore de classe" texte="Ton compte est actif mais n'est rattaché à aucune classe. Demande à ton prof de t'y ajouter." />
     </Cadre>
   )
 }

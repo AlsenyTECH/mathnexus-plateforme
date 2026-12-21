@@ -205,7 +205,7 @@ export function MesDevoirs({ groupe }: { groupe: string }) {
   return (
     <section className="bloc-devoirs">
       <h2>Mes devoirs</h2>
-      {!donnees?.length && <Vide titre="Aucun devoir pour l'instant" texte="Quand ton prof donnera un travail, il apparaîtra ici avec sa date limite." />}
+      {!donnees?.length && <Vide hibou titre="Aucun devoir pour l'instant" texte="Quand ton prof donnera un travail, il apparaîtra ici avec sa date limite." />}
       <ul className="liste-devoirs">
         {[...enCours, ...autres.slice(0, 8)].map((d) => (
           <li key={d.id}>
