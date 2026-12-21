@@ -113,7 +113,7 @@ Redis, Caddy, worker et Beat Celery) ; Vercel est en pause (projets et base Neon
 | Élément | État |
 | --- | --- |
 | Plateforme, `main` | Tous les lots de la V1, de la refonte et les lots 23 à 30 livrés, dépendances à jour ; déploiement automatique vert après chaque fusion |
-| Tests | 509 serveur (SQLite et PostgreSQL 16), 243 Vitest (dont toutes les formules des parcours passées dans KaTeX), tests de déploiement ; CI verte |
+| Tests | 509 serveur (SQLite et PostgreSQL 16), 245 Vitest (dont toutes les formules des parcours passées dans KaTeX), tests de déploiement ; CI verte |
 | Dépendances | Django 5.2 LTS + DRF 3.18, Python 3.13, Node 24 LTS ; Dependabot ne propose plus les montées de Python et de Node (faites à la main) |
 | Interface | Coquille à barre latérale fixe et onglets du téléphone, illustrations SVG par chapitre, accueils élève, prof et admin, bibliothèque, publication en 4 étapes, gestion des comptes élèves ; logo MathNexus en SVG ; connexion et inscription avec la constellation des sciences ; refonte visuelle du 21 décembre (thème du jour et du soir, 4 tailles d'écran, hibou réel en grand, ciel animé) |
 | Sécurité | Sessions selon le rôle (admin et profs : 30 min sans activité, 12 h au plus ; élèves : 7 j, 30 j) et « Déconnecter mes autres appareils » ; TOTP prêt (obligatoire avec `TOTP_OBLIGATOIRE=1`) ; profs limités à leurs matières ; `docs/securite/` : modèle de menaces, revue ASVS 2, compte rendu publiable |
