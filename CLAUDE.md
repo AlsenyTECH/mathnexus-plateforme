@@ -164,7 +164,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 10/12/2026, soir)
+## État (au 21/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -315,6 +315,18 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
 - [x] **Essai du format 4 en ligne** (16/12) : `contenus_initiaux/demo-format-4.zip` (identique à
   `paquet_exemple --format4`, vérifié par test) est importé et publié au démarrage, et rattaché **une seule fois** à la
   classe « M1 MCS — Alseny ». Moteur v0.7.0 : contrat recopié, exercices, graphiques et savoir-faire dans le paquet.
+- [x] **Lots 31 à 34** (21/12, **refonte visuelle** demandée par Alseny ; maquette « MathNexus — refonte visuelle,
+  3 directions » dans le projet Claude, direction retenue : B « Papier et ciel » le jour, A « Nuit du Sahel » le soir).
+  **31** : jetons de `style/theme.css` (jour : fond blanc cassé, encre, sarcelle `#0f5e63` ; soir : bleu nuit, ambre
+  `#f2b54a` ; `--ciel-*` pour les bandeaux), barre latérale claire le jour et bleu nuit le soir (variables `--lateral-*`
+  de `coquille.css`), polices **Atkinson Hyperlegible Next** (texte) et **Fraunces** (titres) dans `public/fonts`
+  (Inter et Space Grotesk retirées), service worker v3. **32** : trois seuils (760, 1100, 1500 px) : tiroir et onglets
+  jusqu'à 760 px, **colonne d'icônes** de 761 à 1100 px, contenu élargi au-delà de 1500 px, tableaux qui défilent dans
+  leur cadre sur téléphone. **33** : quatre **scènes animées** dans `illustrations/index.tsx` (`gravitation`,
+  `oscillations`, `division`, `radioactivite`, classes `sc-*`), `LIENS` + `LigneLien` (le lien maths-sciences de chaque
+  dessin, sur le bandeau du chapitre), « Le lien du jour » sur l'accueil élève (`lienDuJour.ts`, change à chaque visite).
+  **34** : le **hibou** (`composants/Hibou.tsx`, `hibou.ts`, `public/hibou/` : clip réel de 5 s sans son, WebM 53 Ko,
+  MP4 65 Ko, image fixe 26 Ko) sur la connexion et l'accueil élève. Tout le nouveau style est dans `style/refonte.css`.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -571,3 +583,21 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   cela demande Alseny : double authentification (son téléphone), étiquette `v0.7.0` du moteur, comptes Bunny et IA.
   À savoir : connecté en admin, il essaie les exercices **sans trace** (ni maîtrise ni révisions) ; pour les voir, il
   faut un compte élève dans une classe.
+- 2026-12-21 — **Refonte visuelle, lots 31 à 34** (hors feuille de route, demandée par Alseny ; maquette d'abord, puis
+  « code directement, je veux un produit fini », carte blanche). Choix d'Alseny en QCM : maquette d'abord ; les quatre
+  tailles d'écran posent problème ; fonds en vidéo ; hibou réel. Décisions prises et pourquoi : **un seul clip réel**
+  du hibou (généré une fois, 5 s) plutôt que la 3D en temps réel, incompatible avec « un hibou réel » et trop lourde
+  pour un Android d'entrée de gamme (pas de three.js, aucune dépendance) ; clip recadré en 4:3 et encodé à 640 × 480
+  sans son : il pèse si peu (53 Ko) qu'il passe en 3G, l'image fixe reste seule avec « Réduire les animations »,
+  l'économie de données ou la 2G ; **scènes en SVG + CSS** plutôt qu'une vidéo par chapitre (une vidéo par chapitre
+  coûterait des crédits et des Mo à chaque nouveau cours ; un dessin se choisit par mots-clés, comme au lot 18) ; le
+  « nexus » est une donnée du front (`LIENS`), pas du paquet : rien à changer dans le moteur ; jetons surchargés
+  plutôt qu'écrans réécrits (même méthode qu'au lot 12) ; **une seule police de titre** (Fraunces) pour le jour et le
+  soir, alors que la maquette A en montrait une autre (deux fichiers de moins en 3G) ; la couleur de chaque matière ne
+  change pas (bandeaux des chapitres) ; polices copiées depuis les paquets `@fontsource` (licence OFL jointe), sans les
+  ajouter à `package.json`. Le compte du lien du jour vit dans `localStorage` (rien au serveur). Vérifié : `tsc -b`,
+  223 tests Vitest (15 nouveaux, `tests/refonte.test.tsx`), construction, captures avec une plateforme locale
+  (connexion, accueil, « Mes cours », chapitre ; téléphone, tablette, portable, grand écran ; jour et soir ; le clip
+  joue). **Reste à faire** : le hibou dans les écrans vides, les félicitations et les erreurs ; d'autres scènes
+  (optique, chimie, électricité) quand les chapitres existeront ; d'autres clips du hibou (bravo, réflexion) ; relire
+  les 20 pages une à une sur une vraie tablette ; resynchroniser `docs/DEV-APP.md` et le document Dev-app du projet.

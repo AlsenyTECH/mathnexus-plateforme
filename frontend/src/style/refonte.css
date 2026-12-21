@@ -1,0 +1,94 @@
+/* Refonte visuelle (lots 31 à 34, maquette « refonte visuelle, 3 directions » : B le jour, A le soir).
+   Chargé en dernier. Les couleurs sont dans theme.css (jetons) et coquille.css (barre latérale).
+   Ici : le hibou, le lien maths-sciences, les scènes animées, la tablette, le grand écran, les tableaux. */
+
+/* ---------- lot 31 : sur le ciel d'un bandeau, le bouton principal est blanc (lisible le jour comme le soir) ---------- */
+.banniere .btn:not(.ghost){background:#fff;border-color:#fff;color:#0f1836}
+.banniere .btn:not(.ghost):hover{background:#eef1ec;border-color:#eef1ec;color:#0f1836}
+.lien-formule,.nexus-formule{font-family:Georgia,'Times New Roman',serif;font-style:italic}
+
+/* ---------- lot 34 : le hibou ---------- */
+.hibou{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:none}
+.hibou-petit{width:150px}
+.hibou-moyen{width:220px}
+.hibou-grand{width:320px}
+.hibou-fenetre{position:relative;width:100%;aspect-ratio:4/3;box-sizing:border-box;border-radius:20px;overflow:hidden;
+  border:5px solid rgba(255,255,255,.94);box-shadow:0 14px 34px rgba(8,12,30,.3);background:var(--ciel-1)}
+.hibou-fenetre img,.hibou-fenetre video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.hibou-parole{max-width:100%;box-sizing:border-box;padding:8px 12px;border-radius:14px 14px 14px 4px;background:#fff;color:#16202a;
+  font-size:.9rem;line-height:1.35;font-weight:500}
+.banniere-accueil .hibou{flex:0 0 220px}
+.nexus-bas{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.nexus-bas .hibou{align-items:flex-end}
+.nexus-bas .hibou-parole{border-radius:14px 14px 4px 14px}
+@media (max-width: 900px){
+  .nexus-bas .hibou-petit{width:112px}
+  .nexus-bas .hibou-parole{font-size:.8rem;padding:6px 10px}
+}
+@media (max-width: 760px){
+  .banniere-accueil .hibou{flex:1 1 100%;width:auto;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:12px}
+  .banniere-accueil .hibou-fenetre{flex:0 0 116px;width:116px}
+}
+@media (max-width: 420px){.nexus-bas{justify-content:flex-end}}
+
+/* ---------- lot 33 : le lien maths-sciences et le lien du jour ---------- */
+.lien-nexus{margin:0;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:.95rem;line-height:1.4}
+.lien-formule{font-size:1.12rem;color:var(--accent);white-space:nowrap}
+.banniere-chapitre .lien-nexus{color:rgba(255,255,255,.92)}
+.banniere-chapitre .lien-formule{color:var(--ciel-or)}
+.lien-du-jour{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.lien-du-jour-dessin{position:relative;height:130px}
+.lien-du-jour-dessin .illustration{position:absolute;inset:0}
+.lien-du-jour-corps{padding:14px 18px 16px;display:grid;gap:6px}
+.lien-du-jour-corps h2{margin:0;font-size:1.1rem}
+.lien-du-jour-corps a{font-weight:600}
+
+/* ---------- lot 33 : scènes animées (dessins de illustrations/index.tsx) ----------
+   transform-box:fill-box : le groupe tourne autour du centre de sa propre boîte (un cercle invisible la centre
+   sur la planète ou sur le point d'attache du pendule). Rien ne bouge si l'élève a demandé moins d'animations. */
+.sc-orbite,.sc-balance,.sc-pulse{transform-box:fill-box;transform-origin:center}
+.sc-trace{stroke-dasharray:100;stroke-dashoffset:0}
+@media (prefers-reduced-motion: no-preference){
+  .sc-orbite{animation:sc-orbite 18s linear infinite}
+  .sc-balance{animation:sc-balance 1.9s ease-in-out infinite alternate}
+  .sc-pulse{animation:sc-pulse 3s ease-in-out infinite}
+  .sc-trace{animation:sc-trace 7s linear infinite}
+  .sc-fuite{animation:sc-fuite 2.6s ease-out infinite}
+}
+@keyframes sc-orbite{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes sc-balance{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+@keyframes sc-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@keyframes sc-trace{0%{stroke-dashoffset:100}70%,100%{stroke-dashoffset:0}}
+@keyframes sc-fuite{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
+
+/* ---------- lot 32 : la tablette (761 à 1100 px) : la barre devient une colonne d'icônes ---------- */
+@media (min-width: 761px) and (max-width: 1100px){
+  .lateral{flex-basis:var(--rail);width:var(--rail);padding:14px 8px 12px}
+  .lateral-tete{justify-content:center;padding:2px 0 10px}
+  .lateral .marque-nom,.lateral-rubrique,.lateral-decor,.profil-nom{display:none}
+  .lateral::after{display:none}
+  .lateral-espaces{padding:4px}
+  .lateral-espaces a{flex-direction:column;justify-content:center;gap:2px;min-height:48px;padding:6px 2px;font-size:.66rem;line-height:1.15;text-align:center}
+  .lateral-nav a,.lateral-pied > a{flex-direction:column;justify-content:center;gap:3px;min-height:60px;padding:6px 2px;font-size:.7rem;line-height:1.15;text-align:center}
+  .lateral-nav a span,.lateral-pied > a span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .lateral-nav a[aria-current="page"]::before{left:-8px}
+  .profil{flex-direction:column;gap:6px;padding:8px 4px}
+}
+
+/* ---------- lot 32 : le grand écran : le contenu s'élargit au lieu de laisser du vide ---------- */
+@media (min-width: 1500px){
+  .coquille-contenu{max-width:1480px}
+  .accueil-haut{grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr)}
+  .banniere-accueil .hibou{flex-basis:260px;width:260px}
+}
+@media (min-width: 1900px){.coquille-contenu{max-width:1640px}}
+
+/* ---------- lot 32 : sur téléphone, un tableau trop large défile dans son cadre, pas la page ---------- */
+@media (max-width: 760px){
+  .coquille-contenu table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
+
+/* ---------- lot 31 : titres resserrés (Fraunces est plus haute que l'ancienne police de titre) ---------- */
+h1{line-height:1.12}
+h2{line-height:1.2}
+h3{line-height:1.25}

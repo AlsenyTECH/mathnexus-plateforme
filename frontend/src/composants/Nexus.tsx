@@ -17,6 +17,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ReglagesAffichage } from './communs'
 import { SymboleMathNexus } from './Logo'
+import { Hibou } from './Hibou'
 import { arc, C, etiquette, POSITIONS, R_CENTRE, SCIENCES, trajet, VOISINS } from './constellation'
 
 export function Constellation() {
@@ -56,7 +57,11 @@ export function CadreNexus({ children }: { children: ReactNode }) {
           <ReglagesAffichage />
         </div>
         <Constellation />
-        <p className="nexus-accroche">Les mathématiques au cœur des sciences : cours, exercices et suivi de ta classe.</p>
+        {/* Lot 34 : le hibou accueille l'élève, à côté de la phrase. */}
+        <div className="nexus-bas">
+          <p className="nexus-accroche">Les mathématiques au cœur des sciences : cours, exercices et suivi de ta classe.</p>
+          <Hibou taille="petit" parole="Content de te revoir." />
+        </div>
       </section>
       <main id="contenu" className="nexus-cote">
         <div className="nexus-formulaire">{children}</div>

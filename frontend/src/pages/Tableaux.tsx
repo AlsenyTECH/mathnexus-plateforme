@@ -5,7 +5,9 @@ import { api } from '../api/client'
 import type { AujourdhuiDonnees, Felicitation, Indicateur, ObjectifDonnees, Rappel, ResumeParcours, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
 import { aReprendre, etatCarte } from '../catalogue'
 import { Decor } from '../composants/Decor'
-import { Illustration, IllustrationParcours } from '../illustrations'
+import { choisirIllustration, Illustration, IllustrationParcours, LigneLien } from '../illustrations'
+import { Hibou } from '../composants/Hibou'
+import { choisirDuTour, compteurVisite } from '../lienDuJour'
 import { matieresDe } from '../matieres'
 import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { useSession } from '../session'
@@ -128,6 +130,8 @@ function BanniereAccueil({ groupe, prenom, aFaire, parcours, action }: { groupe:
         <p>{aFaire ? `${aFaire} chose${aFaire > 1 ? 's' : ''} à faire aujourd'hui.` : "Rien d'urgent aujourd'hui : avance à ton rythme."}</p>
         {action}
       </div>
+      {/* Lot 34 : le hibou, entre le bonjour et le chapitre à reprendre. */}
+      <Hibou parole={aFaire ? "On s'y met ? Commence par le plus court." : 'Tout est à jour. Avance à ton rythme.'} />
       {r?.reprendre && (
         <Link className="reprendre-carte" to={`/classe/${groupe}/${r.slug}/${r.reprendre.cle}`}>
           <span className="reprendre-vignette"><IllustrationParcours p={r} /></span>
@@ -139,6 +143,28 @@ function BanniereAccueil({ groupe, prenom, aFaire, parcours, action }: { groupe:
           </span>
         </Link>
       )}
+    </section>
+  )
+}
+
+/**
+ * Lot 33 : le lien du jour. À chaque visite de l'accueil, le dessin d'un autre chapitre de l'élève, avec le lien
+ * entre les mathématiques et une autre science qu'il montre (c'est le « nexus » de MathNexus).
+ * `useState(compteurVisite)` : React appelle la fonction une seule fois, à la première apparition du composant.
+ */
+export function LienDuJour({ groupe, parcours }: { groupe: string; parcours: ResumeParcours[] }) {
+  const [tour] = useState(compteurVisite)
+  const p = choisirDuTour(parcours, tour)
+  if (!p) return null
+  const nom = choisirIllustration(p)
+  return (
+    <section className="carte lien-du-jour" aria-labelledby="titre-lien">
+      <div className="lien-du-jour-dessin"><Illustration nom={nom} couleur="#2a4a86" /></div>
+      <div className="lien-du-jour-corps">
+        <h2 id="titre-lien">Le lien du jour</h2>
+        <LigneLien nom={nom} />
+        <Link to={`/classe/${groupe}/${p.slug}`}>{p.titre}</Link>
+      </div>
     </section>
   )
 }
@@ -196,6 +222,7 @@ export function VueTableauEleve({ groupe, prenom, t, recharger, parcours = [], s
         </div>
         <div className="accueil-cote">
           {t.objectif && <ObjectifSemaine groupe={groupe} objectif={t.objectif} change={recharger ?? (() => {})} />}
+          <LienDuJour groupe={groupe} parcours={parcours} />
           <section className="carte">
             <h2>Mes points faibles</h2>
             <p className="discret">Tirés de ton carnet d’erreurs</p>
