@@ -162,7 +162,7 @@ export function PageCarnet() {
         </p>
       )}
       <ExercicesARevoir groupe={groupe} />
-      {dues && dues.length === 0 && <Vide titre="Rien à revoir aujourd'hui" texte="Bravo ! Les questions ratées reviendront ici au bon moment." />}
+      {dues && dues.length === 0 && <Vide hibou titre="Rien à revoir aujourd'hui" texte="Bravo ! Les questions ratées reviendront ici au bon moment." />}
       {actuelle && (
         <>
           <p><strong>Question {index + 1} sur {dues.length}</strong></p>

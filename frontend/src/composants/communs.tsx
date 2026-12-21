@@ -48,13 +48,21 @@ export function MessageErreur({ erreur, onReessayer }: { erreur?: Error | null; 
   )
 }
 
-/** Écran vide : dire pourquoi il n'y a rien, et quoi faire. */
-export function Vide({ titre, texte, action }: { titre: string; texte?: string; action?: { libelle: string; agir: () => void } }) {
+/**
+ * Écran vide : dire pourquoi il n'y a rien, et quoi faire.
+ * Lot 35 : `hibou` montre la photo du hibou à la place de l'icône (côté élève). C'est l'image fixe, pas le clip :
+ * une page peut avoir plusieurs écrans vides, et un seul clip joue par écran.
+ */
+export function Vide({ titre, texte, action, hibou = false }: { titre: string; texte?: string; action?: { libelle: string; agir: () => void }; hibou?: boolean }) {
   return (
-    <div className="vide">
-      <span className="vide-icone" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h10M4 18h7" /></svg>
-      </span>
+    <div className={hibou ? 'vide vide-hibou' : 'vide'}>
+      {hibou ? (
+        <img className="vide-photo" src="/hibou/hibou.jpg" alt="" width={640} height={480} decoding="async" loading="lazy" />
+      ) : (
+        <span className="vide-icone" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h10M4 18h7" /></svg>
+        </span>
+      )}
       <h2>{titre}</h2>
       {texte && <p>{texte}</p>}
       {action && <button type="button" className="btn ghost" onClick={action.agir}>{action.libelle}</button>}

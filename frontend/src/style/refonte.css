@@ -1,4 +1,4 @@
-/* Refonte visuelle (lots 31 à 34, maquette « refonte visuelle, 3 directions » : B le jour, A le soir).
+/* Refonte visuelle (lots 31 à 35, maquette « refonte visuelle, 3 directions » : B le jour, A le soir).
    Chargé en dernier. Les couleurs sont dans theme.css (jetons) et coquille.css (barre latérale).
    Ici : le hibou, le lien maths-sciences, les scènes animées, la tablette, le grand écran, les tableaux. */
 
@@ -17,19 +17,7 @@
 .hibou-fenetre img,.hibou-fenetre video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .hibou-parole{max-width:100%;box-sizing:border-box;padding:8px 12px;border-radius:14px 14px 14px 4px;background:#fff;color:#16202a;
   font-size:.9rem;line-height:1.35;font-weight:500}
-.banniere-accueil .hibou{flex:0 0 220px}
 .nexus-bas{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
-.nexus-bas .hibou{align-items:flex-end}
-.nexus-bas .hibou-parole{border-radius:14px 14px 4px 14px}
-@media (max-width: 900px){
-  .nexus-bas .hibou-petit{width:112px}
-  .nexus-bas .hibou-parole{font-size:.8rem;padding:6px 10px}
-}
-@media (max-width: 760px){
-  .banniere-accueil .hibou{flex:1 1 100%;width:auto;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:12px}
-  .banniere-accueil .hibou-fenetre{flex:0 0 116px;width:116px}
-}
-@media (max-width: 420px){.nexus-bas{justify-content:flex-end}}
 
 /* ---------- lot 33 : le lien maths-sciences et le lien du jour ---------- */
 .lien-nexus{margin:0;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:.95rem;line-height:1.4}
@@ -79,7 +67,6 @@
 @media (min-width: 1500px){
   .coquille-contenu{max-width:1480px}
   .accueil-haut{grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr)}
-  .banniere-accueil .hibou{flex-basis:260px;width:260px}
 }
 @media (min-width: 1900px){.coquille-contenu{max-width:1640px}}
 
@@ -92,3 +79,106 @@
 h1{line-height:1.12}
 h2{line-height:1.2}
 h3{line-height:1.25}
+
+/* ==================== lot 35 : le hibou en grand, le hibou du coin, le ciel animé ====================
+   Remarque d'Alseny après essai : le hibou n'était qu'une petite fenêtre, et les fonds animés de la maquette ne se
+   voyaient pas. Ici le hibou devient le fond de la connexion et des bandeaux, et le ciel bouge sur tous les bandeaux.
+   --hibou-ciel : le bleu de nuit du clip, mesuré sur ses bords : le fond se prolonge sans raccord visible. */
+:root{--hibou-ciel:#0b2944}
+
+/* ---------- le hibou en fond de son parent ----------
+   Le parent est positionné et isolé (isolation:isolate) : le z-index:-1 du fond reste alors derrière son texte,
+   sans passer derrière la page. --hibou-y : quelle hauteur du clip garder ; --hibou-voile : le dégradé qui garde
+   le texte lisible. */
+.hibou-fond{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--hibou-ciel)}
+.hibou-fond img,.hibou-fond video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  object-position:50% var(--hibou-y,30%);display:block}
+.hibou-fond::after{content:"";position:absolute;inset:0;background:var(--hibou-voile,none)}
+
+/* Le hibou à droite, le texte à gauche (accueil, félicitations, page introuvable). Le clip est décalé de 26 % vers
+   la droite (le hibou est au centre du clip : il se retrouve aux trois quarts) et son bord gauche se fond dans le bleu. */
+.fond-hibou{position:relative;isolation:isolate;overflow:hidden;background:var(--hibou-ciel);color:#fff}
+.fond-hibou::before{display:none}
+.fond-hibou > .hibou-fond{left:26%;right:-26%;
+  --hibou-voile:linear-gradient(90deg,var(--hibou-ciel) 0%,rgba(11,41,68,.78) 12%,rgba(11,41,68,0) 42%)}
+.fond-hibou .hibou-parole{margin:6px 0 2px;align-self:flex-start;justify-self:start;color:#16202a}
+
+.banniere-accueil.fond-hibou{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:center;
+  min-height:clamp(320px,30vw,420px)}
+.banniere-accueil.fond-hibou > .banniere-accueil-texte{flex:0 0 auto;max-width:min(460px,48%)}
+.banniere-accueil.fond-hibou > .reprendre-carte{flex:0 0 auto;width:min(460px,48%);box-sizing:border-box}
+
+.introuvable{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;
+  min-height:clamp(320px,34vw,460px);padding:30px clamp(22px,3vw,36px)}
+.introuvable > :not(.hibou-fond){max-width:min(460px,48%)}
+.introuvable > p{margin:0}
+.introuvable .btn{margin-top:10px}
+
+.felicitations.fond-hibou{align-content:center;min-height:150px;padding:18px 22px;border-radius:var(--r-grand);box-shadow:var(--ombre-forte)}
+.felicitations.fond-hibou > .hibou-fond{--hibou-y:24%}
+.felicitations.fond-hibou p{margin:0;max-width:54%;color:rgba(255,255,255,.94)}
+.felicitations.fond-hibou .felicitations-titre{font-family:var(--f-titre);font-weight:700;font-size:1.5rem;line-height:1.15;color:#fff}
+
+/* Téléphone : le hibou passe en haut du bandeau, sur toute la largeur, et le texte vient dessous. */
+@media (max-width: 760px){
+  .banniere.fond-hibou > .hibou-fond{left:0;right:0;bottom:auto;aspect-ratio:16/9;--hibou-y:22%;
+    --hibou-voile:linear-gradient(180deg,rgba(11,41,68,0) 52%,var(--hibou-ciel) 100%)}
+  .banniere-accueil.fond-hibou,.introuvable.fond-hibou{min-height:0;justify-content:flex-start;padding-top:calc(50vw - 8px)}
+  .banniere-accueil.fond-hibou > .banniere-accueil-texte,.introuvable > :not(.hibou-fond){max-width:none}
+  .banniere-accueil.fond-hibou > .reprendre-carte{width:100%}
+  .felicitations.fond-hibou p{max-width:60%}
+}
+
+/* ---------- la connexion : le hibou est toute la scène ---------- */
+.nexus-scene-hibou{isolation:isolate;justify-content:space-between;background:var(--hibou-ciel)}
+.nexus-scene-hibou > .hibou-fond{--hibou-y:42%;
+  --hibou-voile:linear-gradient(180deg,rgba(6,20,40,.74) 0%,rgba(6,20,40,0) 20%,rgba(6,20,40,0) 56%,rgba(6,20,40,.9) 100%)}
+.nexus-scene-hibou .nexus-bas{display:grid;gap:14px;justify-items:start}
+.nexus-scene-hibou .hibou-parole{margin:0;color:#16202a;font-size:1rem}
+.nexus-devise{margin:0;max-width:13ch;font-family:var(--f-titre);font-weight:600;font-size:clamp(2rem,3.2vw,2.8rem);
+  line-height:1.08;letter-spacing:-.01em;color:#f1f4fa}
+@media (max-width: 900px){
+  .nexus-scene-hibou{min-height:max(58vw,250px)}
+  .nexus-scene-hibou > .hibou-fond{left:20%;right:-20%;--hibou-y:26%;
+    --hibou-voile:linear-gradient(90deg,var(--hibou-ciel) 0%,rgba(11,41,68,.7) 14%,rgba(11,41,68,0) 46%)}
+  .nexus-devise{font-size:clamp(1.25rem,4.6vw,1.8rem);max-width:11ch}
+  .nexus-scene-hibou .hibou-parole{font-size:.88rem}
+}
+
+/* ---------- le hibou du coin (ordinateur) ---------- */
+.hibou-coin{position:fixed;right:22px;bottom:22px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.hibou-coin-bouton{position:relative;width:78px;height:78px;padding:0;border-radius:50%;overflow:hidden;cursor:pointer;
+  border:3px solid #fff;background:var(--hibou-ciel);box-shadow:0 10px 26px rgba(8,12,30,.38);transition:transform .15s ease}
+.hibou-coin-bouton img,.hibou-coin-bouton video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  object-position:50% 30%;transform:scale(1.7);transform-origin:50% 32%}
+.hibou-coin-bouton:hover{transform:scale(1.06)}
+.hibou-coin-bouton:focus-visible{outline:3px solid var(--pen);outline-offset:3px}
+.hibou-coin-panneau{width:260px;box-sizing:border-box;padding:14px;border-radius:16px 16px 4px 16px;background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);box-shadow:var(--ombre-forte)}
+.hibou-coin-parole{margin:0 0 8px;font-weight:700}
+.hibou-coin-panneau nav{display:grid;gap:2px}
+.hibou-coin-panneau a{display:block;padding:9px 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500}
+.hibou-coin-panneau a:hover,.hibou-coin-panneau a:focus-visible{background:var(--pen-bg)}
+@media print{.hibou-coin{display:none}}
+
+/* ---------- écran vide avec le hibou ---------- */
+.vide-photo{width:132px;height:132px;border-radius:50%;object-fit:cover;object-position:50% 32%;
+  border:4px solid var(--surface);box-shadow:0 8px 22px rgba(8,12,30,.24);background:var(--hibou-ciel)}
+
+/* ---------- le ciel animé de tous les bandeaux (maquette : des étoiles qui dérivent lentement) ----------
+   Les étoiles sont un motif de 240 px répété sur un calque plus grand que le bandeau ; on déplace le calque entier
+   (transform), ce que le téléphone fait sans redessiner : bien plus léger qu'animer background-position. */
+.banniere-matiere,.banniere-chapitre{isolation:isolate}
+.banniere::before,.banniere-matiere::before,.banniere-chapitre::before{content:"";position:absolute;inset:-240px;z-index:-1;
+  pointer-events:none;opacity:.85;background-size:240px 240px;
+  background-image:radial-gradient(1.4px 1.4px at 24px 36px,#fff,transparent 60%),radial-gradient(1px 1px at 96px 120px,#dfe8ff,transparent 60%),
+    radial-gradient(1.6px 1.6px at 168px 54px,#fff,transparent 60%),radial-gradient(1px 1px at 210px 190px,#ffe9c2,transparent 60%),
+    radial-gradient(1.2px 1.2px at 60px 214px,#fff,transparent 60%),radial-gradient(1px 1px at 134px 168px,#cfe0ff,transparent 60%)}
+@media (prefers-reduced-motion: no-preference){
+  .banniere::before,.banniere-matiere::before,.banniere-chapitre::before{animation:ciel-derive 90s linear infinite}
+  .banniere-dessin .illustration{animation:dessin-flotte 16s ease-in-out infinite}
+}
+@keyframes ciel-derive{from{transform:translate3d(0,0,0)}to{transform:translate3d(-240px,240px,0)}}
+@keyframes dessin-flotte{0%,100%{transform:translate3d(0,5px,0) scale(1.06)}50%{transform:translate3d(0,-5px,0) scale(1.06)}}
+/* Sur ordinateur, la page garde de la place en bas : on peut toujours faire défiler ce que le hibou du coin recouvre. */
+@media (min-width: 1101px){.coquille-contenu{padding-bottom:120px}}

@@ -1,6 +1,6 @@
 # Dev-app — organisation et travail restant (MathNexus)
 
-Dec 3, 2026 · @MathNexus · mis à jour le 16 décembre 2026 (plan du 16 décembre : lots 26 à 30, format 4 des paquets ;
+Dec 3, 2026 · @MathNexus · mis à jour le 21 décembre 2026 (refonte visuelle, lots 31 à 35 ; plan du 16 décembre : lots 26 à 30, format 4 des paquets ;
 avant : refonte, lots 17 à 22 ; lots 23 à 25)
 
 **Plan du 16 décembre 2026.** Après l'analyse d'expert (document « Analyse d'expert — pédagogie, plateforme, sécurité »
@@ -105,7 +105,7 @@ CLAUDE.md : ils vivent dans les dépôts et changent à chaque session.
 - **Demander seulement le changement** plutôt que tout régénérer.
 - **Le bon modèle pour la bonne tâche** ; **ne pas mélanger** contenu et code.
 
-## État (mis à jour le 16 décembre 2026)
+## État (mis à jour le 21 décembre 2026)
 
 La V1 tourne en production sur **https://app.mathnexus.net** (serveur Contabo, Docker Compose : API, PostgreSQL 16,
 Redis, Caddy, worker et Beat Celery) ; Vercel est en pause (projets et base Neon gardés, rien de supprimé).
@@ -113,9 +113,9 @@ Redis, Caddy, worker et Beat Celery) ; Vercel est en pause (projets et base Neon
 | Élément | État |
 | --- | --- |
 | Plateforme, `main` | Tous les lots de la V1, de la refonte et les lots 23 à 30 livrés, dépendances à jour ; déploiement automatique vert après chaque fusion |
-| Tests | 509 serveur (SQLite et PostgreSQL 16), 208 Vitest (dont toutes les formules des parcours passées dans KaTeX), tests de déploiement ; CI verte |
+| Tests | 509 serveur (SQLite et PostgreSQL 16), 233 Vitest (dont toutes les formules des parcours passées dans KaTeX), tests de déploiement ; CI verte |
 | Dépendances | Django 5.2 LTS + DRF 3.18, Python 3.13, Node 24 LTS ; Dependabot ne propose plus les montées de Python et de Node (faites à la main) |
-| Interface | Coquille à barre latérale fixe et onglets du téléphone, illustrations SVG par chapitre, accueils élève, prof et admin, bibliothèque, publication en 4 étapes, gestion des comptes élèves ; logo MathNexus en SVG ; connexion et inscription avec la constellation des sciences |
+| Interface | Coquille à barre latérale fixe et onglets du téléphone, illustrations SVG par chapitre, accueils élève, prof et admin, bibliothèque, publication en 4 étapes, gestion des comptes élèves ; logo MathNexus en SVG ; connexion et inscription avec la constellation des sciences ; refonte visuelle du 21 décembre (thème du jour et du soir, 4 tailles d'écran, hibou réel en grand, ciel animé) |
 | Sécurité | Sessions selon le rôle (admin et profs : 30 min sans activité, 12 h au plus ; élèves : 7 j, 30 j) et « Déconnecter mes autres appareils » ; TOTP prêt (obligatoire avec `TOTP_OBLIGATOIRE=1`) ; profs limités à leurs matières ; `docs/securite/` : modèle de menaces, revue ASVS 2, compte rendu publiable |
 | Format des paquets | **Format 4** (exercices, graphiques, constructions, savoir-faire, rattrapage) ; formats 1 à 3 toujours acceptés ; emplacement vidéo `data-composant="video"` |
 | Moteur | v0.6.0 : `importer` (migration), `envoyer` (API d'import), `pdf` (XeLaTeX), workflow réutilisable ; 272 tests |
@@ -178,6 +178,25 @@ Toutes faites.
   nom, téléphone, mineur et parent, changer de classe, suspendre, archiver, supprimer définitivement, mot de passe
   provisoire envoyé par WhatsApp ; « Mot de passe oublié ? » (demande à l'admin) ; session perdue détectée partout ;
   menu Affichage qui se ferme seul.
+
+## La refonte visuelle, en lots (21 décembre 2026)
+
+Demandée par Alseny, hors feuille de route. Maquette validée : « MathNexus — refonte visuelle, 3 directions »
+(direction B « Papier et ciel » le jour, A « Nuit du Sahel » le soir, un vrai hibou filmé).
+
+- [x] **Lot 31** (PR #70) — couleurs du jour et du soir, polices Atkinson Hyperlegible Next et Fraunces.
+- [x] **Lot 32** (PR #70) — quatre tailles d'écran : téléphone, tablette (colonne d'icônes), portable, grand écran ;
+  tableaux qui défilent dans leur cadre.
+- [x] **Lot 33** (PR #70) — quatre scènes animées (gravitation, oscillations, division cellulaire, radioactivité), le lien
+  maths-sciences sur chaque chapitre, « Le lien du jour » sur l'accueil élève.
+- [x] **Lot 34** (PR #70) — le hibou réel en clip (5 s, sans son), dans une petite fenêtre.
+- [~] **Lot 35** (branche `lot-35-hibou-en-grand`, à fusionner par Alseny) — après son essai : le hibou n'était qu'une
+  petite fenêtre et les fonds animés de la maquette ne se voyaient pas. Fait : **le hibou en grand**, en fond de la
+  connexion, du bandeau d'accueil élève, des félicitations et de la page introuvable ; sa photo dans les écrans vides de
+  l'élève ; **le hibou du coin** en bas à droite sur ordinateur (raccourcis de l'espace, pas de chat) ; **ciel étoilé qui
+  dérive** sur tous les bandeaux ; la constellation des sciences reste la scène de l'inscription. Reste : relire les pages
+  prof et admin aux 4 tailles, jour et soir ; décider si de vraies vidéos par matière remplacent les dessins animés
+  (environ 2 900 crédits ElevenLabs par clip de 5 s) ; d'autres clips du hibou (bravo, réflexion).
 
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après
 les gestes : la session n'atteint pas le domaine), une restauration de sauvegarde a réussi (fait), et chaque écran de

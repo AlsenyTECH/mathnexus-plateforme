@@ -30,7 +30,7 @@ export function PageMotDePasseOublie() {
   }
 
   return (
-    <CadreNexus>
+    <CadreNexus scene="hibou" parole="Ça arrive. On va arranger ça.">
       <form className="carte-formulaire" onSubmit={envoyer}>
         <h1>Mot de passe oublié</h1>
         {reponse ? (

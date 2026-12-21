@@ -4,9 +4,8 @@ import { surveillerRappels } from '../pwa'
 import { api } from '../api/client'
 import type { AujourdhuiDonnees, Felicitation, Indicateur, ObjectifDonnees, Rappel, ResumeParcours, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
 import { aReprendre, etatCarte } from '../catalogue'
-import { Decor } from '../composants/Decor'
 import { choisirIllustration, Illustration, IllustrationParcours, LigneLien } from '../illustrations'
-import { Hibou } from '../composants/Hibou'
+import { HibouFond } from '../composants/Hibou'
 import { choisirDuTour, compteurVisite } from '../lienDuJour'
 import { matieresDe } from '../matieres'
 import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
@@ -60,7 +59,10 @@ export function CourbeNotes({ notes, moyenne }: { notes: TableauEleveDonnees['no
 export function Felicitations({ liste }: { liste: Felicitation[] }) {
   if (liste.length === 0) return null
   return (
-    <div className="encart felicitations" role="status">
+    <div className="felicitations fond-hibou" role="status">
+      {/* Lot 35 : le hibou en grand, à droite ; le texte reste du vrai texte, annoncé aux lecteurs d'écran. */}
+      <HibouFond />
+      <p className="felicitations-titre">Bravo !</p>
       {liste.map((f) => <p key={f.type}><span aria-hidden="true">{f.type === 'objectif' ? '🎯 ' : f.type === 'note' ? '⭐ ' : '🔥 '}</span>{f.texte}</p>)}
     </div>
   )
@@ -122,16 +124,16 @@ export function ObjectifSemaine({ groupe, objectif, change }: { groupe: string; 
 function BanniereAccueil({ groupe, prenom, aFaire, parcours, action }: { groupe: string; prenom: string; aFaire: number; parcours: ResumeParcours[]; action?: ReactNode }) {
   const r = aReprendre(parcours)
   return (
-    <section className="banniere banniere-accueil" aria-labelledby="titre-bonjour">
-      <Decor />
+    <section className="banniere banniere-accueil fond-hibou" aria-labelledby="titre-bonjour">
+      {/* Lot 35 : le hibou en grand, en fond du bandeau (plus une petite fenêtre dans un coin). */}
+      <HibouFond />
       <div className="banniere-accueil-texte">
         <p className="banniere-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         <h1 id="titre-bonjour" className="cadre-titre">Bonjour {prenom}</h1>
         <p>{aFaire ? `${aFaire} chose${aFaire > 1 ? 's' : ''} à faire aujourd'hui.` : "Rien d'urgent aujourd'hui : avance à ton rythme."}</p>
+        <p className="hibou-parole"><span className="sr-only">Le hibou de MathNexus : </span>{aFaire ? "On s'y met ? Commence par le plus court." : 'Tout est à jour. Avance à ton rythme.'}</p>
         {action}
       </div>
-      {/* Lot 34 : le hibou, entre le bonjour et le chapitre à reprendre. */}
-      <Hibou parole={aFaire ? "On s'y met ? Commence par le plus court." : 'Tout est à jour. Avance à ton rythme.'} />
       {r?.reprendre && (
         <Link className="reprendre-carte" to={`/classe/${groupe}/${r.slug}/${r.reprendre.cle}`}>
           <span className="reprendre-vignette"><IllustrationParcours p={r} /></span>

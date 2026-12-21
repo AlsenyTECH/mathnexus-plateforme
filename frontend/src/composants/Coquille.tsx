@@ -10,6 +10,7 @@ import { classeDeLAdresse, espaceDe, espacesPour, liensPour, lienActif, NOMS_ESP
 import { Decor } from './Decor'
 import { SymboleMathNexus } from './Logo'
 import { ReglagesAffichage } from './communs'
+import { HibouCoin } from './Hibou'
 
 // Chargé à la demande (lot 15) : le bandeau « En direct » interroge le serveur toutes les 15 s dans une classe.
 const BandeauDirectDiffere = lazy(() => import('../pages/Direct').then((m) => ({ default: m.BandeauDirect })))
@@ -161,6 +162,9 @@ export function Coquille({ children, titre }: { children: ReactNode; titre?: str
           {children}
         </main>
       </div>
+
+      {/* Lot 35 : le hibou du coin, sur ordinateur ; pas en mode présentation (il gênerait au tableau). */}
+      {!params.has('projeter') && <HibouCoin liens={liens.slice(0, 4)} parole={espace === 'admin' || espace === 'prof' ? 'Je veille. Où allons-nous ?' : 'Je suis là. Où veux-tu aller ?'} />}
 
       {liens.length > 0 && (
         <nav className="onglets-bas" aria-label="Navigation rapide">

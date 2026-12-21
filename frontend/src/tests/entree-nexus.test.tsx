@@ -40,8 +40,9 @@ describe('lot 23 : pages de connexion et d’inscription', () => {
     expect(screen.getByRole('button', { name: 'Créer mon compte' })).toBeTruthy()
   })
 
+  // Lot 35 : la connexion montre le hibou en grand ; la constellation reste la scène de l'inscription.
   it('la constellation relie les mathématiques aux huit sciences, et reste cachée aux lecteurs d’écran', () => {
-    const { container } = page(<Connexion />)
+    const { container } = page(<Inscription />)
     const dessin = container.querySelector('svg.constellation')!
     expect(dessin.getAttribute('aria-hidden')).toBe('true')
     const noms = [...dessin.querySelectorAll('.nexus-nom')].map((t) => t.textContent)

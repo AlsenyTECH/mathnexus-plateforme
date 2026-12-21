@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Cadre, Chargement, Protege } from './composants/communs'
+import { HibouFond } from './composants/Hibou'
 import { AucuneClasse, Attente, ChoisirClasse, Connexion, Inscription, MotDePasse } from './pages/Entree'
 import { FournisseurSession, routePour, useSession } from './session'
 import { Guide } from './pages/Guide'
@@ -46,8 +47,15 @@ function Accueil() {
 
 function Introuvable() {
   return (
-    <Cadre titre="Page introuvable">
-      <p className="encart">Cette page n'existe pas.</p>
+    <Cadre>
+      {/* Lot 35 : le hibou en grand, et un chemin pour repartir. */}
+      <section className="banniere introuvable fond-hibou" aria-labelledby="titre-introuvable">
+        <HibouFond />
+        <h1 id="titre-introuvable" className="cadre-titre">Page introuvable</h1>
+        <p className="hibou-parole"><span className="sr-only">Le hibou de MathNexus : </span>Même moi, je ne vois rien ici.</p>
+        <p>Cette page n'existe pas, ou elle a changé d'adresse.</p>
+        <Link className="btn" to="/">Revenir à l'accueil</Link>
+      </section>
     </Cadre>
   )
 }

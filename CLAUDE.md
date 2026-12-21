@@ -327,6 +327,15 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   dessin, sur le bandeau du chapitre), « Le lien du jour » sur l'accueil élève (`lienDuJour.ts`, change à chaque visite).
   **34** : le **hibou** (`composants/Hibou.tsx`, `hibou.ts`, `public/hibou/` : clip réel de 5 s sans son, WebM 53 Ko,
   MP4 65 Ko, image fixe 26 Ko) sur la connexion et l'accueil élève. Tout le nouveau style est dans `style/refonte.css`.
+- [~] **Lot 35** (21/12, après l'essai d'Alseny ; branche `lot-35-hibou-en-grand`, **à fusionner par Alseny**) : **le hibou
+  en grand**. `HibouFond` (fond de son parent : connexion, bandeau d'accueil élève, félicitations, page introuvable),
+  `HibouCoin` (rond animé en bas à droite au-delà de 1100 px, monté par la coquille ; ouvre les raccourcis de l'espace,
+  pas de chat), `Vide hibou` (photo, écrans vides de l'élève) ; `hibou.ts` : `choisirClip` (grand clip 1280 × 720,
+  108 Ko en WebM, au-delà de 760 px hors 3G ; petit 640 × 360, 47 Ko, sinon), `coinPermis`. `CadreNexus scene="hibou"`
+  pour la connexion et « Mot de passe oublié ? » ; l'inscription garde la constellation. Ciel étoilé qui dérive sur tous
+  les bandeaux (`ciel-derive`, calque déplacé par `transform`). Style : fin de `style/refonte.css` (« lot 35 »),
+  couleur `--hibou-ciel`. Service worker v4. **Reste du lot 35** : relire les pages prof et admin aux 4 tailles, jour
+  et soir.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -601,3 +610,23 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   joue). **Reste à faire** : le hibou dans les écrans vides, les félicitations et les erreurs ; d'autres scènes
   (optique, chimie, électricité) quand les chapitres existeront ; d'autres clips du hibou (bravo, réflexion) ; relire
   les 20 pages une à une sur une vraie tablette ; resynchroniser `docs/DEV-APP.md` et le document Dev-app du projet.
+- 2026-12-21 (lot 35) — Remarques d'Alseny après essai : « je n'ai pas vu ce qu'il y avait dans la maquette » et « le
+  hibou, je le vois en petit : l'idée, c'est de l'avoir en grand, qu'il soit même le fond de certaines pages », avec un
+  petit hibou animé en bas à droite sur ordinateur, à la place habituelle d'une aide. Constat, maquette et code côte à
+  côte : la maquette validée montrait le hibou posé en grand sur la scène de connexion et un ciel animé sur la moitié
+  de l'écran ; le lot 34 l'avait mis dans une fenêtre de 150 px, et les scènes du lot 33 ne se déclenchent sur aucun
+  chapitre actuel. **Leçon : un écart avec une maquette validée se demande avant de coder, il ne se note pas après.**
+  Décisions : le clip d'origine (720p, 16:9, déjà payé) est réencodé en grand, **aucun crédit dépensé** ; son ciel de
+  nuit sert de fond, donc pas de détourage ni de vidéo transparente (absente de Safari) ; dans un bandeau, le clip est
+  décalé de 26 % vers la droite et son bord se fond dans le bleu mesuré sur l'image (`--hibou-ciel`) : texte à
+  gauche, hibou à droite ; sur téléphone, le hibou passe au-dessus du texte ; la connexion prend le hibou et
+  l'inscription garde la constellation du lot 23 (rien de ce qu'Alseny avait demandé n'est retiré) ; le hibou du coin
+  ouvre les liens du menu, sans chat ni requête (l'IA reste éteinte, V3) et disparaît en mode présentation ; les écrans
+  vides montrent la photo et non le clip (plusieurs par page) ; fonds en dessins animés, les vraies vidéos par matière
+  attendent l'accord d'Alseny (crédits). Supposé faute de réponse au QCM : hibou côté élève pour les écrans vides,
+  clip actuel pour les félicitations, captures par la session. Vérifié : `tsc -b`, 233 tests Vitest (10 nouveaux,
+  `tests/lot35.test.tsx`, écrits avant), construction, captures sur une plateforme locale (connexion, inscription,
+  accueil, carnet, page introuvable, chapitre, accueil admin ; téléphone, tablette, portable, grand écran ; jour et
+  soir ; les deux clips jouent, aucune erreur dans la console). Sécurité : aucune route, aucune donnée, aucune
+  dépendance ; fichiers servis par le même domaine (CSP inchangée). `docs/DEV-APP.md` et le document du projet
+  resynchronisés (lots 31 à 35). **Non fait** : relecture des pages prof et admin aux 4 tailles.

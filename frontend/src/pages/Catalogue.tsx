@@ -86,7 +86,7 @@ export function Catalogue({ groupe, parcours, sujets = [] }: { groupe: string; p
         </section>
       )}
 
-      {parcours.length === 0 && <Vide titre="Aucun parcours ouvert" texte="Ton prof ouvrira bientôt le premier chapitre de ta classe." />}
+      {parcours.length === 0 && <Vide hibou titre="Aucun parcours ouvert" texte="Ton prof ouvrira bientôt le premier chapitre de ta classe." />}
       {themes.map((t) => (
         <section key={t.nom} className="theme" aria-labelledby={`theme-${t.nom}`}>
           <h2 id={`theme-${t.nom}`}>{t.nom}</h2>
