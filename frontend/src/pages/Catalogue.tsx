@@ -1,3 +1,4 @@
+import { FondMatiere } from '../composants/FondMatiere'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { RessourceDoc, ResumeParcours } from '../api/types'
@@ -58,7 +59,7 @@ export function Catalogue({ groupe, parcours, sujets = [] }: { groupe: string; p
   return (
     <div className="catalogue">
       <section className="banniere banniere-matiere" style={{ background: `linear-gradient(120deg, ${assombrir(apparence.couleur, 0.62)} 0%, ${apparence.couleur} 100%)` }}>
-        <span className="banniere-dessin"><Illustration nom={apparence.illustration} couleur={apparence.couleur} forme="banniere" /></span>
+        <FondMatiere matiere={matiere}><Illustration nom={apparence.illustration} couleur={apparence.couleur} forme="banniere" /></FondMatiere>
         <div className="catalogue-tete">
           <p className="banniere-date">{matiere}{m ? ` · ${m.chapitres} chapitre${m.chapitres > 1 ? 's' : ''} · ${m.pct} % fait` : ''}</p>
           <h1 className="cadre-titre">Mes cours</h1>

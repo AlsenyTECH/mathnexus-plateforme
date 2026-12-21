@@ -341,6 +341,12 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   **Retour en arrière** : composant `Retour` (`communs.tsx`), vrai bouton de 44 px, dans le lecteur (ramène au chapitre ;
   flèche seule dans la barre du haut sur téléphone), la page d'un devoir et le carnet. Non relu : la correction d'une copie
   (aucune copie rendue dans la base d'essai).
+- [~] **Lot 36** (21/12, choix d'Alseny : de vraies vidéos par matière) : `fonds.ts` (`FONDS_VIDEO`, `fondVideo(matiere)` :
+  une ligne par clip, reconnu par des morceaux du nom de la matière), `composants/FondMatiere.tsx` (la vidéo si la matière
+  en a une, sinon le dessin), `ClipAdapte` (deux tailles, partagé avec le hibou), `public/fonds/<nom>{,-petit}.{webm,mp4,jpg}`,
+  service worker v5. Bandeaux concernés : « Mes cours » d'une matière, chapitre, classe du prof. **Fait : Sciences
+  physiques** (satellite en orbite, boucle aller-retour de 10 s, 280 Ko en WebM, 116 Ko sur téléphone). **Reste** :
+  Mathématiques, Informatique, Réseaux et sécurité, à générer sur vidIQ à partir du 28/12 (30 crédits le clip).
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -660,3 +666,15 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   sommaire. Trouvé en passant : `e2e/v1.mjs` ne passe plus depuis les lots 21 et 27 (noté dans « À reprendre »).
   Vérifié : 238 tests Vitest (5 nouveaux), construction, captures du lecteur et du carnet. **Reste à décider par
   Alseny** : fonds par matière en vraies vidéos (crédits) ou en dessins animés.
+- 2026-12-21 (lot 36) — Alseny : « oui je veux les vraies vidéos ». Budget vérifié avant de dépenser : 9 229 crédits
+  ElevenLabs restants jusqu'au 16/01 (un clip : 2 890 réels, 5 780 annoncés par l'estimation) ; vidIQ : 30 crédits le
+  clip, 10 en caisse, 150 rendus le 28/12. Choix d'Alseny en QCM : **un clip tout de suite sur ElevenLabs** (Sciences
+  physiques, pour juger le rendu), **les trois autres sur vidIQ le 28/12**, pour garder les crédits de voix de ses
+  vidéos de parcours. Décisions : la vidéo est celle de la **matière** (une par matière, pas une par chapitre : le coût
+  ne grandit pas avec les cours) ; elle remplace le dessin dans les bandeaux de la matière, mais la ligne du lien
+  maths-sciences reste ; le clip généré ne bouclait pas (le satellite s'éloigne) : boucle **aller puis retour** faite
+  avec ffmpeg, sans crédit ; voile sombre plus dense à gauche pour le texte ; mêmes règles que le hibou (image fixe
+  d'abord, petit fichier sur téléphone et en 3G, rien avec « Réduire les animations », l'économie de données ou la 2G).
+  Coût : 2 890 crédits. Vérifié : 243 tests Vitest (5 nouveaux, `tests/lot36.test.tsx`, écrits avant), construction,
+  captures du chapitre « Cinématique » (ordinateur, téléphone, grand écran le soir ; le clip joue). Aucune route, aucune
+  donnée, aucune dépendance.

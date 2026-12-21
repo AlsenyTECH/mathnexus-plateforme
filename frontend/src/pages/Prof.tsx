@@ -1,3 +1,4 @@
+import { FondMatiere } from '../composants/FondMatiere'
 import { MaitriseClasse } from './Maitrise'
 import { GestionSeries } from './Chapitre'
 import { TableauProfClasse, VueAujourdhui } from './Tableaux'
@@ -101,7 +102,7 @@ export function ClasseProf() {
     <Cadre>
       <nav className="fil" aria-label="Fil d'Ariane"><Link to="/prof">Mes classes</Link> › {g.donnees?.nom}</nav>
       <section className="banniere banniere-matiere" style={{ background: `linear-gradient(120deg, ${assombrir(ap.couleur, 0.62)} 0%, ${ap.couleur} 100%)` }}>
-        <span className="banniere-dessin"><Illustration nom={ap.illustration} couleur={ap.couleur} forme="banniere" /></span>
+        <FondMatiere matiere={matiere}><Illustration nom={ap.illustration} couleur={ap.couleur} forme="banniere" /></FondMatiere>
         <div className="catalogue-tete">
           <p className="banniere-date">{g.donnees?.mes_matieres?.join(' · ') || 'Classe'} · {eleves.length} élève{eleves.length > 1 ? 's' : ''}</p>
           <h1 className="cadre-titre">{g.donnees?.nom ?? '…'}</h1>
