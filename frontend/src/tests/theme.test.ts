@@ -28,6 +28,7 @@ const PAIRES: [string, string][] = [
   ['ink', 'paper'], ['ink', 'surface'], ['muted', 'paper'], ['muted', 'surface'], ['muted-2', 'surface'],
   ['pen', 'surface'], ['pen', 'paper'], ['pen', 'pen-bg'], ['btn-fg', 'pen'], ['prof', 'surface'], ['prof', 'prof-bg'],
   ['rouge', 'surface'], ['rouge', 'rouge-bg'], ['accent', 'accent-bg'],
+  ['accent', 'surface'], ['muted-2', 'paper'], ['ciel-texte', 'ciel-1'], ['ciel-texte', 'ciel-2'], ['ciel-or', 'ciel-2'], // lot 31
 ]
 
 describe('lot 12 : système de design', () => {
@@ -42,8 +43,16 @@ describe('lot 12 : système de design', () => {
     })
   }
 
-  it('le bleu de la maquette est la couleur principale', () => {
-    expect(bloc(':root{').pen.toLowerCase()).toBe('#1c3bb0')
+  it('lot 31 : sarcelle le jour, ambre le soir, jamais de noir ni de blanc purs pour le fond et le texte', () => {
+    const jour = bloc(':root{')
+    const soir = { ...jour, ...bloc(':root[data-theme="dark"]') }
+    expect(jour.pen.toLowerCase()).toBe('#0f5e63')
+    expect(soir.pen.toLowerCase()).toBe('#f2b54a')
+    for (const t of [jour, soir]) for (const nom of ['paper', 'ink']) expect(['#000000', '#ffffff']).not.toContain(t[nom].toLowerCase())
+  })
+
+  it('lot 31 : les deux blocs du soir (système et choix) portent les mêmes couleurs', () => {
+    expect(bloc(':root:not([data-theme="light"])')).toEqual(bloc(':root[data-theme="dark"]'))
   })
 
   it('le mode sombre suit le système, sauf choix contraire', () => {
@@ -51,7 +60,7 @@ describe('lot 12 : système de design', () => {
   })
 
   it('les polices sont servies par le serveur (CSP inchangée : aucune adresse externe)', () => {
-    for (const police of ['Inter', 'Space Grotesk']) expect(css).toContain(`font-family:'${police}'`)
+    for (const police of ['Atkinson Hyperlegible Next', 'Fraunces']) expect(css).toContain(`font-family:'${police}'`)
     expect(css).not.toMatch(/https?:\/\//)
     for (const m of css.matchAll(/url\((\/fonts\/[\w.-]+\.woff2)\)/g)) {
       expect(existsSync(resolve(process.cwd(), 'public' + m[1])), m[1]).toBe(true)

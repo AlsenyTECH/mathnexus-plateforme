@@ -3,14 +3,14 @@
    - /assets/* (noms à empreinte, jamais modifiés) : cache d'abord ;
    - /api/* et tout autre site : JAMAIS en cache (données personnelles, réponses toujours fraîches).
    Changer VERSION à chaque modification de ce fichier pour vider les anciens caches. */
-const VERSION = 'mathnexus-v2'   // v2 (lot 23) : nouveau logo et nouvelles icônes
+const VERSION = 'mathnexus-v3'   // v3 (lot 31) : nouvelles polices, hibou
 const COQUILLE = ['/', '/manifest.webmanifest', '/logo.svg', '/favicon.svg', '/icone-192.png', '/icone-512.png']
 
 self.strategie = function (url, mode, methode) {
   const u = new URL(url)
   if (methode !== 'GET' || u.origin !== self.location.origin || u.pathname.startsWith('/api/') || u.pathname.startsWith('/gestion/')) return 'reseau'
   if (mode === 'navigate') return 'page'
-  if (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/fonts/')) return 'cache-d-abord'
+  if (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/fonts/') || u.pathname === '/hibou/hibou.jpg') return 'cache-d-abord'
   return 'reseau'
 }
 

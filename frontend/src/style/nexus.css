@@ -10,7 +10,7 @@
 /* ---------- la scène ---------- */
 .nexus-scene{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;color:#fff;overflow:hidden;
   padding:28px clamp(24px,3.5vw,48px);box-sizing:border-box;
-  background:radial-gradient(circle at 50% 50%,#0f4a76 0%,#0a2c4b 38%,var(--nexus-nuit) 78%)}
+  background:radial-gradient(circle at 50% 46%,#2a4a86 0%,#17275a 42%,#0d1330 82%)}
 .nexus-haut{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .nexus-haut .reglages .btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);color:#fff}
 .nexus-mot{margin:0;font-family:var(--f-titre);font-weight:700;font-size:1.55rem;letter-spacing:.07em;text-transform:uppercase;line-height:1}

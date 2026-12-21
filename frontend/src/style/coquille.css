@@ -3,18 +3,21 @@
    src/tests/coquille.test.ts. */
 
 :root{
-  --lateral:272px;
-  --lateral-fond:#0f1736; --lateral-fond-2:#1a2766; --lateral-texte:#e8ecff; --lateral-discret:#b7c0e8;
-  --lateral-actif:rgba(255,255,255,.13); --lateral-survol:rgba(255,255,255,.07); --lateral-repere:#ffd166;
-  --fond-halo:rgba(47,85,228,.10); --fond-halo-2:rgba(15,110,120,.07);
+  --lateral:272px; --rail:92px;
+  /* Lot 31 : la barre est claire le jour (blanche, comme les cartes) et bleu nuit le soir. */
+  --lateral-fond:#ffffff; --lateral-fond-2:#ffffff; --lateral-texte:#16202a; --lateral-discret:#4a5864;
+  --lateral-fort:#16202a; --lateral-bord:#d3d8cf; --lateral-doux:#eef1ec;
+  --lateral-actif:#0f5e63; --lateral-actif-texte:#ffffff; --lateral-survol:#eef1ec; --lateral-repere:#a34a06;
+  --lateral-decor:0;
+  --fond-halo:rgba(15,94,99,.06); --fond-halo-2:rgba(163,74,6,.04);
   --r-carte:16px; --r-grand:20px;
-  --ombre:0 1px 2px rgba(16,26,61,.05),0 10px 30px rgba(16,26,61,.05);
-  --ombre-forte:0 2px 6px rgba(16,26,61,.06),0 18px 44px rgba(16,26,61,.10);
+  --ombre:0 1px 2px rgba(22,32,42,.05),0 10px 30px rgba(22,32,42,.05);
+  --ombre-forte:0 2px 6px rgba(22,32,42,.06),0 18px 44px rgba(22,32,42,.10);
 }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){--lateral-fond:#0a0f24;--lateral-fond-2:#121b44;--fond-halo:rgba(120,150,255,.10);--fond-halo-2:rgba(80,200,200,.06);--ombre:none;--ombre-forte:none}
+  :root:not([data-theme="light"]){--lateral-fond:#10162a;--lateral-fond-2:#161d36;--lateral-texte:#ece8dd;--lateral-discret:#aab2c9;--lateral-fort:#ffffff;--lateral-bord:#2b3557;--lateral-doux:#1d2540;--lateral-actif:#f2b54a;--lateral-actif-texte:#1b1404;--lateral-survol:#1d2540;--lateral-repere:#f2b54a;--lateral-decor:.9;--fond-halo:rgba(120,150,255,.10);--fond-halo-2:rgba(242,181,74,.05);--ombre:none;--ombre-forte:none}
 }
-:root[data-theme="dark"]{--lateral-fond:#0a0f24;--lateral-fond-2:#121b44;--fond-halo:rgba(120,150,255,.10);--fond-halo-2:rgba(80,200,200,.06);--ombre:none;--ombre-forte:none}
+:root[data-theme="dark"]{--lateral-fond:#10162a;--lateral-fond-2:#161d36;--lateral-texte:#ece8dd;--lateral-discret:#aab2c9;--lateral-fort:#ffffff;--lateral-bord:#2b3557;--lateral-doux:#1d2540;--lateral-actif:#f2b54a;--lateral-actif-texte:#1b1404;--lateral-survol:#1d2540;--lateral-repere:#f2b54a;--lateral-decor:.9;--fond-halo:rgba(120,150,255,.10);--fond-halo-2:rgba(242,181,74,.05);--ombre:none;--ombre-forte:none}
 
 body{background:
   radial-gradient(1100px 520px at 85% -10%,var(--fond-halo),transparent 70%),
@@ -37,43 +40,44 @@ body{background:
 /* ---------- barre latérale : collante, elle reste visible quand la page défile ---------- */
 .lateral{position:sticky;top:0;flex:0 0 var(--lateral);width:var(--lateral);height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;
   display:flex;flex-direction:column;gap:6px;padding:18px 14px 16px;box-sizing:border-box;color:var(--lateral-texte);
-  background:linear-gradient(170deg,var(--lateral-fond) 0%,var(--lateral-fond-2) 100%);isolation:isolate}
-.lateral-decor{position:absolute;inset:auto 0 0 0;height:340px;z-index:-1;pointer-events:none;opacity:.9;
+  background:linear-gradient(170deg,var(--lateral-fond) 0%,var(--lateral-fond-2) 100%);border-right:1px solid var(--lateral-bord);isolation:isolate}
+.lateral-decor{position:absolute;inset:auto 0 0 0;height:340px;z-index:-1;pointer-events:none;opacity:var(--lateral-decor);
   background:radial-gradient(260px 200px at 20% 100%,rgba(255,209,102,.16),transparent 70%),radial-gradient(240px 220px at 100% 70%,rgba(110,140,255,.22),transparent 70%)}
 .lateral::after{content:"";position:absolute;right:-60px;bottom:40px;width:220px;height:220px;border-radius:50%;z-index:-1;
-  border:1.5px dashed rgba(255,255,255,.10);box-shadow:0 0 0 34px rgba(255,255,255,.025),0 0 0 70px rgba(255,255,255,.02)}
+  border:1.5px dashed var(--lateral-bord);opacity:.7}
 .lateral-tete{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 14px}
-.lateral-fermer{display:none;width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.08);color:#fff;align-items:center;justify-content:center;cursor:pointer}
+.lateral-fermer{display:none;width:44px;height:44px;border-radius:12px;border:0;background:var(--lateral-doux);color:var(--lateral-texte);align-items:center;justify-content:center;cursor:pointer}
 .marque{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
 .marque.claire{color:#fff}
+.lateral .marque.claire{color:var(--lateral-texte)}
 .marque-logo{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:#fff;box-shadow:0 0 0 1px rgba(14,98,147,.15)}
 .marque-nom{font-family:var(--f-titre);font-weight:700;font-size:1.25rem;letter-spacing:-.01em}
 .marque:hover{color:inherit}
-.lateral-espaces{display:flex;flex-direction:column;gap:2px;padding:6px;margin:0 0 6px;border-radius:14px;background:rgba(255,255,255,.06)}
+.lateral-espaces{display:flex;flex-direction:column;gap:2px;padding:6px;margin:0 0 6px;border-radius:14px;background:var(--lateral-doux)}
 .lateral-espaces a{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:10px;color:var(--lateral-discret);text-decoration:none;font-size:.88rem;font-weight:500}
-.lateral-espaces a:hover{background:var(--lateral-survol);color:#fff}
-.lateral-espaces a[aria-current]{background:#fff;color:#14205a;font-weight:700}
+.lateral-espaces a:hover{background:var(--lateral-fond);color:var(--lateral-fort)}
+.lateral-espaces a[aria-current]{background:var(--lateral-fond);color:var(--lateral-fort);font-weight:700;box-shadow:0 0 0 1px var(--lateral-bord)}
 .lateral-rubrique{margin:10px 10px 4px;font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--lateral-discret)}
 .lateral-nav,.lateral-pied{display:flex;flex-direction:column;gap:2px}
 .lateral-nav a,.lateral-pied > a{position:relative;display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 12px;border-radius:12px;color:var(--lateral-texte);text-decoration:none;font-weight:500}
-.lateral-nav a:hover,.lateral-pied > a:hover{background:var(--lateral-survol);color:#fff}
-.lateral-nav a[aria-current="page"],.lateral-pied > a[aria-current="page"]{background:var(--lateral-actif);color:#fff;font-weight:700}
+.lateral-nav a:hover,.lateral-pied > a:hover{background:var(--lateral-survol);color:var(--lateral-fort)}
+.lateral-nav a[aria-current="page"],.lateral-pied > a[aria-current="page"]{background:var(--lateral-actif);color:var(--lateral-actif-texte);font-weight:700}
 .lateral-nav a[aria-current="page"]::before{content:"";position:absolute;left:-14px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--lateral-repere)}
-.lateral-pied{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}
+.lateral-pied{margin-top:auto;padding-top:14px;border-top:1px solid var(--lateral-bord)}
 .lateral-pied > a{min-height:42px;font-size:.92rem;color:var(--lateral-discret)}
-.profil{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px;border-radius:14px;background:rgba(255,255,255,.07)}
-.profil .avatar{flex:none;background:#ffd166;color:#3a2a00}
+.profil{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px;border-radius:14px;background:var(--lateral-doux)}
+.profil .avatar{flex:none;background:var(--lateral-actif);color:var(--lateral-actif-texte)}
 .profil-nom{flex:1;min-width:0;font-weight:600;font-size:.92rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
 .profil-nom small{display:block;font-weight:500;font-size:.78rem;color:var(--lateral-discret)}
 .profil-sortie{flex:none;width:40px;height:40px;border-radius:10px;border:0;background:transparent;color:var(--lateral-discret);display:grid;place-items:center;cursor:pointer}
-.profil-sortie:hover{background:rgba(255,255,255,.1);color:#fff}
-.lateral :focus-visible{outline-color:#ffd166}
+.profil-sortie:hover{background:var(--lateral-fond);color:var(--lateral-fort)}
+.lateral :focus-visible{outline-color:var(--lateral-repere)}
 .lateral-voile{display:none}
 .onglets-bas{display:none}
 
 /* ---------- pages publiques (connexion, inscription, guide) ---------- */
 .accueil-public{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;isolation:isolate;
-  background:linear-gradient(160deg,#0f1736 0%,#1b2a74 55%,#2443b8 100%);color:#fff}
+  background:linear-gradient(160deg,var(--ciel-1) 0%,var(--ciel-2) 100%);color:#fff}
 .accueil-public-decor{position:absolute;inset:0;z-index:-1;color:#fff;overflow:hidden}
 .accueil-public-decor .decor{width:100%;height:100%}
 .accueil-public-haut{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(18px,4vw,48px)}
@@ -87,7 +91,7 @@ body{background:
 
 /* ---------- bandeaux illustrés (en-têtes de pages) ---------- */
 .banniere{position:relative;overflow:hidden;border-radius:var(--r-grand);color:#fff;isolation:isolate;
-  background:linear-gradient(135deg,#1b2a74 0%,#2443b8 60%,#2f55e4 100%);padding:26px clamp(20px,3vw,34px);box-shadow:var(--ombre-forte)}
+  background:linear-gradient(150deg,var(--ciel-1) 0%,var(--ciel-2) 100%);padding:26px clamp(20px,3vw,34px);box-shadow:var(--ombre-forte)}
 .banniere .decor{position:absolute;inset:0;width:100%;height:100%;z-index:-1;color:#fff}
 .banniere h1,.banniere h2{color:#fff;margin:0}
 .banniere p{color:rgba(255,255,255,.88)}
@@ -100,8 +104,10 @@ body{background:
 .couverture-niveau{z-index:1}
 .couverture.grande{min-height:170px}
 
-/* ---------- le téléphone : barre en tiroir, onglets en bas ---------- */
-@media (max-width: 960px){
+/* ---------- le téléphone (jusqu'à 760 px) : barre en tiroir, onglets en bas ----------
+   Lot 32 : trois seuils pour toute l'application : 760 px (téléphone), 1100 px (tablette, voir refonte.css),
+   1500 px (grand écran). Entre 761 et 1100 px, la barre devient une colonne d'icônes. */
+@media (max-width: 760px){
   .lateral{position:fixed;inset:0 auto 0 0;z-index:60;width:min(86vw,320px);transform:translateX(-104%);transition:transform .22s ease;box-shadow:none}
   .lateral.ouvert{transform:none;box-shadow:0 0 50px rgba(0,0,0,.4)}
   .lateral-fermer{display:inline-flex}
@@ -173,16 +179,16 @@ body{background:
 .banniere-matiere{padding:28px clamp(22px,3vw,36px)}
 .banniere-matiere .catalogue-tete,.banniere-chapitre .chapitre-tete-corps{max-width:min(620px,62%)}
 .banniere-matiere .segments button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4);color:#fff}
-.banniere-matiere .segments button[aria-pressed="true"]{background:#fff;color:#14205a;border-color:#fff}
-.banniere-chapitre{background:#1c3bb0}
+.banniere-matiere .segments button[aria-pressed="true"]{background:#fff;color:#0f1836;border-color:#fff}
+.banniere-chapitre{background:var(--ciel-2)}
 .banniere-chapitre .chapitre-tete-corps{flex:1 1 auto;padding:28px clamp(22px,3vw,36px)}
 .banniere-chapitre h1{color:#fff;font-size:clamp(1.8rem,3.4vw,2.4rem)}
 .banniere-chapitre .discret,.banniere-chapitre .chapitre-chiffres,.banniere-chapitre .barre-texte{color:rgba(255,255,255,.88)}
-.banniere-chapitre .badge{background:rgba(255,255,255,.95);color:#14205a}
+.banniere-chapitre .badge{background:rgba(255,255,255,.95);color:#0f1836}
 .banniere-chapitre .barre-piste{background:rgba(255,255,255,.25)}
 .banniere-chapitre .barre-remplie{background:#fff}
-.banniere-chapitre .btn{background:#fff;border-color:#fff;color:#14205a}
-.banniere-chapitre .btn:hover{background:#eef1fb;color:#14205a}
+.banniere-chapitre .btn{background:#fff;border-color:#fff;color:#0f1836}
+.banniere-chapitre .btn:hover{background:#eef1ec;color:#0f1836}
 .banniere-chapitre .fil,.banniere-chapitre .fil a{color:rgba(255,255,255,.85)}
 @media (max-width: 760px){
   .banniere-matiere .catalogue-tete,.banniere-chapitre .chapitre-tete-corps{max-width:none}
@@ -247,7 +253,7 @@ form.objectif-semaine .btn{justify-self:start}
 
 /* ---------- écrans prof et admin (lot 21) ---------- */
 .raccourcis{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;position:relative;z-index:1}
-.banniere .raccourcis .btn{background:#fff;border-color:#fff;color:#14205a}
+.banniere .raccourcis .btn{background:#fff;border-color:#fff;color:#0f1836}
 .banniere .raccourcis .btn.ghost{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.45);color:#fff}
 .pile{display:grid;gap:18px}
 .grille-eleves{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:10px}

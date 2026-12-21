@@ -6,7 +6,7 @@ import type { DevoirEleve, EvaluationChapitre, RessourceDoc, Serie, Sommaire } f
 import { BarreProgression, Cadre, Chargement, MessageErreur, Onglets, useDonnees, Vide } from '../composants/communs'
 import { duree, etatCarte } from '../catalogue'
 import { numeroterEtapes } from '../utilitaires'
-import { assombrir, IllustrationParcours } from '../illustrations'
+import { assombrir, IllustrationParcours, choisirIllustration, LigneLien } from '../illustrations'
 import { BandeauVueEleve, useVue } from '../vueEleve'
 
 type Onglet = 'parcours' | 'series' | 'ressources' | 'evaluations'
@@ -36,6 +36,8 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe =
           </div>
           <h1>{s.titre}</h1>
           {s.description && <p className="discret">{s.description}</p>}
+          {/* Lot 33 : le lien entre ce chapitre et une autre science. */}
+          <LigneLien nom={choisirIllustration(s)} />
           <p className="chapitre-chiffres">
             {pluriel(s.nb_parties, 'partie')} · {pluriel(s.nb_etapes, 'étape')} · {pluriel(series.length, 'série d’exercices', 'séries d’exercices')} · {pluriel(evaluations.length, 'évaluation')}
           </p>

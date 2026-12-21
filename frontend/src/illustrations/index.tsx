@@ -4,12 +4,13 @@
  * tailles, rien à changer dans la CSP. Le choix du dessin se fait par le slug du parcours, puis par mots-clés du titre
  * et du thème, puis par matière (`choisirIllustration`, testée à part).
  */
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 
 export type NomIllustration =
   | 'complexes' | 'fonction' | 'suites' | 'suites-fonctions' | 'algebre' | 'cinematique' | 'dynamique'
   | 'complexite' | 'logique' | 'modulaire' | 'polynomes' | 'corps-finis' | 'elliptique' | 'reseau'
   | 'probabilites' | 'espace' | 'exp-ln' | 'integrale' | 'onde' | 'arbre' | 'geometrie'
+  | 'gravitation' | 'oscillations' | 'division' | 'radioactivite' // lot 33 : scènes animées
 
 const B = 'rgba(255,255,255,.95)' // trait principal
 const B2 = 'rgba(255,255,255,.55)' // trait secondaire
@@ -23,6 +24,11 @@ export function normaliser(s: string): string {
 }
 
 const REGLES: [RegExp, NomIllustration][] = [
+  // Lot 33 : les scènes animées passent d'abord (« mouvement d'un satellite » est une scène, pas la cinématique).
+  [/gravitation|satellite|kepler/, 'gravitation'],
+  [/oscillat|pendule/, 'oscillations'],
+  [/division cellulaire|cellul|mitose/, 'division'],
+  [/radioactiv|nucleaire/, 'radioactivite'],
   [/complexite|algorithm/, 'complexite'],
   [/complexe/, 'complexes'],
   [/suites?[- ]et[- ]fonctions|suites-fonctions/, 'suites-fonctions'],
@@ -428,6 +434,50 @@ const DESSINS: Record<NomIllustration, () => ReactNode> = {
       {[[104, 134], [232, 112], [136, 26]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="5.5" fill={OR} />)}
     </>
   ),
+  // ---------- lot 33 : scènes animées (classes sc-* de style/refonte.css ; immobiles si « Réduire les animations ») ----------
+  gravitation: () => (
+    <>
+      <circle cx="200" cy="92" r="66" fill="none" stroke={B2} strokeWidth="1.3" strokeDasharray="4 7" />
+      <circle cx="200" cy="92" r="28" fill="#5c93e6" />
+      <circle cx="190" cy="82" r="11" fill="#a9cdff" fillOpacity=".7" />
+      {/* Le cercle invisible donne au groupe une boîte centrée sur la planète : il tourne autour d'elle. */}
+      <g className="sc-orbite">
+        <circle cx="200" cy="92" r="80" fill="none" />
+        <line x1="200" y1="62" x2="200" y2="46" stroke={OR} strokeWidth="1.6" strokeDasharray="3 4" />
+        <path d="M200 34 V48 M195 42 l5 7 l5 -7" fill="none" stroke="#ff9d7a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="182" y="21" width="11" height="8" fill="#7fb2ff" /><rect x="207" y="21" width="11" height="8" fill="#7fb2ff" />
+        <rect x="194" y="18" width="12" height="14" rx="2" fill={B} />
+      </g>
+    </>
+  ),
+  oscillations: () => (
+    <>
+      <path d="M196 14 H264" stroke={B} strokeWidth="4" strokeLinecap="round" />
+      <path d="M230 16 V118" stroke={B3} strokeWidth="1.2" strokeDasharray="3 6" />
+      <g className="sc-balance">
+        <circle cx="230" cy="14" r="112" fill="none" />
+        <line x1="230" y1="14" x2="230" y2="104" stroke={B} strokeWidth="2" />
+        <circle cx="230" cy="112" r="11" fill={OR} />
+      </g>
+      <path d="M20 122 H182" stroke={B3} strokeWidth="1" />
+      <path className="sc-trace" d="M20.0 96.0 L22.5 96.5 L25.0 98.0 L27.5 100.4 L30.0 103.6 L32.5 107.6 L35.0 112.1 L37.5 116.9 L40.0 122.0 L42.5 127.1 L45.0 131.9 L47.5 136.4 L50.0 140.4 L52.5 143.6 L55.0 146.0 L57.5 147.5 L60.0 148.0 L62.5 147.5 L65.0 146.0 L67.5 143.6 L70.0 140.4 L72.5 136.4 L75.0 131.9 L77.5 127.1 L80.0 122.0 L82.5 116.9 L85.0 112.1 L87.5 107.6 L90.0 103.6 L92.5 100.4 L95.0 98.0 L97.5 96.5 L100.0 96.0 L102.5 96.5 L105.0 98.0 L107.5 100.4 L110.0 103.6 L112.5 107.6 L115.0 112.1 L117.5 116.9 L120.0 122.0 L122.5 127.1 L125.0 131.9 L127.5 136.4 L130.0 140.4 L132.5 143.6 L135.0 146.0 L137.5 147.5 L140.0 148.0 L142.5 147.5 L145.0 146.0 L147.5 143.6 L150.0 140.4 L152.5 136.4 L155.0 131.9 L157.5 127.1 L160.0 122.0 L162.5 116.9 L165.0 112.1 L167.5 107.6 L170.0 103.6 L172.5 100.4 L175.0 98.0 L177.5 96.5 L180.0 96.0" pathLength={100} fill="none" stroke={MENTHE} strokeWidth="3" strokeLinecap="round" />
+    </>
+  ),
+  division: () => (
+    <>
+      <line key="l1-0" x1="160" y1="38" x2="100" y2="58" stroke={B3} strokeWidth="1.4" /><line key="l1-1" x1="160" y1="38" x2="220" y2="58" stroke={B3} strokeWidth="1.4" /><line key="l2-0" x1="100" y1="78" x2="70" y2="102" stroke={B3} strokeWidth="1.4" /><line key="l2-1" x1="100" y1="78" x2="130" y2="102" stroke={B3} strokeWidth="1.4" /><line key="l2-2" x1="220" y1="78" x2="190" y2="102" stroke={B3} strokeWidth="1.4" /><line key="l2-3" x1="220" y1="78" x2="250" y2="102" stroke={B3} strokeWidth="1.4" /><line key="l3-0" x1="70" y1="118" x2="55" y2="146" stroke={B3} strokeWidth="1.4" /><line key="l3-1" x1="70" y1="118" x2="85" y2="146" stroke={B3} strokeWidth="1.4" /><line key="l3-2" x1="130" y1="118" x2="115" y2="146" stroke={B3} strokeWidth="1.4" /><line key="l3-3" x1="130" y1="118" x2="145" y2="146" stroke={B3} strokeWidth="1.4" /><line key="l3-4" x1="190" y1="118" x2="175" y2="146" stroke={B3} strokeWidth="1.4" /><line key="l3-5" x1="190" y1="118" x2="205" y2="146" stroke={B3} strokeWidth="1.4" /><line key="l3-6" x1="250" y1="118" x2="235" y2="146" stroke={B3} strokeWidth="1.4" /><line key="l3-7" x1="250" y1="118" x2="265" y2="146" stroke={B3} strokeWidth="1.4" />
+      <g key="c0-0" className="sc-pulse" style={{ animationDelay: '0.00s' }}><circle cx="160" cy="26" r="12" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="162" cy="25" r="4.6" fill={MENTHE} /></g><g key="c1-0" className="sc-pulse" style={{ animationDelay: '0.45s' }}><circle cx="100" cy="68" r="10" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="102" cy="67" r="3.8" fill={MENTHE} /></g><g key="c1-1" className="sc-pulse" style={{ animationDelay: '0.45s' }}><circle cx="220" cy="68" r="10" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="222" cy="67" r="3.8" fill={MENTHE} /></g><g key="c2-0" className="sc-pulse" style={{ animationDelay: '0.90s' }}><circle cx="70" cy="110" r="8" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="72" cy="109" r="3.0" fill={MENTHE} /></g><g key="c2-1" className="sc-pulse" style={{ animationDelay: '0.90s' }}><circle cx="130" cy="110" r="8" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="132" cy="109" r="3.0" fill={MENTHE} /></g><g key="c2-2" className="sc-pulse" style={{ animationDelay: '0.90s' }}><circle cx="190" cy="110" r="8" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="192" cy="109" r="3.0" fill={MENTHE} /></g><g key="c2-3" className="sc-pulse" style={{ animationDelay: '0.90s' }}><circle cx="250" cy="110" r="8" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="252" cy="109" r="3.0" fill={MENTHE} /></g><g key="c3-0" className="sc-pulse" style={{ animationDelay: '1.35s' }}><circle cx="55" cy="152" r="6" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="56" cy="151" r="2.3" fill={MENTHE} /></g><g key="c3-1" className="sc-pulse" style={{ animationDelay: '1.35s' }}><circle cx="85" cy="152" r="6" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="86" cy="151" r="2.3" fill={MENTHE} /></g><g key="c3-2" className="sc-pulse" style={{ animationDelay: '1.35s' }}><circle cx="115" cy="152" r="6" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="116" cy="151" r="2.3" fill={MENTHE} /></g><g key="c3-3" className="sc-pulse" style={{ animationDelay: '1.35s' }}><circle cx="145" cy="152" r="6" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="146" cy="151" r="2.3" fill={MENTHE} /></g><g key="c3-4" className="sc-pulse" style={{ animationDelay: '1.35s' }}><circle cx="175" cy="152" r="6" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="176" cy="151" r="2.3" fill={MENTHE} /></g><g key="c3-5" className="sc-pulse" style={{ animationDelay: '1.35s' }}><circle cx="205" cy="152" r="6" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="206" cy="151" r="2.3" fill={MENTHE} /></g><g key="c3-6" className="sc-pulse" style={{ animationDelay: '1.35s' }}><circle cx="235" cy="152" r="6" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="236" cy="151" r="2.3" fill={MENTHE} /></g><g key="c3-7" className="sc-pulse" style={{ animationDelay: '1.35s' }}><circle cx="265" cy="152" r="6" fill="rgba(166,244,226,.18)" stroke={MENTHE} strokeWidth="1.8" /><circle cx="266" cy="151" r="2.3" fill={MENTHE} /></g>
+    </>
+  ),
+  radioactivite: () => (
+    <>
+      <path d="M40 16 V160 H304" fill="none" stroke={B2} strokeWidth="1.4" />
+      <path d="M40 95.0 H88.5 V160" fill="none" stroke={B3} strokeWidth="1.2" strokeDasharray="3 5" /><circle cx="88.5" cy="95.0" r="4" fill={OR} /><path d="M40 127.5 H137.0 V160" fill="none" stroke={B3} strokeWidth="1.2" strokeDasharray="3 5" /><circle cx="137.0" cy="127.5" r="4" fill={OR} />
+      <path className="sc-trace" d="M40 30.0 L44 37.2 L48 44.0 L52 50.5 L56 56.6 L60 62.3 L64 67.7 L68 72.9 L72 77.7 L76 82.3 L80 86.6 L84 90.7 L88 94.5 L92 98.2 L96 101.6 L100 104.8 L104 107.9 L108 110.8 L112 113.5 L116 116.1 L120 118.5 L124 120.8 L128 123.0 L132 125.1 L136 127.0 L140 128.8 L144 130.6 L148 132.2 L152 133.8 L156 135.2 L160 136.6 L164 137.9 L168 139.1 L172 140.3 L176 141.4 L180 142.4 L184 143.4 L188 144.3 L192 145.2 L196 146.0 L200 146.8 L204 147.5 L208 148.2 L212 148.9 L216 149.5 L220 150.1 L224 150.6 L228 151.1 L232 151.6 L236 152.1 L240 152.5 L244 152.9 L248 153.3 L252 153.7 L256 154.1 L260 154.4 L264 154.7 L268 155.0 L272 155.3 L276 155.5 L280 155.8 L284 156.0 L288 156.2 L292 156.4" pathLength={100} fill="none" stroke={MENTHE} strokeWidth="3" strokeLinecap="round" />
+      <circle key="g0" className="sc-fuite" cx="238" cy="44" r="3.4" fill="#ff9d7a" style={{ '--dx': '40px', '--dy': '-22px', animationDelay: '0.0s' } as CSSProperties} /><circle key="g1" className="sc-fuite" cx="238" cy="44" r="3.4" fill="#ff9d7a" style={{ '--dx': '44px', '--dy': '16px', animationDelay: '0.5s' } as CSSProperties} /><circle key="g2" className="sc-fuite" cx="238" cy="44" r="3.4" fill="#ff9d7a" style={{ '--dx': '-10px', '--dy': '-36px', animationDelay: '1.0s' } as CSSProperties} /><circle key="g3" className="sc-fuite" cx="238" cy="44" r="3.4" fill="#ff9d7a" style={{ '--dx': '26px', '--dy': '36px', animationDelay: '1.5s' } as CSSProperties} /><circle key="g4" className="sc-fuite" cx="238" cy="44" r="3.4" fill="#ff9d7a" style={{ '--dx': '-38px', '--dy': '-8px', animationDelay: '2.0s' } as CSSProperties} />
+      <circle cx="238" cy="44" r="14" fill="#c9566b" /><circle cx="232" cy="40" r="5" fill="#e8a0ac" /><circle cx="243" cy="48" r="5" fill="#8f2f44" /><circle cx="241" cy="38" r="4" fill="#e8a0ac" />
+    </>
+  ),
 }
 
 /** Assombrit une couleur #rrggbb (pour le dégradé de fond). */
@@ -472,3 +522,49 @@ export function IllustrationParcours({ p, forme }: { p: { slug: string; titre: s
 }
 
 export const NOMS_ILLUSTRATIONS = Object.keys(DESSINS) as NomIllustration[]
+
+/**
+ * Lot 33 : le « nexus » de chaque dessin, c'est-à-dire le lien entre les mathématiques et une autre science.
+ * Pour un chapitre de sciences : les maths qui sont derrière. Pour un chapitre de maths : la science où elles servent.
+ * Formules en caractères Unicode (pas de KaTeX : la ligne s'affiche aussi à l'accueil, qui reste léger).
+ */
+export type Lien = { sens: 'derriere' | 'sert'; domaine?: string; phrase: string; formule: string }
+export const LIENS: Record<NomIllustration, Lien> = {
+  complexes: { sens: 'sert', domaine: 'électricité', phrase: "l'impédance d'un circuit en courant alternatif", formule: 'Z = R + jLω' },
+  fonction: { sens: 'sert', domaine: 'économie', phrase: 'trouver le coût le plus bas', formule: 'f′(x) = 0' },
+  suites: { sens: 'sert', domaine: 'biologie', phrase: 'une population de bactéries qui double', formule: 'uₙ₊₁ = 2uₙ' },
+  'suites-fonctions': { sens: 'sert', domaine: 'physique', phrase: 'approcher une courbe par des termes simples', formule: 'sin x ≈ x − x³/6' },
+  algebre: { sens: 'sert', domaine: 'informatique', phrase: 'faire tourner une image', formule: 'X′ = AX' },
+  cinematique: { sens: 'derriere', phrase: 'la dérivée, qui donne la vitesse', formule: 'v = dx/dt' },
+  dynamique: { sens: 'derriere', phrase: 'les vecteurs, qui additionnent les forces', formule: 'ΣF = m·a' },
+  complexite: { sens: 'sert', domaine: 'informatique', phrase: "compter les opérations d'un tri", formule: 'n log n' },
+  logique: { sens: 'sert', domaine: 'électronique', phrase: "les circuits d'un processeur", formule: 'A ∧ B' },
+  modulaire: { sens: 'sert', domaine: 'cryptographie', phrase: 'le chiffrement RSA', formule: 'c = mᵉ mod n' },
+  polynomes: { sens: 'sert', domaine: 'télécommunications', phrase: 'les codes qui corrigent les erreurs de transmission', formule: 'P(x) = a₀ + a₁x + …' },
+  'corps-finis': { sens: 'sert', domaine: 'cryptographie', phrase: 'le chiffrement AES, qui calcule dans un corps à 256 éléments', formule: 'GF(2⁸)' },
+  elliptique: { sens: 'sert', domaine: 'cryptographie', phrase: 'les signatures numériques', formule: 'y² = x³ + ax + b' },
+  reseau: { sens: 'derriere', phrase: "l'arithmétique modulaire, qui protège les échanges", formule: 'gᵃ mod p' },
+  probabilites: { sens: 'sert', domaine: 'médecine', phrase: "la fiabilité d'un test de dépistage", formule: 'P(M | T)' },
+  espace: { sens: 'sert', domaine: 'astronomie', phrase: "repérer un point dans l'espace", formule: '(x ; y ; z)' },
+  'exp-ln': { sens: 'sert', domaine: 'physique', phrase: 'la décroissance radioactive', formule: 'N(t) = N₀ exp(−λt)' },
+  integrale: { sens: 'sert', domaine: 'physique', phrase: "le travail d'une force", formule: 'W = ∫ F dx' },
+  onde: { sens: 'derriere', phrase: 'le sinus et le cosinus', formule: 'y = A sin(ωt)' },
+  arbre: { sens: 'derriere', phrase: 'les arbres, qui classent et relient', formule: 'n sommets, n − 1 arêtes' },
+  geometrie: { sens: 'sert', domaine: 'architecture', phrase: 'vérifier un angle droit sur un chantier', formule: 'a² + b² = c²' },
+  gravitation: { sens: 'derriere', phrase: 'une force en inverse du carré de la distance', formule: 'F = G·m₁m₂ / r²' },
+  oscillations: { sens: 'derriere', phrase: 'le sinus et le cosinus', formule: 'x(t) = A cos(ωt + φ)' },
+  division: { sens: 'derriere', phrase: 'les suites géométriques', formule: 'uₙ = u₀ × 2ⁿ' },
+  radioactivite: { sens: 'derriere', phrase: 'la fonction exponentielle', formule: 'N(t) = N₀ exp(−λt)' },
+}
+
+/** La ligne du lien, en vrai texte : « Les maths derrière : … » ou « Ça sert en … : … », puis la formule. */
+export function LigneLien({ nom, className = 'lien-nexus' }: { nom: NomIllustration; className?: string }) {
+  const l = LIENS[nom]
+  return (
+    <p className={className}>
+      <span>{l.sens === 'derriere' ? 'Les maths derrière : ' : `Ça sert en ${l.domaine} : `}{l.phrase}</span>
+      <span className="lien-formule">{l.formule}</span>
+    </p>
+  )
+}
+
