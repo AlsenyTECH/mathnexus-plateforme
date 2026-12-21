@@ -1,6 +1,7 @@
 import { api, ErreurApi } from '../api/client'
 import { monter as monterEvaluation, type Services } from '../partages/evaluation.js'
 import '../partages/evaluation.css'
+import { servicesApercu } from './apercuEleve'
 import { nettoyer } from './nettoyage'
 
 /**
@@ -79,8 +80,17 @@ export function monterComposants(
   return () => demontages.forEach((demonter) => demonter())
 }
 
-/** Lot 9 : aperçu admin — chaque évaluation affichée en lecture seule, bonnes réponses cochées, explications. */
-export function monterApercus(racine: HTMLElement, version: string, rendre: (el: HTMLElement) => void): () => void {
+/**
+ * Lot 9 : aperçu admin — chaque évaluation affichée en lecture seule, bonnes réponses cochées, explications.
+ * Lot 37 : `eleve` — l'évaluation se passe comme un élève, corrigée dans le navigateur, sans rien enregistrer.
+ */
+export function monterApercus(racine: HTMLElement, version: string, rendre: (el: HTMLElement) => void, eleve = false): () => void {
+  if (eleve) {
+    const services = servicesApercu(version, rendre)
+    const demontages = Array.from(racine.querySelectorAll<HTMLElement>('[data-composant="evaluation"]'))
+      .map((element) => monterEvaluation(element, { cle: element.dataset.cle ?? '' }, services))
+    return () => demontages.forEach((demonter) => demonter())
+  }
   let actif = true
   racine.querySelectorAll<HTMLElement>('[data-composant="evaluation"]').forEach((element) => {
     const cle = element.dataset.cle ?? ''

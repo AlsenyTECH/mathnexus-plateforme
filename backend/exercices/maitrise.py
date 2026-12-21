@@ -77,3 +77,17 @@ def maitrise_classe(parcours, version, eleves):
         lignes.append({"cle": s.cle, "titre": s.titre, **compte, "reponses": reponses,
                        "reussite": round(100 * justes / reponses) if reponses else None})
     return lignes
+
+
+def maitrise_par_eleve(parcours, version, eleves):
+    """Lot 38 : {élève_id: {état: nombre de savoir-faire}} pour la grille de suivi du prof."""
+    eleves = list(eleves)
+    par_eleve = _resultats(parcours, eleves)
+    cles = list(version.savoir_faire.values_list("cle", flat=True))
+    resultat = {}
+    for e in eleves:
+        compte = dict.fromkeys(ETATS, 0)
+        for cle in cles:
+            compte[etat(par_eleve.get(e.id, {}).get(cle, []))] += 1
+        resultat[e.id] = compte
+    return resultat

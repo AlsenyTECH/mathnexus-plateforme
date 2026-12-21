@@ -522,3 +522,28 @@ export interface EleveAdmin {
   demande_mot_de_passe: boolean
   classes: { id: string; nom: string; statut: string }[]
 }
+
+/** Lot 38 : suivi d'un parcours dans une classe (GET groupes/<id>/parcours/<slug>/suivi/, relu toutes les 15 s). */
+export type EtatCase = 'pas_commencee' | 'en_cours' | 'validee' | 'rattrapage'
+export interface NoteSuivi { cle: string; titre: string; role: 'entree' | 'sortie' | 'evaluation'; sur_20: number | null; reussie: boolean | null; tentatives: number; le: string }
+export interface PointCourbe { le: string; sur_20: number | null; source: string }
+export interface LigneSuiviParcours {
+  id: string
+  prenom: string
+  nom: string
+  derniere_activite: string | null
+  en_ligne: boolean
+  validees: number
+  cases: Record<string, { etat: EtatCase; notes: NoteSuivi[] }>
+  moyenne_tests: number | null
+  moyenne_devoirs: number | null
+  maitrise: Partial<Record<'pas_commence' | 'en_cours' | 'fragile' | 'acquis', number>>
+  courbe: PointCourbe[]
+}
+export interface SuiviParcoursDonnees {
+  maintenant: string
+  etapes: { cle: string; titre: string; partie: string; rattrapage: boolean; evaluations: { cle: string; titre: string; role: string }[]; validees: number; moyenne: number | null }[]
+  eleves: LigneSuiviParcours[]
+  classe: { semaines: { debut: string; moyenne: number | null; etapes_validees: number }[]; moyenne: number | null }
+  en_ce_moment: { quand: string; eleve: string; type: string; texte: string }[]
+}

@@ -349,6 +349,15 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   service worker v5. Bandeaux concernés : « Mes cours » d'une matière, chapitre, classe du prof. **Fait : Sciences
   physiques** (satellite en orbite, boucle aller-retour de 10 s, 280 Ko en WebM, 116 Ko sur téléphone). **Reste** :
   Mathématiques, Informatique, Réseaux et sécurité, à générer sur vidIQ à partir du 28/12 (30 crédits le clip).
+- [x] **Lot 37** (21/12, demandé par Alseny) : relecture d'une version avec « Voir les corrigés » / « Voir comme un élève »
+  (`lecteur/apercuEleve.ts`) : en mode élève, les tests se passent avec le composant partagé, corrigés dans le navigateur à
+  partir de la route d'aperçu (admin seulement) ; aucune tentative, rien d'enregistré. Les exercices du format 4 restent en
+  aperçu complet.
+- [x] **Lot 38** (21/12, choix d'Alseny en QCM) : suivi d'un parcours dans une classe (`suivi/parcours.py`, route `suivi/`,
+  `pages/SuiviParcours.tsx`, à la place de l'ancien tableau de progression sur la page du parcours côté prof) : grille élèves ×
+  étapes (validée, en cours, rattrapage, pas commencée ; notes des tests sur 20), moyennes des tests (sortie et évaluations,
+  pas l'entrée) et des devoirs du parcours, maîtrise des savoir-faire, petite courbe par élève (agrandie au toucher), classe
+  semaine par semaine (moyenne et étapes validées par élève), « En ce moment » (24 h) ; relue toutes les 15 s (`useSondage`).
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -372,7 +381,7 @@ Pas en Version 1 : pgvector, paiement, préproduction, supervision payante.
 - **`frontend/e2e/v1.mjs` ne passe plus** (constaté le 21/12 sur une plateforme locale) : il date d'avant les lots 21 et
   27. « Donner du travail » est maintenant dans l'onglet « Devoirs » de la classe, et la séance du jour a changé d'écran
   (`.seance` n'existe plus). À remettre à jour avant de le relancer sur le domaine.
-- Tableau des résultats d'évaluation pour le prof (aujourd'hui dans l'admin Django seulement), avec la fiche élève.
+- Tableau des résultats d'évaluation pour le prof : fait par le lot 38 (grille), reste les questions les plus ratées par test.
 - Atelier Pyodide interactif : étape à part, dans une iframe isolée (sans les cookies de session), CSP adaptée.
   Animateur et mesure : quand leur code aura quitté Complexité pour le moteur.
 - `role` d'une évaluation (entrée, sortie) : informatif ; le test d'entrée pourrait un jour permettre de sauter l'étape.
@@ -695,3 +704,13 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   complexes, physique P1 et P2). Correctif : un paquet préchargé dont l'empreinte a déjà été reçue pour ce parcours
   n'est plus jamais réimporté. Test écrit avant (rouge, puis vert) ; suite serveur complète verte. Les bons contenus
   ont été renvoyés depuis `mathnexus-terminale` (tâche « Plateforme » relancée).
+- 2026-12-21 (lots 37 et 38) — Alseny, en relisant « Fonctions algébriques » : l'aperçu de relecture « donne tout » et n'a
+  « aucune interaction ». Lot 37 : le mode élève corrige dans le navigateur (l'admin a déjà le droit de lire les bonnes
+  réponses) plutôt que de créer des tentatives sur un brouillon (pas de groupe, rien à effacer ensuite). Puis « voir la
+  progression des élèves, leurs notes, l'évolution en temps réel » (QCM : grille d'abord, toutes les notes, mise à jour toute
+  seule, les trois courbes). Lot 38. Décisions : une seule route qui rend toute la page (relue toutes les 15 s, comme le
+  lot 15, sans WebSocket) ; rien de stocké ; dernière tentative de chaque test (une réussite après un échec se voit) ; le test
+  d'entrée est montré (« E ») mais hors des moyennes ; date d'un devoir = son rendu ; « en ligne » = activité de moins de
+  5 min (étape ouverte, test commencé ou fini) ; le détail d'un élève reste dans la page et renvoie à sa fiche. Vérifié :
+  4 tests serveur et 6 tests Vitest nouveaux, suites complètes vertes, captures sur une plateforme locale (grille, détail,
+  téléphone, test passé en relecture jusqu'à la correction), aucune erreur dans la console.

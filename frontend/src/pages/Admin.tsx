@@ -562,6 +562,8 @@ export function ApercuVersion() {
   }, [version])
   const [cle, setCle] = useState<string | null>(null)
   const etape = useDonnees(() => (cle ? api.get<{ titre: string; html: string; figures?: Figures; exercices?: EtatExercice[] }>(`admin/contenus/versions/${version}/etapes/${cle}/`) : Promise.resolve(undefined)), [version, cle])
+  // Lot 37 : « Voir comme un élève » (tests à passer, corrigés dans le navigateur) ou « Voir les corrigés ».
+  const [modeEleve, setModeEleve] = useState(false)
   async function publier() {
     await api.post(`admin/contenus/versions/${version}/publier/`)
     naviguer('/admin/contenus')
@@ -573,10 +575,15 @@ export function ApercuVersion() {
       {v.donnees?.statut === 'brouillon' && <PanneauRelecture v={v.donnees} publier={publier} />}
       {v.donnees?.statut === 'publiee' && <p className="encart">Version publiée : c’est celle que voient les élèves.</p>}
       <CouvertureVersion version={version} />
+      <div className="choix-apercu" role="group" aria-label="Façon de relire">
+        <button type="button" className={modeEleve ? 'btn ghost petit' : 'btn petit'} aria-pressed={!modeEleve} onClick={() => setModeEleve(false)}>Voir les corrigés</button>
+        <button type="button" className={modeEleve ? 'btn petit' : 'btn ghost petit'} aria-pressed={modeEleve} onClick={() => setModeEleve(true)}>Voir comme un élève</button>
+        {modeEleve && <span className="discret">Les tests se passent comme un élève ; rien n’est enregistré.</span>}
+      </div>
       <div className="chapitre-grille">
         <section className="lesson carte">
           {!cle && <p className="discret">Choisis une étape à droite pour la lire comme un élève.</p>}
-          {etape.donnees && <><h2>{etape.donnees.titre}</h2><Contenu html={etape.donnees.html} prefixeNotes="apercu" apercuVersion={version} figures={etape.donnees.figures} apercuExercices={etape.donnees.exercices} /></>}
+          {etape.donnees && <><h2>{etape.donnees.titre}</h2><Contenu key={modeEleve ? 'eleve' : 'corrige'} html={etape.donnees.html} prefixeNotes="apercu" apercuVersion={version} apercuEleve={modeEleve} figures={etape.donnees.figures} apercuExercices={etape.donnees.exercices} /></>}
         </section>
         <aside className="carte">
           {v.donnees?.parties.map((p) => (

@@ -146,6 +146,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST groupes/<id>/parcours/<slug>/etapes/<cle>/valider/` | élève | Valider l'étape |
 | `POST groupes/<id>/parcours/<slug>/ouverture/` | prof du groupe, admin | Ouvrir (ou refermer avec `"ouvrir": false`) des étapes |
 | `GET groupes/<id>/parcours/<slug>/progression/` | prof du groupe, admin | Tableau élèves × étapes validées |
+| `GET groupes/<id>/parcours/<slug>/suivi/` | prof de la matière, admin | Lot 38 : grille élèves × étapes (état, notes des tests sur 20), moyennes tests et devoirs, maîtrise, courbe par élève, évolution de la classe sur 8 semaines, « en ce moment » (24 h) ; relue toutes les 15 s par la page |
 | `GET public/parcours/<slug>/etapes/<cle>/` | public | Étapes de vitrine |
 | `GET groupes/<id>/parcours/<slug>/evaluations/<cle>/` | qui lit l'étape | Présentation (sans les questions) et ses tentatives |
 | `POST groupes/<id>/parcours/<slug>/evaluations/<cle>/tentatives/` | qui lit l'étape | Commencer, ou reprendre la tentative en cours |
