@@ -190,7 +190,7 @@ Demandée par Alseny, hors feuille de route. Maquette validée : « MathNexus �
 - [x] **Lot 33** (PR #70) — quatre scènes animées (gravitation, oscillations, division cellulaire, radioactivité), le lien
   maths-sciences sur chaque chapitre, « Le lien du jour » sur l'accueil élève.
 - [x] **Lot 34** (PR #70) — le hibou réel en clip (5 s, sans son), dans une petite fenêtre.
-- [~] **Lot 35** (branche `lot-35-hibou-en-grand`, à fusionner par Alseny) — après son essai : le hibou n'était qu'une
+- [~] **Lot 35** (PR #72, branche `lot-35-hibou-en-grand`, à fusionner par Alseny) — après son essai : le hibou n'était qu'une
   petite fenêtre et les fonds animés de la maquette ne se voyaient pas. Fait : **le hibou en grand**, en fond de la
   connexion, du bandeau d'accueil élève, des félicitations et de la page introuvable ; sa photo dans les écrans vides de
   l'élève ; **le hibou du coin** en bas à droite sur ordinateur (raccourcis de l'espace, pas de chat) ; **ciel étoilé qui

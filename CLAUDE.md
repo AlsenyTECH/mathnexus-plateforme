@@ -327,7 +327,7 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   dessin, sur le bandeau du chapitre), « Le lien du jour » sur l'accueil élève (`lienDuJour.ts`, change à chaque visite).
   **34** : le **hibou** (`composants/Hibou.tsx`, `hibou.ts`, `public/hibou/` : clip réel de 5 s sans son, WebM 53 Ko,
   MP4 65 Ko, image fixe 26 Ko) sur la connexion et l'accueil élève. Tout le nouveau style est dans `style/refonte.css`.
-- [~] **Lot 35** (21/12, après l'essai d'Alseny ; branche `lot-35-hibou-en-grand`, **à fusionner par Alseny**) : **le hibou
+- [~] **Lot 35** (21/12, après l'essai d'Alseny ; PR #72, branche `lot-35-hibou-en-grand`, **à fusionner par Alseny**) : **le hibou
   en grand**. `HibouFond` (fond de son parent : connexion, bandeau d'accueil élève, félicitations, page introuvable),
   `HibouCoin` (rond animé en bas à droite au-delà de 1100 px, monté par la coquille ; ouvre les raccourcis de l'espace,
   pas de chat), `Vide hibou` (photo, écrans vides de l'élève) ; `hibou.ts` : `choisirClip` (grand clip 1280 × 720,
