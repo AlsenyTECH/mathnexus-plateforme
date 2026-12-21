@@ -27,7 +27,7 @@ describe('lot 12 : préférences d’affichage', () => {
   })
 
   it('ignore une valeur inconnue et un stockage indisponible', () => {
-    localStorage.setItem('mathnexus:affichage', '{"theme":"rose","taille":"<script>"}')
+    localStorage.setItem('mathnexus:affichage', '{"theme":"violet-fluo","taille":"<script>"}')
     expect(lirePreferences()).toEqual({ theme: 'auto', taille: 'normal' })
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqué') })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('bloqué') })

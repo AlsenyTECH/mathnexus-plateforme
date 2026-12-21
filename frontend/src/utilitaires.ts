@@ -138,3 +138,9 @@ export function lireBareme(texte: string): { intitule: string; points: number }[
     return { intitule, points: n }
   })
 }
+
+/** Lot 39 : « +221770000000 » → « +221 77 000 00 00 » (les numéros d'ailleurs restent tels quels). */
+export function telephoneLisible(t: string): string {
+  const m = /^\+221(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(t)
+  return m ? `+221 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : t
+}

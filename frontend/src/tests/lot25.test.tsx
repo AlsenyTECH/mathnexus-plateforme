@@ -133,7 +133,7 @@ describe('menu Affichage', () => {
   it('se ferme par un clic ailleurs, par Échap et en changeant de page ; reste ouvert pendant les réglages', () => {
     render(<MemoryRouter initialEntries={['/']}><Routes><Route path="*" element={<Page />} /></Routes></MemoryRouter>)
     ouvrir()
-    fireEvent.click(screen.getByRole('button', { name: 'Sombre' }))
+    fireEvent.click(screen.getByRole('button', { name: /Nuit du Sahel/ }))
     expect(ouvert()).toBe(true)                                                   // on peut régler plusieurs choses
     fireEvent.pointerDown(screen.getByText('dehors'))
     expect(ouvert()).toBe(false)

@@ -358,6 +358,15 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   étapes (validée, en cours, rattrapage, pas commencée ; notes des tests sur 20), moyennes des tests (sortie et évaluations,
   pas l'entrée) et des devoirs du parcours, maîtrise des savoir-faire, petite courbe par élève (agrandie au toucher), classe
   semaine par semaine (moyenne et étapes validées par élève), « En ce moment » (24 h) ; relue toutes les 15 s (`useSondage`).
+- [x] **Lot 39** (21/12, demandé par Alseny) : **« Mon profil »** (`pages/Profil.tsx`, route `/compte/profil`, lien dans la
+  barre latérale et sur la carte du compte) : compte en lecture seule (« pour changer autre chose, demande à
+  l'administration »), changement du mot de passe par la route de la V1 `moi/mot-de-passe/` (ancien mot de passe vérifié,
+  8 caractères au moins, autres appareils déconnectés, journal), désormais limitée à 10 essais par heure
+  (`LIMITE_CHANGER_MOT_DE_PASSE`) ; **galerie de thèmes** (`themes.ts` : 12 thèmes, dont Noir, et 11 sombres tirés de
+  palettes libres MIT : Catppuccin, Tokyo Night, Rosé Pine, Dracula, Nord, Everforest, Gruvbox, Kanagawa, Solarized,
+  One Dark ; plus Aube, clair et doux) : `jetonsDe` en tire toutes les variables CSS, `preferences.ts` les pose sur la
+  page avec `data-theme` (base) et `data-palette` ; vignettes `composants/Themes.tsx` dans le profil et le menu Affichage ;
+  contrastes AA de chaque thème testés. Le panneau du hibou du coin se ferme au clic ailleurs.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -714,3 +723,17 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   5 min (étape ouverte, test commencé ou fini) ; le détail d'un élève reste dans la page et renvoie à sa fiche. Vérifié :
   4 tests serveur et 6 tests Vitest nouveaux, suites complètes vertes, captures sur une plateforme locale (grille, détail,
   téléphone, test passé en relecture jusqu'à la correction), aucune erreur dans la console.
+- 2026-12-21 (lot 39) — Demandes d'Alseny : changer son mot de passe dans son profil (le reste passe par l'admin), beaucoup
+  de jolis thèmes, surtout sombres, dont un noir (« regarde sur Internet »), et le panneau du hibou qui ne se fermait
+  qu'en recliquant dessus. Décisions : la route du mot de passe existait depuis la V1 (mot de passe provisoire) : on
+  l'expose dans une page « Mon profil » plutôt que d'en créer une autre, et on lui ajoute la limite d'essais qui
+  manquait (test écrit avant, rouge puis vert) ; les thèmes reprennent les palettes les plus utilisées en 2026 (recherche
+  web : Catppuccin, Tokyo Night, Rosé Pine, Dracula, Nord en tête), sous des noms français, couleurs éclaircies quand le
+  contraste ne passait pas (surtout les rouges) ; un thème est une **donnée** (`themes.ts`) et non une feuille de style :
+  une seule source pour l'application, les vignettes et les tests, aucune dépendance ; la base sombre ou claire reste
+  posée par `data-theme`, si bien que tout ce qui distinguait déjà le jour et le soir (blocs des leçons, cahier) suit ;
+  les variables passent par le style de la page (CSSOM, permis par la CSP) ; le choix reste sur l'appareil. Les bandeaux
+  du hibou et les vidéos de matière ne changent pas avec le thème. Vérifié : 268 tests Vitest (17 nouveaux, 2 anciens
+  mis à jour pour les nouveaux noms), suite serveur complète (4 nouveaux), construction, captures des 14 thèmes sur
+  l'accueil élève, du profil (ordinateur, téléphone) et du menu, panneau du hibou fermé au clic ailleurs, aucune erreur
+  dans la console.

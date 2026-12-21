@@ -174,6 +174,10 @@ class Moi(APIView):
 
 
 class ChangerMotDePasse(APIView):
+    # Lot 39 : 10 essais par heure et par compte. Sans limite, une session restée ouverte sur un téléphone prêté
+    # permettrait de deviner l'ancien mot de passe sans fin (ASVS 2.2.1).
+    throttle_scope = "changer_mot_de_passe"
+
     def post(self, request):
         s = ChangementMotDePasseSerializer(data=request.data, context={"request": request})
         s.is_valid(raise_exception=True)

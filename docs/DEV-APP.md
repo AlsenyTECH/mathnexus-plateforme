@@ -113,7 +113,7 @@ Redis, Caddy, worker et Beat Celery) ; Vercel est en pause (projets et base Neon
 | Élément | État |
 | --- | --- |
 | Plateforme, `main` | Tous les lots de la V1, de la refonte et les lots 23 à 30 livrés, dépendances à jour ; déploiement automatique vert après chaque fusion |
-| Tests | 509 serveur (SQLite et PostgreSQL 16), 245 Vitest (dont toutes les formules des parcours passées dans KaTeX), tests de déploiement ; CI verte |
+| Tests | 509 serveur (SQLite et PostgreSQL 16), 268 Vitest (dont toutes les formules des parcours passées dans KaTeX), tests de déploiement ; CI verte |
 | Dépendances | Django 5.2 LTS + DRF 3.18, Python 3.13, Node 24 LTS ; Dependabot ne propose plus les montées de Python et de Node (faites à la main) |
 | Interface | Coquille à barre latérale fixe et onglets du téléphone, illustrations SVG par chapitre, accueils élève, prof et admin, bibliothèque, publication en 4 étapes, gestion des comptes élèves ; logo MathNexus en SVG ; connexion et inscription avec la constellation des sciences ; refonte visuelle du 21 décembre (thème du jour et du soir, 4 tailles d'écran, hibou réel en grand, ciel animé) |
 | Sécurité | Sessions selon le rôle (admin et profs : 30 min sans activité, 12 h au plus ; élèves : 7 j, 30 j) et « Déconnecter mes autres appareils » ; TOTP prêt (obligatoire avec `TOTP_OBLIGATOIRE=1`) ; profs limités à leurs matières ; `docs/securite/` : modèle de menaces, revue ASVS 2, compte rendu publiable |
@@ -200,6 +200,10 @@ Demandée par Alseny, hors feuille de route. Maquette validée : « MathNexus �
 - [~] **Lot 36** (21 décembre, choix d'Alseny) — de vraies vidéos en fond des bandeaux, une par matière ; une matière sans
   vidéo garde son dessin animé. Fait : Sciences physiques (satellite en orbite, 2 890 crédits ElevenLabs). Reste :
   Mathématiques, Informatique, Réseaux et sécurité, sur vidIQ à partir du 28 décembre (30 crédits le clip).
+
+- [x] **Lot 39** (21 décembre, demandé par Alseny) — « Mon profil » (changer son mot de passe ; le reste passe par
+  l'admin), galerie de 14 thèmes (dont Noir et 11 thèmes sombres tirés de palettes libres : Catppuccin, Tokyo Night,
+  Rosé Pine, Dracula, Nord…), panneau du hibou fermé au clic ailleurs.
 
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après
 les gestes : la session n'atteint pas le domaine), une restauration de sauvegarde a réussi (fait), et chaque écran de

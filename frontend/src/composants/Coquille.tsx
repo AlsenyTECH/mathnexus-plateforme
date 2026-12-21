@@ -25,6 +25,7 @@ const TRACES: Record<Icone | 'menu' | 'guide' | 'sortie' | 'fermer' | 'echanger'
   parcours: 'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6M18 9a9 9 0 0 1-9 9',
   videos: 'M3 6h13v12H3zM16 10l5-3v10l-5-3',
   securite: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+  profil: 'M20 21v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   aujourdhui: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
   bibliotheque: 'M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z',
   menu: 'M4 7h16M4 12h16M4 17h16',
@@ -135,11 +136,15 @@ export function Coquille({ children, titre }: { children: ReactNode; titre?: str
         </nav>
         <div className="lateral-pied">
           {/* Lot 24 : pour tous (« Déconnecter mes autres appareils ») ; la double authentification reste réservée à l'admin et aux profs. */}
+          {/* Lot 39 : « Mon profil » (mot de passe, thème) ; la carte du compte, plus bas, y mène aussi. */}
+          <Link to="/compte/profil" aria-current={chemin === '/compte/profil' ? 'page' : undefined}><Pictogramme nom="profil" /><span>Mon profil</span></Link>
           <Link to="/compte/securite" aria-current={chemin === '/compte/securite' ? 'page' : undefined}><Pictogramme nom="securite" /><span>Sécurité du compte</span></Link>
           <Link to="/guide"><Pictogramme nom="guide" /><span>Aide et guide</span></Link>
           <div className="profil">
-            <span className="avatar" aria-hidden="true">{initiales(u.prenom, u.nom)}</span>
-            <span className="profil-nom">{u.prenom} {u.nom}<small>{u.est_admin ? 'Administrateur' : u.enseigne ? 'Prof' : 'Élève'}</small></span>
+            <Link to="/compte/profil" className="profil-lien" aria-label={`Mon profil : ${u.prenom} ${u.nom}`}>
+              <span className="avatar" aria-hidden="true">{initiales(u.prenom, u.nom)}</span>
+              <span className="profil-nom">{u.prenom} {u.nom}<small>{u.est_admin ? 'Administrateur' : u.enseigne ? 'Prof' : 'Élève'}</small></span>
+            </Link>
             <button type="button" className="profil-sortie" aria-label="Se déconnecter" title="Se déconnecter" onClick={() => void deconnecter()}>
               <Pictogramme nom="sortie" />
             </button>
