@@ -167,3 +167,14 @@ def test_apercu_admin_complet(client_api, classe, admin):
     version = classe.rattachements.get().parcours.version_publiee()
     r = client_api.get(f"/api/admin/contenus/versions/{version.id}/etapes/domaine-types/")
     assert r.status_code == 200 and r.data["exercices"][0]["bonne"] == 0 and "demo-domaine" in r.data["figures"]
+
+
+@pytest.mark.parametrize("saisie,valeur", [("5/2", 2.5), ("-3/4", -0.75), (" 7 / 2 ", 3.5), ("−1/2", -0.5), ("1,5/3", 0.5), ("4", 4.0)])
+def test_lot40_une_fraction_est_un_nombre(saisie, valeur):
+    assert regles.lire_nombre(saisie) == pytest.approx(valeur)
+
+
+@pytest.mark.parametrize("saisie", ["1/0", "1/2/3", "/2", "3/", "a/b", "1/nan", "inf/2"])
+def test_lot40_fraction_illisible(saisie):
+    with pytest.raises(regles.ReponseInvalide):
+        regles.lire_nombre(saisie)

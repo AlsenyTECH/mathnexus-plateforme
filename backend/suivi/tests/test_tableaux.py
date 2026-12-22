@@ -41,7 +41,7 @@ def test_tableau_eleve(classe):
     assert r.status_code == 200
     t = r.data
     noms = [k["nom"] for k in t["indicateurs"]]
-    assert noms == ["Étapes validées", "Réussite aux évaluations", "Temps de travail cette semaine", "Révisions dues aujourd’hui"]
+    assert noms == ["Leçons terminées", "Réussite aux évaluations", "Temps de travail cette semaine", "Révisions dues aujourd’hui"]
     assert [n["note"] for n in t["notes"]] == [12.0, 16.0]                       # sur 20, dans l'ordre
     assert t["moyenne_classe"] == pytest.approx((12 + 8 + 16) / 3, 0.01)
     assert t["travail"][0]["titre"] == "Devoir 3"

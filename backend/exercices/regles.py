@@ -31,16 +31,20 @@ def enonce_public(x):
 
 
 def lire_nombre(brut):
-    """« 2,5 », « -3 », 1.25 → nombre ; sinon ReponseInvalide. La virgule française est acceptée."""
+    """« 2,5 », « -3 », « 5/2 », 1.25 → nombre ; sinon ReponseInvalide. La virgule française est acceptée."""
     if isinstance(brut, bool):
         raise ReponseInvalide("Écris un nombre.")
     if isinstance(brut, (int, float)):
         valeur = float(brut)
     elif isinstance(brut, str) and len(brut) <= 30:
+        # Lot 40 : une fraction (« 5/2 ») est une réponse normale au collège ; une seule barre, pas de division par zéro.
+        haut, barre, bas = brut.replace(" ", "").replace(",", ".").replace("−", "-").partition("/")
         try:
-            valeur = float(brut.strip().replace(" ", "").replace(",", ".").replace("−", "-"))
-        except ValueError:
-            raise ReponseInvalide("Écris un nombre, par exemple 2,5.")
+            valeur = float(haut)
+            if barre:
+                valeur /= float(bas)
+        except (ValueError, ZeroDivisionError):
+            raise ReponseInvalide("Écris un nombre, par exemple 2,5 ou 5/2.")
     else:
         raise ReponseInvalide("Écris un nombre.")
     if valeur != valeur or abs(valeur) > 1e12:

@@ -9,9 +9,10 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
-from .models import Question, Reponse, Tentative
+from .models import Evaluation, Question, Reponse, Tentative
 
 # Délai accordé après l'échéance pour une réponse partie juste avant la fin (réseau lent).
 GRACE = timedelta(seconds=5)
@@ -25,6 +26,19 @@ class TentativeClose(Exception):
 
 class ReponseInvalide(Exception):
     pass
+
+
+def evaluations_a_passer(utilisateur, etape, maintenant=None):
+    """Lot 40 : les évaluations d'une étape que l'élève n'a jamais terminées (le test d'entrée, facultatif, ne compte pas).
+
+    Une tentative dont le temps est écoulé compte comme terminée, même si personne ne l'a encore close.
+    """
+    maintenant = maintenant or timezone.now()
+    faites = set(
+        Tentative.objects.filter(utilisateur=utilisateur, parcours=etape.version.parcours_id, essai=False)
+        .filter(Q(terminee_le__isnull=False) | Q(echeance__lt=maintenant)).values_list("cle_evaluation", flat=True)
+    )
+    return [e for e in etape.evaluations.exclude(role=Evaluation.Role.ENTREE).order_by("cle") if e.cle not in faites]
 
 
 def commencer(utilisateur, groupe, evaluation, maintenant=None):

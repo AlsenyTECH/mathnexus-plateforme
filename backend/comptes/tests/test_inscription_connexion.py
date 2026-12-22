@@ -222,3 +222,21 @@ def test_createsuperuser_reconnait_un_numero_deja_pris(db, monkeypatch):
     assert Utilisateur.objects.get().telephone == "+221775148833"
     with pytest.raises(CommandError, match="already taken|déjà"):
         call_command("createsuperuser", telephone="77 514 88 33", **options)
+
+
+def test_lot40_toutes_les_erreurs_en_une_fois(client_api):
+    """Un élève voit tout ce qu'il doit corriger au premier envoi, pas une erreur après l'autre."""
+    r = client_api.post("/api/auth/inscription/", formulaire(prenom="", telephone_parent="", mot_de_passe="court"), format="json")
+    assert r.status_code == 400 and {"prenom", "telephone_parent", "mot_de_passe"} <= set(r.data)
+    r = client_api.post("/api/auth/inscription/", formulaire(telephone_parent="", mot_de_passe="12345678"), format="json")
+    assert r.status_code == 400 and {"telephone_parent", "mot_de_passe"} <= set(r.data)
+
+
+def test_lot40_un_corps_bizarre_ne_plante_pas(client_api):
+    for corps in ([], "texte", {"mot_de_passe": 12, "est_mineur": "peut-être"}, {"mot_de_passe": None}):
+        assert client_api.post("/api/auth/inscription/", corps, format="json").status_code == 400
+
+
+def test_lot40_un_numero_de_parent_illisible_est_signale_sur_son_champ(client_api):
+    r = client_api.post("/api/auth/inscription/", formulaire(telephone_parent="123"), format="json")
+    assert r.status_code == 400 and "telephone_parent" in r.data
