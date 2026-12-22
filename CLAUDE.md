@@ -737,3 +737,14 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   mis à jour pour les nouveaux noms), suite serveur complète (4 nouveaux), construction, captures des 14 thèmes sur
   l'accueil élève, du profil (ordinateur, téléphone) et du menu, panneau du hibou fermé au clic ailleurs, aucune erreur
   dans la console.
+- 2026-12-22 (barre latérale, lecteur vidéo) — Capture d'Alseny (thème Noir) : barre de défilement horizontale dans la barre
+  latérale et liens du bas coupés. Cause mesurée : `.lateral::after` (cercle décoratif) dépasse de 60 px, et
+  `overflow-y:auto` rend aussi l'autre sens défilant ; la barre horizontale mangeait en plus 15 px de hauteur. Corrigé par
+  `overflow:hidden auto`, et la barre se resserre au-delà de 1100 px de large quand l'écran fait 820 px de haut ou moins :
+  tout tient jusqu'à 650 px avec trois espaces (en dessous, et sur la colonne d'icônes, elle défile en hauteur).
+  Lot 7, relu avec la documentation de Bunny : notre `Referrer-Policy: same-origin` cachait le site au lecteur, qui peut
+  alors refuser la lecture avec « Allowed referrers » ; l'iframe porte maintenant
+  `referrerpolicy="strict-origin-when-cross-origin"` (le domaine seul). **Pas essayé avec un vrai compte.** À vérifier ce
+  jour-là : la documentation montre aussi l'adresse `player.mediadelivery.net` (nous : `iframe.mediadelivery.net`, encore
+  dans leur page sur les jetons). **À décider par Alseny** : Bunny maintenant ou à la première vidéo prête, et ce que montre
+  le menu d'ici là (il a d'abord demandé à quoi cela sert ; la page Vidéos n'a pas changé).

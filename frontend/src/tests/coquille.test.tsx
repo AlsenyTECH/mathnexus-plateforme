@@ -157,3 +157,17 @@ describe('lot 22 : formules écrites par les profs', () => {
     expect(container.textContent).toContain('<img src=x onerror=1>')
   })
 })
+
+describe('barre latérale sur ordinateur (22/12)', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/style/coquille.css'), 'utf8')
+
+  it('défile en hauteur seulement : le cercle décoratif, plus large que la barre, est coupé', () => {
+    const regle = css.match(/\n\.lateral\{[^}]*\}/)?.[0] ?? ''
+    expect(regle).toContain('overflow:hidden auto')
+    expect(regle).not.toContain('overflow-y:auto')
+  })
+
+  it('se resserre sur un écran peu haut, pour que les liens du bas restent visibles', () => {
+    expect(css).toMatch(/@media \(min-width: 1101px\) and \(max-height: 820px\)/)
+  })
+})
