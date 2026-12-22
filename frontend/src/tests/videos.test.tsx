@@ -39,6 +39,9 @@ describe('lot 7 : vidéos', () => {
     expect(api.get).toHaveBeenCalledWith('groupes/g1/parcours/algebre/videos/guid-1/')
     expect(cadre.src).toMatch(/^https:\/\/iframe\.mediadelivery\.net\/embed\/12345\/guid-1\?token=/)
     expect(cadre.title).toBe('Introduction')
+    // Le site envoie « Referrer-Policy: same-origin » (Caddyfile) : sans cet attribut, Bunny ne saurait pas quel site
+    // affiche le lecteur et refuserait la lecture (« Allowed referrers »). Seul le domaine part, jamais l'adresse complète.
+    expect(cadre.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
   })
 
   it('vidéo pas encore disponible : un message, pas d’erreur', async () => {

@@ -38,7 +38,7 @@ body{background:
 .menu-bouton{display:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line-fort);background:var(--surface);color:var(--ink);align-items:center;justify-content:center;cursor:pointer}
 
 /* ---------- barre latérale : collante, elle reste visible quand la page défile ---------- */
-.lateral{position:sticky;top:0;flex:0 0 var(--lateral);width:var(--lateral);height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;
+.lateral{position:sticky;top:0;flex:0 0 var(--lateral);width:var(--lateral);height:100vh;height:100dvh;overflow:hidden auto;overscroll-behavior:contain;
   display:flex;flex-direction:column;gap:6px;padding:18px 14px 16px;box-sizing:border-box;color:var(--lateral-texte);
   background:linear-gradient(170deg,var(--lateral-fond) 0%,var(--lateral-fond-2) 100%);border-right:1px solid var(--lateral-bord);isolation:isolate}
 .lateral-decor{position:absolute;inset:auto 0 0 0;height:340px;z-index:-1;pointer-events:none;opacity:var(--lateral-decor);
@@ -96,6 +96,20 @@ body{background:
 .banniere h1,.banniere h2{color:#fff;margin:0}
 .banniere p{color:rgba(255,255,255,.88)}
 .banniere a:not(.btn){color:#fff}
+
+/* Écran d'ordinateur peu haut (portable) : la barre se resserre pour que les liens du bas restent visibles.
+   Sous 1101 px de large, c'est la colonne d'icônes (refonte.css). */
+@media (min-width: 1101px) and (max-height: 820px){
+  .lateral{gap:4px;padding:12px 14px 10px}
+  .lateral-tete{padding:0 6px 6px}
+  .lateral-espaces{padding:4px;margin:0}
+  .lateral-espaces a{min-height:34px;padding:4px 10px}
+  .lateral-rubrique{margin:6px 10px 2px}
+  .lateral-nav a{min-height:38px;padding:5px 12px}
+  .lateral-pied{gap:0;padding-top:6px}
+  .lateral-pied > a{min-height:34px;padding:4px 12px}
+  .profil{margin-top:4px;padding:6px 10px}
+}
 
 /* ---------- illustrations des chapitres ---------- */
 .illustration{display:block;width:100%;height:100%}

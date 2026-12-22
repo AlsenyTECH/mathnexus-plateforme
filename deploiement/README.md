@@ -487,6 +487,11 @@ rappels à 06 h 30. Leur journal : admin Django (`/gestion/`) → « Passages d'
 
 ## 12. Vidéos Bunny Stream (lot 7, désactivées par défaut)
 
+À quoi ça sert : mettre des vidéos de cours dans les étapes d'un parcours, sans passer par le serveur. Sans vidéo à
+publier, rien à faire. Coût (page des prix de Bunny lue le 22/12/2026) : 1 $ par mois au minimum, encodage standard
+gratuit, stockage 0,01 $/Go, diffusion vers l'Afrique 0,06 $/Go (réseau standard) ou 0,005 $/Go (réseau « Volume »).
+Essai gratuit de 14 jours sans carte : l'ouvrir quand la première vidéo est prête.
+
 1. Crée un compte sur bunny.net, puis **Stream → Add Video Library** (région Europe).
 2. Dans la bibliothèque, **API** : note le « Video Library ID » et l'« API Key ».
 3. **Security** : active « Embed view token authentication », note la « Token authentication key » ; dans

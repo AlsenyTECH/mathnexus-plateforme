@@ -67,6 +67,9 @@ export function monterComposants(
       .then(({ url, titre }) => {
         if (!actif || !url.startsWith('https://iframe.mediadelivery.net/')) return
         const cadre = document.createElement('iframe')
+        // Avant « src » : le site n'envoie rien aux autres domaines (Referrer-Policy: same-origin), or Bunny vérifie
+        // quel site affiche le lecteur (« Allowed referrers »). On lui donne le domaine seul, pas la page.
+        cadre.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
         cadre.src = url
         cadre.title = titre
         cadre.loading = 'lazy'
