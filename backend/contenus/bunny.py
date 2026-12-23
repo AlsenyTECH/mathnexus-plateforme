@@ -15,7 +15,7 @@ from django.conf import settings
 
 API = "https://video.bunnycdn.com"
 ENVOI_TUS = "https://video.bunnycdn.com/tusupload"
-LECTEUR = "https://iframe.mediadelivery.net/embed"
+LECTEUR = "https://player.mediadelivery.net/embed"
 # Statuts de Bunny : 0 créée, 1 envoyée, 2 traitement, 3 encodage, 4 terminée, 5 erreur, 6 échec de l'envoi
 TERMINEE, ERREURS = 4, (5, 6)
 

@@ -1,6 +1,7 @@
 """Lot 7 : vidéos Bunny Stream (désactivées sans réglages) : envoi direct du navigateur à Bunny (signature TUS),
 encodage suivi par Celery, lecture par jeton signé à durée limitée, après contrôle des droits."""
 import hashlib
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -72,10 +73,18 @@ def test_lecture_par_jeton_signe(configure, parcours, terminale, creer_eleve):
     assert r.status_code == 200
     url = urlparse(r.data["url"])
     q = parse_qs(url.query)
-    assert url.netloc == "iframe.mediadelivery.net" and url.path == "/embed/12345/guid-0001"
+    assert url.netloc == "player.mediadelivery.net" and url.path == "/embed/12345/guid-0001"
     expire = int(q["expires"][0])
     assert 0 < expire - timezone.now().timestamp() <= 4 * 3600
     assert q["token"][0] == hashlib.sha256(f"cle-jeton-secreteguid-0001{expire}".encode()).hexdigest()
+
+
+def test_la_csp_autorise_le_lecteur_et_l_envoi():
+    # Une adresse changée ici sans changer la CSP du site : le navigateur bloquerait la vidéo en production.
+    csp = (Path(__file__).resolve().parents[3] / "frontend" / "Caddyfile").read_text(encoding="utf-8")
+    lecteur, envoi = urlparse(bunny.LECTEUR), urlparse(bunny.ENVOI_TUS)
+    assert f"frame-src {lecteur.scheme}://{lecteur.netloc};" in csp
+    assert f"connect-src 'self' {envoi.scheme}://{envoi.netloc};" in csp
 
 
 def test_lecture_refusee_hors_classe_ou_video_pas_prete(configure, parcours, terminale, prepa, creer_eleve):
