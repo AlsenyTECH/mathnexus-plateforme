@@ -303,6 +303,24 @@ form.objectif-semaine .btn{justify-self:start}
 .barre-filtres select{min-height:40px;width:auto;flex:0 1 210px}
 .barre-filtres input[type=checkbox]{width:auto;min-height:0}
 .barre-filtres .case{display:inline-flex;gap:6px;align-items:center;font-weight:600}
+.filtres-parcours input[type=search]{flex-basis:100%;min-height:44px}
+/* Lot 44 : une rangée de boutons par filtre */
+.choix-filtre{flex:1 1 100%;display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:4px 10px}
+.choix-filtre-nom{font-weight:700;font-size:.9rem;color:var(--muted)}
+.choix-filtre .segments{gap:8px}
+.choix-filtre .segments button{min-height:44px}
+.choix-filtre .segments button:disabled{opacity:.45;cursor:default}
+.choix-filtre-nombre{font-size:.8em;margin-left:2px}
+@media (max-width:760px){
+  /* Une ligne par filtre, qui glisse au doigt : sinon les boutons rempliraient l'écran avant la liste. */
+  .choix-filtre{grid-template-columns:58px minmax(0,1fr)}
+  .choix-filtre .segments{flex-wrap:nowrap;overflow-x:auto;padding:3px;scrollbar-width:none}
+  .choix-filtre .segments button{flex:none}
+}
+a.indicateur{text-decoration:none}
+.gestion-classe .barre-filtres{padding:0 0 12px;border-bottom:0}
+.resultat-filtres{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.groupe-discipline{margin:0;padding:12px 20px 4px;font-size:.95rem;color:var(--muted)}
 .liste-parcours-admin > .discret,.vide-recherche{margin:0;padding:10px 20px}
 .groupe-matiere > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 20px;background:var(--surface-2,var(--paper));border-bottom:1px solid var(--line);font-weight:700}
 .groupe-matiere > summary::-webkit-details-marker{display:none}

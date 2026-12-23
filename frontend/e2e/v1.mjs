@@ -54,7 +54,7 @@ await image('Copie : A² = (7 10 ; 15 22)', `${C}/copie.jpg`)
 
 // 1. Le prof donne l'évaluation du jour, chronométrée, sujet en photo
 const prof = await connecter('771000000', MDP_ADMIN, 1200)
-await prof.getByRole('link', { name: 'Espace prof' }).click()
+await prof.getByRole('link', { name: 'Mes classes' }).click()
 await prof.getByRole('link', { name: /Parcours prépa/ }).click()
 await prof.getByRole('button', { name: /Donner du travail/ }).click()
 await prof.getByLabel('Titre', { exact: true }).fill('Évaluation du jour — puissances de matrices')
@@ -96,7 +96,7 @@ await awa.getByText('Ta copie est envoyée').waitFor()
 etape('Awa : copie envoyée')
 
 // 4. Le prof corrige l'élève : stylo sur la photo, commentaire, rendre, copie suivante
-await prof.getByRole('link', { name: 'Espace prof' }).click()
+await prof.getByRole('link', { name: 'Mes classes' }).click()
 await prof.getByText(/À corriger \(2\)/).waitFor()
 await prof.getByRole('link', { name: /Élève Prépa — Évaluation du jour/ }).click()
 await prof.getByRole('button', { name: 'Annoter au stylo' }).click()

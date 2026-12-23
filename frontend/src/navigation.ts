@@ -64,7 +64,7 @@ export function liensPour(espace: Espace, chemin: string, classe: string | null 
   }
   if (espace === 'prof') {
     return [
-      { vers: '/prof', libelle: 'Mes classes', icone: 'classes' },
+      { vers: '/prof', libelle: 'Accueil', icone: 'accueil' },
       { vers: '/prof/bibliotheque', libelle: 'Bibliothèque', icone: 'bibliotheque' },
       { vers: '/prof/banque', libelle: "Banque d'exercices", icone: 'banque' },
     ]
@@ -74,7 +74,7 @@ export function liensPour(espace: Espace, chemin: string, classe: string | null 
       { vers: '/admin', libelle: 'Accueil', icone: 'accueil' },
       { vers: '/admin/classes', libelle: 'Classes', icone: 'classes' },
       { vers: '/admin/eleves', libelle: 'Élèves', icone: 'comptes' },  // lot 25
-      { vers: '/admin/profs', libelle: 'Profs', icone: 'comptes' },
+      // Lot 44 : « Profs » n'est plus au menu (Alseny est seul admin). La page /admin/profs et ses routes restent.
       { vers: '/admin/contenus', libelle: 'Parcours', icone: 'parcours' },
       { vers: '/admin/videos', libelle: 'Vidéos', icone: 'videos' },
     ]
@@ -86,7 +86,7 @@ export function liensPour(espace: Espace, chemin: string, classe: string | null 
 export function espacesPour(u: Pick<Utilisateur, 'est_admin' | 'enseigne' | 'classes_eleve'>): ChoixEspace[] {
   const choix: ChoixEspace[] = []
   if (u.est_admin) choix.push({ espace: 'admin', libelle: 'Administration', vers: '/admin' })
-  if (u.est_admin || u.enseigne) choix.push({ espace: 'prof', libelle: 'Espace prof', vers: '/prof' })
+  if (u.est_admin || u.enseigne) choix.push({ espace: 'prof', libelle: 'Mes classes', vers: '/prof' })
   if (u.est_admin || u.enseigne) {
     const plusieurs = u.classes_eleve.length > 1
     for (const c of u.classes_eleve) choix.push({ espace: 'etudes', libelle: plusieurs ? `Mes études · ${c.nom}` : 'Mes études', vers: `/classe/${c.id}/tableau` })
@@ -106,7 +106,7 @@ export function lienActif(liens: Lien[], chemin: string): string | null {
 export const NOMS_ESPACES: Record<Espace, string> = {
   eleve: 'Espace élève',
   etudes: 'Mes études',
-  prof: 'Espace prof',
+  prof: 'Mes classes',
   admin: 'Administration',
   compte: 'Mon compte',
 }

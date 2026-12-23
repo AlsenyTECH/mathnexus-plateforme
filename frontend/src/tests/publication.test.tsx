@@ -50,7 +50,7 @@ describe('lot 21 : publication en quatre étapes', () => {
 
   it('accueil admin : les chiffres, avec une alerte s’il y a des comptes à valider', () => {
     const t: TableauAdmin = { comptes_en_attente: 2, eleves: 30, eleves_actifs_7j: 21, profs: 1, classes: 3, parcours_publies: 14, versions_a_relire: 1, taches: [] }
-    render(<VueAccueilAdmin t={t} />)
+    render(<MemoryRouter><VueAccueilAdmin t={t} /></MemoryRouter>)
     expect(screen.getByText('21 / 30')).toBeTruthy()
     expect(screen.getByText('1 version à relire')).toBeTruthy()
     expect(screen.getByText('Comptes en attente').closest('.indicateur')?.className).toContain('alerte')

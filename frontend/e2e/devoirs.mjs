@@ -52,7 +52,7 @@ const photo = 'e2e/captures/copie.jpg'
 // 1. Le prof donne un travail à la classe du parcours prépa
 const prof = await connecter('771000000', MDP_ADMIN, 1200)
 etape('Admin connecté : ' + new URL(prof.url()).pathname)
-await prof.getByRole('link', { name: 'Espace prof' }).click()
+await prof.getByRole('link', { name: 'Mes classes' }).click()
 await prof.getByRole('link', { name: /Prépa ECG1/ }).click()
 await prof.getByRole('button', { name: /Donner du travail/ }).click()
 await prof.getByLabel('Titre', { exact: true }).fill('Évaluation du jour — produit de matrices')
@@ -86,7 +86,7 @@ etape('Copie envoyée avec une photo')
 await eleve.screenshot({ path: `${CAPTURES}/d4-copie-envoyee.png`, fullPage: true })
 
 // 3. Le prof voit la copie « à corriger », note et rend
-await prof.getByRole('link', { name: 'Espace prof' }).click()
+await prof.getByRole('link', { name: 'Mes classes' }).click()
 await prof.getByText(/À corriger \(1\)/).waitFor()
 await prof.screenshot({ path: `${CAPTURES}/d5-a-corriger.png`, fullPage: true })
 await prof.getByRole('link', { name: /Élève Prépa — Évaluation du jour/ }).click()

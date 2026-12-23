@@ -22,7 +22,7 @@ export interface Utilisateur {
   est_admin: boolean
   /** Les classes où le compte travaille comme élève (bouton « Espace élève »). */
   classes_eleve: { id: string; nom: string }[]
-  /** Le compte enseigne (ou administre) : bouton « Espace prof ». */
+  /** Le compte enseigne (ou administre) : bouton « Mes classes ». */
   enseigne: boolean
   /** Lot 5 : double authentification active ; requise (TOTP_OBLIGATOIRE) mais pas encore activée. */
   totp_active: boolean
