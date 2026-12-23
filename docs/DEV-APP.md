@@ -214,7 +214,8 @@ Règle : le logo MathNexus passe toujours avant le hibou, qui est l'assistant de
 - [x] **Lot 40** (23 décembre) — un seul accueil avec une chose à faire en premier, « Mes progrès » à part, devoir en trois
   gestes, vocabulaire simple, espace « Moi », logo en tête, humeurs du hibou, retrait du hibou du coin, page des conditions
   (texte à relire par Alseny), erreurs d'inscription en une fois, évaluation à passer avant de terminer, fractions acceptées.
-- [x] **Lot 42** (23 décembre) — leçons écran par écran, « Tout lire » au choix, écran de fin de leçon.
+- [x] **Lots 42 et 43** (23 décembre) — leçons écran par écran, essayées puis remplacées : la leçon défile en entier, un seul
+  bouton à la fin enchaîne ; écrans de l'élève revus sur tablette et ordinateur.
 - [ ] **Lot 41** (proposé, plan de sécurité d'abord) — identifiant sans téléphone et comptes créés par le prof.
 - [ ] **Essai** avec quelques élèves de 6e, 3e et Terminale avant toute nouvelle fonction.
 

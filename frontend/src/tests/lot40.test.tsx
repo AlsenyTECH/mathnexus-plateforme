@@ -159,10 +159,10 @@ describe('« Moi »', () => {
   })
 })
 
-describe('fin d’une leçon', () => {
+describe('fin d’une partie', () => {
   it('terminée : la suite ou la pause', () => {
-    render(<MemoryRouter><FinDeLecon fin={{ etat: 'terminee' }} suivante="/classe/g/p/b" accueil="/classe/g/tableau" auTest={() => {}} /></MemoryRouter>)
-    expect(screen.getByRole('link', { name: 'Leçon suivante' }).getAttribute('href')).toBe('/classe/g/p/b')
+    render(<MemoryRouter><FinDeLecon fin={{ etat: 'partie', titre: 'Domaine' }} suivante="/classe/g/p/b" accueil="/classe/g/tableau" auTest={() => {}} /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'Partie suivante' }).getAttribute('href')).toBe('/classe/g/p/b')
     expect(screen.getByRole('link', { name: /J’ai fini/ }).getAttribute('href')).toBe('/classe/g/tableau')
   })
   it('un test manque : on y mène, sans bloquer', () => {
