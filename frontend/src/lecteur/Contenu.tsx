@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { type ContexteParcours, monterApercus, monterComposants } from './composants'
 import { resoudreLiens } from './liens'
@@ -9,7 +9,6 @@ import { monterFigures } from './figures'
 import { monterSequences } from './sequence'
 import { rendreFormules } from './maths'
 import { nettoyer } from './nettoyage'
-import { montrerPage, pageDe } from './pages'
 import '../style/blocs.css'
 import '../style/exercices.css'
 
@@ -21,7 +20,7 @@ import '../style/exercices.css'
  * fonction renvoyée par useEffect les démonte quand on change d'étape (minuteurs arrêtés,
  * dernier temps de réponse envoyé).
  */
-export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVersion, apercuEleve = false, cleEtape, figures, apercuExercices, page = null, allerPage }: {
+export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVersion, apercuEleve = false, cleEtape, figures, apercuExercices }: {
   html: string
   prefixeNotes: string
   contexte?: ContexteParcours | null
@@ -36,9 +35,6 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
   figures?: Figures
   /** Aperçu admin : les exercices complets, correction comprise. */
   apercuExercices?: EtatExercice[]
-  /** Lot 42 : l'écran à montrer (HTML passé par `decouper`) ; null : toute la leçon. */
-  page?: number | null
-  allerPage?: (page: number) => void
 }) {
   const naviguer = useNavigate()
   const clesEtapes = etapes?.join(' ') ?? ''
@@ -48,27 +44,6 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
   // l'effet remonterait alors les composants (chronomètre compris) à chaque rendu.
   const groupe = contexte?.groupe
   const slug = contexte?.slug
-
-  // Lot 42 : avant que l'écran ne soit peint (useLayoutEffect), pour ne pas voir passer toute la leçon.
-  useLayoutEffect(() => { if (ref.current) montrerPage(ref.current, page) }, [propre, page])
-  // Un lien « #… » vers un autre écran de la leçon : on y va, puis on descend jusqu'à l'élément.
-  const aller = useRef(allerPage)
-  useEffect(() => { aller.current = allerPage })
-  useEffect(() => {
-    const racine = ref.current
-    if (!racine) return
-    const clic = (e: MouseEvent) => {
-      const href = (e.target as Element | null)?.closest('a[href^="#"]')?.getAttribute('href')
-      const cible = href && href.length > 1 ? racine.querySelector(`[id="${CSS.escape(decodeURIComponent(href.slice(1)))}"]`) : null
-      if (!cible) return
-      e.preventDefault()
-      const p = pageDe(racine, cible)
-      if (p !== null) aller.current?.(p)
-      window.setTimeout(() => cible.scrollIntoView({ block: 'start' }), 60)
-    }
-    racine.addEventListener('click', clic)
-    return () => racine.removeEventListener('click', clic)
-  }, [propre])
 
   useEffect(() => {
     const racine = ref.current

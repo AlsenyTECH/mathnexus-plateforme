@@ -377,9 +377,11 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   coin ; zéro sans barre (`outils/zero_sans_barre.py`) ; vocabulaire élève : « leçon », « terminée ». Serveur : toutes les erreurs
   d'inscription d'un coup, fractions acceptées (`5/2`), `valider/` répond **409** tant que l'évaluation de la leçon n'a pas été
   passée. Style : `style/simple.css`.
-- [x] **Lot 42** (23/12) : **lecteur écran par écran** (`lecteur/pages.ts` : `decouper` marque les blocs, `montrerPage` cache les
-  autres sans rien démonter ; règles testées sur tous les paquets préchargés) ; écran dans l'adresse (`?p=`), `?test=<clé>` ouvre
-  l'écran du test, « Tout lire » gardé sur l'appareil, écran de fin (`FinDeLecon`). Aucun changement du format des paquets.
+- [x] **Lots 42 et 43** (23/12) : lecteur de leçons. Le lot 42 montrait un écran par idée ; essayé puis **retiré le jour même**
+  (« appuyer sur Suivant à chaque fois devient fastidieux »). Lot 43 : la leçon **défile en entier**, trait de lecture sous
+  l'en-tête, un seul bouton à la fin (« J'ai terminé, leçon suivante ») qui enregistre et enchaîne ; `FinDeLecon` (hibou)
+  seulement en fin de partie ou de chapitre (`apresLaLecon`), ou s'il manque un test (409) ; `?test=<clé>` descend au test.
+  Tablette et ordinateur : pages de l'élève centrées, chapitres côte à côte, cibles d'au moins 44 px au doigt.
 - [ ] **Lot 41** (proposé, pas validé en détail) : comptes d'élèves sans téléphone (identifiant créé par le prof). Demande un plan
   de sécurité à part.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
@@ -779,3 +781,9 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   modifié porte un autre nom. Sécurité : aucune route ni donnée nouvelle ; la règle de `valider/` est testée côté serveur.
   Vérifié : 303 tests Vitest, suite serveur complète, construction, captures (360, 820, 1366 px ; clair et sombre ; élève, prof,
   admin). Les profs et l'admin gardent le mot « étape ».
+- 2026-12-23 (lot 43) — Après essai du lot 42, Alseny : trop de touches sur « Suivant » ; laisser défiler toute la leçon, puis
+  passer à la suivante ; et que ce soit simple sur tablette et ordinateur. Décisions : `lecteur/pages.ts` et « Tout lire »
+  retirés plutôt que gardés en option (un réglage de moins) ; le bouton de fin est **après** le texte, pas fixé en bas ; pas
+  d'écran de félicitations entre deux leçons d'une même partie (ce serait encore une touche). Revue des écrans élève à 360,
+  820, 1180, 1366 et 1920 px (aucun débordement) ; le menu du lecteur est visible dès 641 px. Vérifié : 285 tests Vitest,
+  construction, captures. Aucune route, aucune donnée.

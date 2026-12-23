@@ -147,7 +147,7 @@ export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe =
   )
 }
 
-/** Le lien d'un test ouvre la leçon directement sur l'écran du test (voir lecteur/pages.ts). */
+/** Le lien d'un test ouvre la leçon et descend jusqu'au test. */
 function lienTest(groupe: string, slug: string, v: EvaluationChapitre, suffixe: string): string {
   return `/classe/${groupe}/${slug}/${v.cle_etape}${suffixe}${suffixe ? '&' : '?'}test=${encodeURIComponent(v.cle)}`
 }

@@ -88,7 +88,7 @@ export function ObjectifSemaine({ groupe, objectif, change }: { groupe: string; 
     return (
       <form className="carte objectif-semaine" onSubmit={(e) => void fixer(e)}>
         <h2>Objectif de la semaine</h2>
-        <label className="champ">Combien de leçons veux-tu terminer cette semaine ?
+        <label className="champ">Combien de leçons veux-tu terminer cette semaine ?
           <input type="number" name="etapes" min={1} max={50} required defaultValue={objectif.etapes ?? 3} />
         </label>
         <button className="btn petit" type="submit">Me fixer cet objectif</button>

@@ -188,8 +188,7 @@ summary{list-style:none}
   @keyframes confetti{to{transform:translateY(190px) rotate(420deg)}}
 }
 
-/* ---------- le lecteur, écran par écran ---------- */
-.lbody > [data-hors-ecran]{display:none !important}
+/* ---------- le lecteur (lot 43 : la leçon défile en entier) ---------- */
 .lecteur{grid-template-rows:auto minmax(0,1fr)}
 .lecteur > .bandeau-vue-eleve{grid-column:1/-1}
 .lecteur-haut{grid-column:1/-1;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;min-height:64px;box-sizing:border-box;
@@ -205,38 +204,52 @@ summary{list-style:none}
 .lecteur .lesson{padding-top:18px}
 .lecteur .lhead{padding:8px 0 0;margin:0;border-bottom:0}
 .lecteur .lhead h1{margin:0;font-family:var(--f-titre);font-weight:700;font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.15;color:var(--ink);text-wrap:balance}
-.ecran-barre{display:flex;gap:6px}
-.ecran-barre i{flex:1;height:8px;border-radius:4px;background:var(--line-fort);opacity:.45}
-.ecran-barre i.vu{background:var(--pen);opacity:1}
-.ecran-barre.continue{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--pen) var(--part),var(--line) var(--part))}
-.ecran-ligne{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
-.ecran-num{margin:0;color:var(--pen);font-weight:700}
-.ecran-num:focus{outline:none}
-.lecteur .lien-bouton{min-height:44px;font-weight:700}
+.lecon-infos{margin:0 0 6px;color:var(--pen);font-weight:700}
+.barre-lecture{position:absolute;left:0;right:0;bottom:-4px;height:4px;background:var(--pen);transform:scaleX(var(--lu,0));transform-origin:0 50%}
+.lecteur .lbody [id],.lecteur .lbody [data-composant]{scroll-margin-top:84px}
 .lecteur .lbody > h2:first-of-type,.lecteur .lbody > h3{font-family:var(--f-titre)}
-.lecteur .main{padding-bottom:120px}
-.lecteur .pager{position:fixed;left:310px;right:0;bottom:0;z-index:15;max-width:none;margin:0;flex-wrap:nowrap;justify-content:center;gap:16px;
-  padding:12px max(22px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) 22px;background:var(--surface);border-top:1px solid var(--line)}
-.lecteur .pager .btn{min-height:56px;border-radius:14px;font-size:1.1rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.lecteur .pager .pager-prec{flex:0 1 240px}
-.lecteur .pager > span{flex:0 1 240px}
-.lecteur .pager .pager-suiv{flex:0 1 420px}
-.presentation .lecteur-haut,.presentation .ecran-tete{display:none}
-.presentation.lecteur .pager{position:static}
+.lecteur .main{padding-bottom:60px}
+.lecteur .pager{position:static;display:flex;flex-direction:column;align-items:center;gap:10px;margin:36px auto 0}
+.lecteur .pager .pager-suiv{width:100%;max-width:460px;min-height:60px;border-radius:14px;font-size:1.12rem;font-weight:700}
+.lecteur .pager .pager-prec{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;font-weight:700}
+.presentation .lecteur-haut,.presentation .lecon-infos{display:none}
 .fin-lecon{max-width:520px;margin:0 auto;padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 .fin-lecon h2{margin:0;font-size:1.9rem}
 .fin-lecon p{margin:0;font-size:1.1rem}
 .fin-lecon .btn-grand{width:100%;box-sizing:border-box}
 @media (max-width: 880px){
-  .lecteur .side,.lecteur-liens{display:none}
+  .lecteur .side{display:none}
   .lecteur-haut .marque-nom{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .lecteur .lesson{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
-  .lecteur .pager{left:0;padding-left:max(16px,env(safe-area-inset-left,0px));gap:10px}
-  .lecteur .pager > span{display:none}
-  .lecteur .pager .pager-prec{flex:0 0 60px;padding:0}
-  .lecteur .pager .pager-prec span{display:none}
-  .lecteur .pager .pager-suiv{flex:1}
 }
 @media (min-width: 881px){.lecteur-haut .retour-compact,.lecteur-titre{display:none}.lecteur-haut{justify-content:space-between}}
-@media print{.lecteur-haut,.lecteur .pager,.ecran-tete{display:none}.lbody > [data-hors-ecran]{display:revert !important}}
+@media (max-width: 640px){.lecteur-liens{display:none}}
+@media print{.lecteur-haut,.lecteur .pager{display:none}}
 @media (max-width: 1100px){.nexus-plein > .nexus-bas{align-self:center}}
+
+/* ==================== lot 43 : tablette et ordinateur ==================== */
+/* Une matière avec un seul chapitre par thème laissait une petite carte au milieu du vide : ces thèmes se rangent côte à côte. */
+@media (min-width: 761px){
+  .catalogue{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:26px 22px;align-items:start}
+  .catalogue > *{grid-column:1/-1;margin:0}
+  .catalogue > .theme:not(:has(.carte-chapitre:nth-child(2))):has(.carte-chapitre){grid-column:auto}
+  .catalogue > .theme:not(:has(.carte-chapitre:nth-child(2))) .grille-chapitres{grid-template-columns:1fr}
+  .catalogue > .theme > h2{margin-top:0}
+}
+/* Ordinateur : la page de l'élève se place au milieu, à la largeur de son contenu, au lieu de rester collée au menu. */
+@media (min-width: 1101px){
+  .coquille-simple .coquille-contenu{width:100%;max-width:1200px;margin-inline:auto;box-sizing:border-box}
+  .coquille-simple .coquille-contenu:has(.chapitre-simple,.devoir-tete){max-width:940px}
+  .coquille-simple .coquille-contenu:has(.moi,.page-etroite){max-width:660px}
+}
+/* Au doigt (téléphone, tablette) : rien de moins de 44 px. Le menu de l'élève n'a que quatre lignes, il n'a pas à se serrer. */
+.coquille-simple .lateral-nav a{min-height:48px}
+.jncp > .btn{min-height:48px}
+.objectif-semaine .btn{min-height:44px}
+.coquille .marque,.lecteur-haut .marque{min-height:44px}
+.coquille-simple .ligne-chapitre a,.coquille-simple .lien-bouton{display:inline-flex;align-items:center;min-height:44px}
+@media (pointer: coarse){
+  .lecteur .nav-list a{min-height:44px;align-items:center;box-sizing:border-box}
+  .lbody summary{min-height:44px;display:flex;align-items:center}
+}
+@media (min-width: 761px){.catalogue .lien-du-jour{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:center}.catalogue .lien-du-jour-dessin{height:140px}}

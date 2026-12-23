@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import type { EtapeLue, Groupe, RessourceDoc, ResumeParcours, Sommaire } from '../api/types'
 import { BarreAvancement, Cadre, Chargement, MessageErreur, Retour, useDonnees } from '../composants/communs'
 import { Contenu } from '../lecteur/Contenu'
-import { decouper, garderToutLire, lireToutLire } from '../lecteur/pages'
-import { nettoyer } from '../lecteur/nettoyage'
-import { Marque, Pictogramme } from '../composants/Coquille'
+import { Marque } from '../composants/Coquille'
 import { HibouHumeur } from '../composants/Hibou'
 import { estEspaceEtudes, liensPour } from '../navigation'
 import { useSession } from '../session'
@@ -69,83 +67,94 @@ function ListeLecons({ s, groupe, actuelle, suffixe = '' }: { s: Sommaire; group
   )
 }
 
-type Fin = { etat: 'terminee' } | { etat: 'test'; test: string; titre: string } | null
+type Fin = { etat: 'partie' | 'chapitre'; titre: string } | { etat: 'test'; test: string; titre: string }
 
-/** L'écran de fin : le hibou félicite, un seul bouton pour la suite. Ou il manque un test : il le dit et y mène. */
-export function FinDeLecon({ fin, suivante, accueil, auTest }: { fin: NonNullable<Fin>; suivante: string | null; accueil: string; auTest: () => void }) {
-  const manque = fin.etat === 'test'
+/** Ce qui suit une leçon : la leçon d'après dans la même partie, une autre partie, ou plus rien. Fonction pure, testée. */
+export function apresLaLecon(s: Pick<Sommaire, 'parties' | 'titre'> | undefined, cle: string, suivante: string | null): 'lecon' | { etat: 'partie' | 'chapitre'; titre: string } {
+  if (!suivante) return { etat: 'chapitre', titre: s?.titre ?? '' }
+  const partie = s?.parties.find((p) => p.etapes.some((e) => e.cle === cle))
+  if (!partie || partie.etapes.some((e) => e.cle === suivante)) return 'lecon'
+  return { etat: 'partie', titre: partie.titre }
+}
+
+/**
+ * L'écran de fin. D'une leçon à l'autre, on enchaîne sans s'arrêter (demande d'Alseny) ; le hibou ne félicite qu'à la
+ * fin d'une partie ou du chapitre. Ou il manque un test : il le dit et y mène.
+ */
+export function FinDeLecon({ fin, suivante, accueil, auTest }: { fin: Fin; suivante: string | null; accueil: string; auTest: () => void }) {
+  if (fin.etat === 'test') {
+    return (
+      <section className="fin-lecon manque" role="status">
+        <HibouHumeur humeur="encourage" taille="grand" />
+        <h2>Encore un petit test</h2>
+        <p>Pour terminer cette leçon, fais d’abord « {fin.titre} ».</p>
+        <button type="button" className="btn btn-grand" onClick={auTest}>Aller au test</button>
+        {suivante && <Link className="btn ghost btn-grand" to={suivante}>Passer sans terminer</Link>}
+      </section>
+    )
+  }
   return (
-    <section className={`fin-lecon ${manque ? 'manque' : 'bravo'}`} role="status">
-      <HibouHumeur humeur={manque ? 'encourage' : 'jubile'} taille="grand" />
-      {manque ? (
-        <>
-          <h2>Encore un petit test</h2>
-          <p>Pour terminer cette leçon, fais d’abord « {fin.titre} ».</p>
-          <button type="button" className="btn btn-grand" onClick={auTest}>Aller au test</button>
-          {suivante && <Link className="btn ghost btn-grand" to={suivante}>Passer sans terminer</Link>}
-        </>
-      ) : (
-        <>
-          <h2>Bravo, leçon terminée !</h2>
-          <p>Ton prof voit ce que tu as fait.</p>
-          {suivante && <Link className="btn btn-grand" to={suivante}>Leçon suivante</Link>}
-          <Link className={`btn btn-grand${suivante ? ' ghost' : ''}`} to={accueil}>J’ai fini pour aujourd’hui</Link>
-        </>
-      )}
+    <section className="fin-lecon bravo" role="status">
+      <HibouHumeur humeur="jubile" taille="grand" />
+      <h2>Bravo, {fin.etat === 'partie' ? 'partie terminée' : 'chapitre terminé'} !</h2>
+      {fin.titre && <p>« {fin.titre} », c’est fait. Ton prof le voit.</p>}
+      {suivante && <Link className="btn btn-grand" to={suivante}>Partie suivante</Link>}
+      <Link className={`btn btn-grand${suivante ? ' ghost' : ''}`} to={accueil}>J’ai fini pour aujourd’hui</Link>
     </section>
   )
 }
 
+/** Le trait sous l'en-tête : où j'en suis dans la leçon. Décoratif ; écrit directement dans le style, sans nouveau rendu. */
+function BarreLecture() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const mesurer = () => {
+      const reste = document.documentElement.scrollHeight - window.innerHeight
+      ref.current?.style.setProperty('--lu', String(reste > 0 ? Math.min(1, window.scrollY / reste) : 1))
+    }
+    mesurer()
+    window.addEventListener('scroll', mesurer, { passive: true })
+    window.addEventListener('resize', mesurer)
+    return () => { window.removeEventListener('scroll', mesurer); window.removeEventListener('resize', mesurer) }
+  }, [])
+  return <div className="barre-lecture" ref={ref} aria-hidden="true" />
+}
+
+const versLeTest = (cle: string) => document.querySelector(`.lbody [data-composant="evaluation"][data-cle="${CSS.escape(cle)}"]`)?.scrollIntoView({ block: 'start' })
+
 /**
- * Le lecteur de leçons. Lot 42 : un écran par idée (voir lecteur/pages.ts), « Précédent » et « Suivant » toujours au
- * même endroit, et « Tout lire » pour revoir la leçon d'un bloc. L'écran est dans l'adresse (`?p=3`) : le bouton
- * retour du téléphone revient à l'écran d'avant, et recharger la page ne fait rien perdre.
+ * Le lecteur de leçons. Lot 43 : la leçon défile d'un bout à l'autre, et un seul bouton, à la fin, l'enregistre et ouvre
+ * la suivante (le lot 42 montrait un écran par idée : trop de touches sur « Suivant », dit Alseny).
+ * `?test=clé` (page du chapitre) descend directement au test.
  */
 export function LecteurEtape() {
   const { groupe = '', slug = '', cle = '' } = useParams()
   const { session } = useSession()
   const naviguer = useNavigate()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const vue = useVue()
   const q = vue.suffixe
   const sommaire = useDonnees(() => api.get<Sommaire>(`groupes/${groupe}/parcours/${slug}/${vue.eleve ? '?vue=eleve' : ''}`), [groupe, slug, vue.eleve])
   const etape = useDonnees(() => api.get<EtapeLue>(`groupes/${groupe}/parcours/${slug}/etapes/${cle}/${vue.eleve ? '?vue=eleve' : ''}`), [groupe, slug, cle, vue.eleve])
   const [validation, setValidation] = useState(false)
   const [erreur, setErreur] = useState<Error | null>(null)
-  const [toutLire, setToutLire] = useState(lireToutLire)
-  // L'écran de fin est « ouvert sur » une adresse : la leçon suivante ou le bouton retour du téléphone le referme.
-  const lieu = useLocation()
-  const ici = lieu.pathname + lieu.search
-  const [finPour, setFinPour] = useState<{ ici: string; fin: NonNullable<Fin> } | null>(null)
-  const fin = finPour?.ici === ici ? finPour.fin : null
+  // L'écran de fin est « ouvert pour » une leçon : passer à la suivante le referme sans rien faire de plus.
+  const [finPour, setFinPour] = useState<{ cle: string; fin: Fin } | null>(null)
+  const fin = finPour?.cle === cle ? finPour.fin : null
   const arrivee = useRef(0)
   const moi = session?.utilisateur
   const peutProjeter = Boolean(moi && (moi.est_admin || moi.enseigne))
   const e = etape.donnees?.cle === cle ? etape.donnees : undefined   // pas l'ancienne leçon pendant qu'on charge la suivante
   const s = sommaire.donnees
-  const decoupe = useMemo(() => (e ? decouper(nettoyer(e.html)) : null), [e])
-  const nb = decoupe?.pages.length ?? 0
-  const entiere = toutLire || vue.projeter || nb <= 1
-  // `?test=cle` (page du chapitre) : l'écran du test ; sinon `?p=` ; toujours ramené entre 1 et le nombre d'écrans.
-  const testDemande = params.get('test')
-  const voulue = testDemande !== null && !params.has('p')
-    ? Math.max(0, decoupe?.pages.findIndex((p) => p.tests.includes(testDemande)) ?? 0)
-    : (Number(params.get('p')) || 1) - 1
-  const page = Math.min(Math.max(0, voulue), Math.max(0, nb - 1))
-  const derniere = entiere || page === nb - 1
-  const haut = useRef<HTMLParagraphElement>(null)
 
-  useEffect(() => { window.scrollTo(0, 0); arrivee.current = Date.now() }, [cle, page, fin])
-
-  function allerPage(n: number) {
-    setFinPour(null)
-    setParams((avant) => { const p = new URLSearchParams(avant); p.delete('test'); p.set('p', String(n + 1)); return p })
-    haut.current?.focus({ preventScroll: true })   // les lecteurs d'écran annoncent « 3 sur 6, à toi »
-  }
-  function basculer() {
-    garderToutLire(!toutLire)
-    setToutLire(!toutLire)
-  }
+  useEffect(() => { window.scrollTo(0, 0); arrivee.current = Date.now() }, [cle, fin])
+  const test = params.get('test')
+  const pret = e !== undefined
+  useEffect(() => {
+    if (!test || !pret) return
+    const id = window.setTimeout(() => versLeTest(test), 300)   // le temps que les formules et les figures prennent leur place
+    return () => window.clearTimeout(id)
+  }, [test, pret])
 
   // Mode présentation (lot 11) : plein écran, grande police, flèches pour changer de leçon, Échap pour sortir.
   useEffect(() => {
@@ -177,27 +186,29 @@ export function LecteurEtape() {
   const suivante = e?.suivante ? `/classe/${groupe}/${slug}/${e.suivante}${q}` : null
 
   async function terminer() {
-    // « Suivant » touché deux fois de suite ne doit pas terminer la leçon : les deux boutons sont à la même place.
-    if (!e || (!entiere && nb > 1 && Date.now() - arrivee.current < 500)) return
+    // Une double touche ne doit pas terminer aussi la leçon qui vient de s'ouvrir.
+    if (!e || Date.now() - arrivee.current < 500) return
     if (vue.eleve || e.validee) { naviguer(suivante ?? chapitre); return }   // rien à enregistrer
     setValidation(true)
     setErreur(null)
     try {
       await api.post(`groupes/${groupe}/parcours/${slug}/etapes/${cle}/valider/`)
       sommaire.recharger()
-      setFinPour({ ici, fin: { etat: 'terminee' } })
+      const apres = apresLaLecon(s, cle, e.suivante)
+      if (apres === 'lecon' && suivante) naviguer(suivante)
+      else if (apres !== 'lecon') setFinPour({ cle, fin: apres })
     } catch (err) {
       const manquante = err instanceof ErreurApi && err.statut === 409 ? (err.donnees.evaluations as { cle: string; titre: string }[] | undefined)?.[0] : undefined
-      if (manquante) setFinPour({ ici, fin: { etat: 'test', test: manquante.cle, titre: manquante.titre } })
+      if (manquante) setFinPour({ cle, fin: { etat: 'test', test: manquante.cle, titre: manquante.titre } })
       else setErreur(err as Error)
     } finally {
       setValidation(false)
     }
   }
   function auTest() {
-    const n = fin?.etat === 'test' ? decoupe?.pages.findIndex((p) => p.tests.includes(fin.test)) ?? -1 : -1
-    if (n >= 0) allerPage(n); else setFinPour(null)
-    if (entiere) window.setTimeout(() => document.querySelector('.lbody [data-composant="evaluation"]')?.scrollIntoView({ block: 'start' }), 60)
+    const demande = fin?.etat === 'test' ? fin.test : ''
+    setFinPour(null)
+    window.setTimeout(() => versLeTest(demande), 60)
   }
 
   return (
@@ -213,6 +224,7 @@ export function LecteurEtape() {
             {raccourcis.map((l) => <Link key={l.vers} to={l.vers} aria-current={l.icone === 'cours' ? 'true' : undefined}>{l.libelle}</Link>)}
           </nav>
         )}
+        {e && !fin && <BarreLecture key={cle} />}
       </header>
       <nav className="side" id="side" aria-label="Sommaire du chapitre">
         <Retour vers={chapitre} libelle={s?.titre ?? 'Retour au chapitre'} />
@@ -229,44 +241,29 @@ export function LecteurEtape() {
             </div>
           </section>
         )}
-        {e && decoupe && (
+        {e && (
           <>
             <section className="lesson" hidden={fin !== null}>
-              <div className="ecran-tete">
-                {!entiere && (
-                  <div className={`ecran-barre${nb > 14 ? ' continue' : ''}`} role="progressbar" aria-label="Avancement dans la leçon" aria-valuemin={1} aria-valuemax={nb} aria-valuenow={page + 1}
-                    style={nb > 14 ? { ['--part' as string]: `${((page + 1) / nb) * 100}%` } : undefined}>
-                    {nb <= 14 && decoupe.pages.map((_, i) => <i key={i} className={i <= page ? 'vu' : ''} />)}
-                  </div>
-                )}
-                <div className="ecran-ligne">
-                  <p className="ecran-num" ref={haut} tabIndex={-1}>{entiere ? [e.partie, e.duree_min ? `${e.duree_min} min` : ''].filter(Boolean).join(', ') : `${page + 1} sur ${nb}, ${decoupe.pages[page].type}`}</p>
-                  {nb > 1 && !vue.projeter && <button type="button" className="lien-bouton" onClick={basculer}>{toutLire ? 'Écran par écran' : 'Tout lire'}</button>}
-                </div>
-              </div>
-              <header className={`lhead${entiere || page === 0 ? '' : ' sr-only'}`}>
+              <header className="lhead">
+                <p className="lecon-infos">{[e.partie, e.duree_min ? `${e.duree_min} min` : ''].filter(Boolean).join(', ')}</p>
                 <h1>{e.titre}</h1>
                 {peutProjeter && (vue.projeter
                   ? <button type="button" className="btn ghost petit sortir-projection" onClick={quitterProjection}>Quitter la présentation (Échap)</button>
                   : <button type="button" className="btn ghost petit" onClick={projeter}>Mode présentation</button>)}
               </header>
-              <Contenu html={decoupe.html} prefixeNotes={`note:${moi?.id}:${slug}`} contexte={{ groupe, slug }}
-                cleEtape={e.cle} figures={e.figures} page={entiere ? null : page} allerPage={allerPage}
+              <Contenu html={e.html} prefixeNotes={`note:${moi?.id}:${slug}`} contexte={{ groupe, slug }}
+                cleEtape={e.cle} figures={e.figures}
                 etapes={s?.parties.flatMap((p) => p.etapes.map((x) => x.cle))} />
               {!vue.eleve && !vue.projeter && !peutProjeter && <JeNeComprendsPas groupe={groupe} slug={slug} cle={cle} />}
               <MessageErreur erreur={erreur} />
             </section>
             {fin && <FinDeLecon fin={fin} suivante={suivante} accueil={`/classe/${groupe}/tableau`} auTest={auTest} />}
             {!fin && (
-              <nav className="pager" aria-label="Avancer dans la leçon">
-                {!entiere && page > 0
-                  ? <button type="button" className="btn ghost pager-prec" aria-label="Écran précédent" onClick={() => allerPage(page - 1)}><Pictogramme nom="precedent" taille={22} /><span>Précédent</span></button>
-                  : e.precedente && entiere
-                    ? <Link className="btn ghost pager-prec" aria-label="Leçon précédente" to={`/classe/${groupe}/${slug}/${e.precedente}${q}`}><Pictogramme nom="precedent" taille={22} /><span>Leçon précédente</span></Link>
-                    : <span />}
-                {derniere
-                  ? <button type="button" className="btn pager-suiv" onClick={() => void terminer()} disabled={validation}>{e.validee || vue.eleve ? (suivante ? 'Leçon suivante' : 'Retour au chapitre') : 'J’ai terminé'}</button>
-                  : <button type="button" className="btn pager-suiv" onClick={() => allerPage(page + 1)}>Suivant</button>}
+              <nav className="pager" aria-label="Avancer dans le chapitre">
+                <button type="button" className="btn pager-suiv" onClick={() => void terminer()} disabled={validation}>
+                  {suivante ? (e.validee || vue.eleve ? 'Leçon suivante' : 'J’ai terminé, leçon suivante') : e.validee || vue.eleve ? 'Retour au chapitre' : 'J’ai terminé le chapitre'}
+                </button>
+                {e.precedente && <Link className="pager-prec" to={`/classe/${groupe}/${slug}/${e.precedente}${q}`}>Leçon précédente</Link>}
               </nav>
             )}
           </>
