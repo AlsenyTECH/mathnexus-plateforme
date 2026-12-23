@@ -382,8 +382,21 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   l'en-tête, un seul bouton à la fin (« J'ai terminé, leçon suivante ») qui enregistre et enchaîne ; `FinDeLecon` (hibou)
   seulement en fin de partie ou de chapitre (`apresLaLecon`), ou s'il manque un test (409) ; `?test=<clé>` descend au test.
   Tablette et ordinateur : pages de l'élève centrées, chapitres côte à côte, cibles d'au moins 44 px au doigt.
-- [ ] **Lot 41** (proposé, pas validé en détail) : comptes d'élèves sans téléphone (identifiant créé par le prof). Demande un plan
-  de sécurité à part.
+- [x] **Lot 44** (23/12, demandé par Alseny) : **retrouver un parcours**. `rechercheParcours.ts` : `classeDe` (réunit « 6e »,
+  « 6ème », « Sixième » ; sans niveau → « À classer »), ordre des études, filtres classe / matière / état, `compter` (le nombre
+  de chaque bouton), `grouperParClasse`, filtres dans l'adresse (`?classe=3e&etat=a_relire`), `retourParcours`. Page Parcours :
+  la liste d'abord, les quatre étapes de publication repliées dessous ; mêmes filtres dans « Rattacher un parcours ».
+  **Alseny est seul admin, sans autre prof** : « Espace prof » s'appelle « Mes classes », « Profs » n'est plus au menu (la page
+  `/admin/profs`, ses routes et le modèle du lot 19 restent, pour plus tard).
+- [ ] **Lot 41** (plan validé le 23/12, **pas codé**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
+  Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
+  l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
+  double authentification active exigée pour créer ces comptes ou redonner un mot de passe. Étapes : **41a** connexion (5 essais/min
+  par compte et 60/min par adresse, pause de 15 min après 10 échecs ; mot de passe provisoire valable 7 jours et changement imposé
+  par le **serveur** ; vraie adresse IP au journal) → **41b** modèle et migration → **41c** routes admin → **41d** écrans, fiches à
+  imprimer, `/conditions` → **41e** modèle de menaces et revue ASVS. Constats à l'origine de 41a : 5 connexions/min par adresse
+  bloquent une classe sur le même Wi-Fi ; `doit_changer_mot_de_passe` n'est imposé que par l'écran ; `JournalAudit` note
+  `REMOTE_ADDR`, donc l'adresse de Caddy ; l'import de listes ne demande pas le parent, l'élève passe pour majeur.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -787,3 +800,13 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   d'écran de félicitations entre deux leçons d'une même partie (ce serait encore une touche). Revue des écrans élève à 360,
   820, 1180, 1366 et 1920 px (aucun débordement) ; le menu du lecteur est visible dès 641 px. Vérifié : 285 tests Vitest,
   construction, captures. Aucune route, aucune donnée.
+- 2026-12-23 (lot 44, plan du lot 41) — Parti pour le plan du lot 41, Alseny a précisé : il est **seul** à mettre des contenus et à
+  administrer ; ses collègues relisent et donnent des documents hors de l'application. Le lot 41 passe donc du prof à l'admin.
+  Il a aussi demandé de retrouver un parcours sans défiler (« par niveau, par classe, par discipline »). Constat : le filtre
+  « Niveau » du lot 24 ne connaissait que le cycle (lycée, prépa…), et les filtres se perdaient en ouvrant un parcours. Décisions :
+  boutons plutôt que listes déroulantes (un toucher, et le nombre se voit avant) ; un bouton qui ne donnerait rien est désactivé ;
+  la classe vient du `niveau` du paquet (aucun changement de format ni de route) ; l'état local commande l'affichage et l'adresse le
+  suit (la frappe reste immédiate), `replace` pour ne pas remplir l'historique ; sur téléphone, une ligne par filtre qui glisse ;
+  changer de filtre dans « Rattacher » oublie le parcours choisi. Sécurité : aucune route, donnée ni dépendance ; le retour vers la
+  liste n'accepte que des paramètres (`?…`). Vérifié : 295 tests Vitest (11 nouveaux, écrits avant), construction, essai dans Chrome
+  sur une plateforme locale (360, 820, 1366, 1920 px, aucun débordement).

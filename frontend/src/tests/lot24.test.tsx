@@ -8,7 +8,7 @@ import { libelleNiveau, NIVEAUX_CLASSE } from '../niveaux'
 import { Connexion, DejaConnecte } from '../pages/Entree'
 import { VueContenus } from '../pages/Admin'
 import { AutresAppareils } from '../pages/Securite'
-import { filtrer, FILTRES_VIDES, grouperParMatiere, normaliser, valeurs } from '../rechercheParcours'
+import { filtrer, FILTRES_VIDES, normaliser } from '../rechercheParcours'
 import * as session from '../session'
 import { FournisseurSession, useSession } from '../session'
 
@@ -41,29 +41,21 @@ describe('recherche des parcours', () => {
     expect(filtrer(CATALOGUE, { ...FILTRES_VIDES, texte: 'terminale' }).map((p) => p.slug)).toEqual(['p1'])        // niveau
   })
 
-  it('filtres par matière, niveau et « à relire »', () => {
+  it('filtres par matière et « à relire » (classe : lot 44)', () => {
     expect(filtrer(CATALOGUE, { ...FILTRES_VIDES, matiere: 'Physique' }).map((p) => p.slug)).toEqual(['p1'])
-    expect(filtrer(CATALOGUE, { ...FILTRES_VIDES, cycle: 'prepa' }).map((p) => p.slug)).toEqual(['al'])
-    expect(filtrer(CATALOGUE, { ...FILTRES_VIDES, aRelire: true }).map((p) => p.slug)).toEqual(['al'])
+    expect(filtrer(CATALOGUE, { ...FILTRES_VIDES, etat: 'a_relire' }).map((p) => p.slug)).toEqual(['al'])
     expect(filtrer(CATALOGUE, FILTRES_VIDES)).toHaveLength(4)
-  })
-
-  it('groupés par matière, dans l’ordre alphabétique', () => {
-    const g = grouperParMatiere(CATALOGUE)
-    expect(g.map(([m]) => m)).toEqual(['Mathématiques', 'Physique'])
-    expect(g[0][1].map((p) => p.titre)).toEqual(['Algèbre linéaire', 'Étude de fonction', 'Nombres complexes'])
-    expect(valeurs(CATALOGUE, 'cycle')).toEqual(['lycee', 'prepa'])
   })
 
   it('la page Parcours filtre au fil de la frappe', () => {
     render(<MemoryRouter><VueContenus catalogue={CATALOGUE} recharger={vi.fn()} /></MemoryRouter>)
-    expect(screen.getByText('Mathématiques', { selector: '.groupe-matiere-nom' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Mathématiques' })).toBeTruthy()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Chercher un parcours' }), { target: { value: 'cinema' } })
     expect(screen.getByText('1 parcours sur 4')).toBeTruthy()
     expect(screen.queryByText('Nombres complexes')).toBeNull()
     expect(screen.getByText('Cinématique')).toBeTruthy()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Chercher un parcours' }), { target: { value: 'zzz' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Effacer la recherche' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tout effacer' }))
     expect(screen.getByText('Nombres complexes')).toBeTruthy()
   })
 })

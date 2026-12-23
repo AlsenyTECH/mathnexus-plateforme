@@ -22,7 +22,7 @@ serveur (600) ou dans les secrets GitHub. Détails des commandes : `deploiement/
 | 14 | Bunny Stream (section 12) | vidéo « Prête » dans la page Vidéos | quand le compte existera |
 | 15 | MiKTeX sur le PC, `moteur pdf --dossier plateforme\<slug>` | `_pdf\<slug>.pdf` | facultatif |
 | 16 | Profs : Administration › Profs → créer un compte ou un code d'invitation `PROF-…` (classe + matière) | le prof voit ses classes et ses matières | à faire (quand un prof arrive) |
-| 17 | Bibliothèque : Espace prof › Bibliothèque → déposer les premières séries et fiches en PDF, les sujets d'examen | les élèves les voient dans le chapitre et dans « Examens et concours » | à faire |
+| 17 | Bibliothèque : Mes classes › Bibliothèque → déposer les premières séries et fiches en PDF, les sujets d'examen | les élèves les voient dans le chapitre et dans « Examens et concours » | à faire |
 | 18 | **Avant d'inviter les élèves** : double authentification de l'admin (geste 7). Depuis le lot 25, ce compte modifie, supprime et redonne les mots de passe de mineurs | écran « Code de vérification » à la connexion | **à faire en premier** |
 | 19 | Moteur : recopier `backend/contenus/paquet.py` (format 4) dans `mathnexus-moteur` et lui apprendre à écrire `exercices/`, `graphiques/`, `constructions/` — une conversation du projet dev-app, dépôt du moteur | tâche `contrat` du moteur verte ; `moteur paquet` produit un format 4 | à faire (lot suivant) |
 | 20 | Essayer le format 4 : `python manage.py paquet_exemple --format4 ex4.zip`, puis Administration › Parcours › importer, publier, rattacher à une classe d'essai | exercices avec réponse avant correction, graphique à curseur, atelier de géométrie | à faire |

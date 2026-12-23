@@ -216,7 +216,9 @@ Règle : le logo MathNexus passe toujours avant le hibou, qui est l'assistant de
   (texte à relire par Alseny), erreurs d'inscription en une fois, évaluation à passer avant de terminer, fractions acceptées.
 - [x] **Lots 42 et 43** (23 décembre) — leçons écran par écran, essayées puis remplacées : la leçon défile en entier, un seul
   bouton à la fin enchaîne ; écrans de l'élève revus sur tablette et ordinateur.
-- [ ] **Lot 41** (proposé, plan de sécurité d'abord) — identifiant sans téléphone et comptes créés par le prof.
+- [x] **Lot 44** (23 décembre, demandé par Alseny) — retrouver un parcours : filtres par classe, matière et état en boutons, liste rangée
+  de la 6e au master, filtres gardés au retour ; « Espace prof » devient « Mes classes », page « Profs » retirée du menu.
+- [ ] **Lot 41** (plan de sécurité validé le 23 décembre, pas codé) — comptes d'élèves sans téléphone, créés par l'admin seul.
 - [ ] **Essai** avec quelques élèves de 6e, 3e et Terminale avant toute nouvelle fonction.
 
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après
@@ -283,7 +285,7 @@ Réponds en français.
 secret `MATHNEXUS_CLE_DEPLOIEMENT` existe) → Administration › Parcours › « Relire » (ce qui change, contrôles) →
 « Publier ». PDF : `moteur pdf --dossier plateforme/<slug>`.
 
-**Le circuit d'une série ou d'une fiche en PDF** : Espace prof › Bibliothèque → matière → chapitre (ou « Examens et
+**Le circuit d'une série ou d'une fiche en PDF** : Mes classes › Bibliothèque → matière → chapitre (ou « Examens et
 concours ») → glisser le PDF, le corrigé et sa date de publication → « Déposer ». Le document apparaît dans toutes les
 classes qui suivent le chapitre.
 

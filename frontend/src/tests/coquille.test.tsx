@@ -53,7 +53,7 @@ describe('lot 18 : navigation', () => {
 
   it('un élève n’a pas de sélecteur d’espace ; l’admin a Administration, prof et Mes études', () => {
     expect(espacesPour(eleve)).toEqual([])
-    expect(espacesPour(alseny).map((c) => c.libelle)).toEqual(['Administration', 'Espace prof', 'Mes études'])
+    expect(espacesPour(alseny).map((c) => c.libelle)).toEqual(['Administration', 'Mes classes', 'Mes études'])
   })
 })
 

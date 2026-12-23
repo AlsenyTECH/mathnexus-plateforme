@@ -1,7 +1,7 @@
 import { CouvertureVersion } from './Maitrise'
 import type { EtatExercice, Figures } from '../lecteur/exercice'
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import { Contenu } from '../lecteur/Contenu'
 import { envoyerTus, type AutorisationEnvoi } from '../tus'
@@ -13,7 +13,9 @@ import { ETAPES_PUBLICATION, etatPublication, type EtapePublication } from '../p
 import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { lireListe, lienWhatsApp, messageCodeClasse } from '../utilitaires'
 import { libelleNiveau, NIVEAUX_CLASSE } from '../niveaux'
-import { FILTRES_VIDES, filtrer, grouperParMatiere, valeurs, type Filtres } from '../rechercheParcours'
+import {
+  A_CLASSER, classeDe, compter, ecrireFiltres, ETATS, filtrer, FILTRES_VIDES, grouperParClasse, lireFiltres, options, retourParcours, type Filtres,
+} from '../rechercheParcours'
 
 interface Referentiel {
   organisations: { id: string; nom: string }[]
@@ -89,8 +91,9 @@ export function VueAccueilAdmin({ t }: { t: TableauAdmin }) {
     { nom: 'Élèves actifs (7 j)', valeur: `${t.eleves_actifs_7j} / ${t.eleves}`, note: 'connectés cette semaine' },
     // Lot 25 : « Mot de passe oublié ? » ; le lien de la carte mène aux demandes, dans la page Élèves.
     ...(t.demandes_mot_de_passe ? [{ nom: 'Mots de passe oubliés', valeur: t.demandes_mot_de_passe, note: 'à traiter dans Élèves', alerte: true, lien: '/admin/eleves?demande=1' }] : []),
-    { nom: 'Parcours publiés', valeur: t.parcours_publies, note: t.versions_a_relire ? `${t.versions_a_relire} version${t.versions_a_relire > 1 ? 's' : ''} à relire` : 'rien à relire', alerte: t.versions_a_relire > 0 },
-    { nom: 'Classes et profs', valeur: `${t.classes} · ${t.profs}`, note: 'classes · profs' },
+    { nom: 'Parcours publiés', valeur: t.parcours_publies, note: t.versions_a_relire ? `${t.versions_a_relire} version${t.versions_a_relire > 1 ? 's' : ''} à relire` : 'rien à relire', alerte: t.versions_a_relire > 0,
+      lien: t.versions_a_relire ? '/admin/contenus?etat=a_relire' : '/admin/contenus' },
+    { nom: 'Classes', valeur: t.classes, note: 'non archivées', lien: '/admin/classes' },
   ]
   return (
     <div className="indicateurs">
@@ -122,11 +125,11 @@ export function AccueilAdmin() {
         <div className="banniere-accueil-texte">
           <p className="banniere-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 id="titre-admin" className="cadre-titre">Administration</h1>
-          <p>Comptes, classes, profs, parcours et état du serveur, au même endroit.</p>
+          <p>Comptes, classes, parcours et état du serveur, au même endroit.</p>
         </div>
         <div className="raccourcis">
-          <Link className="btn" to="/admin/profs">Ajouter un prof</Link>
-          <Link className="btn ghost" to="/admin/contenus">Parcours à relire</Link>
+          <Link className="btn" to="/admin/contenus">Trouver un parcours</Link>
+          <Link className="btn ghost" to="/admin/eleves">Élèves</Link>
         </div>
       </section>
       {t.chargement && <Chargement lignes={1} />}
@@ -269,9 +272,9 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
   const [erreur, setErreur] = useState<Error | null>(null)
   const lignes = lireListe(liste)
   const publies = catalogue.filter((p) => p.versions.some((v) => v.statut === 'publiee'))
-  // Lot 24 : la liste se filtre au fil de la frappe et se range par matière.
-  const [rechercheParcours, setRechercheParcours] = useState('')
-  const proposes = filtrer(publies, { ...FILTRES_VIDES, texte: rechercheParcours })
+  // Lot 44 : les mêmes filtres que la page Parcours (classe, matière, recherche).
+  const [filtres, setFiltres] = useState<Filtres>(FILTRES_VIDES)
+  const proposes = filtrer(publies, filtres)
 
   return (
     <div className="gestion-classe">
@@ -305,23 +308,23 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
       </section>
       <section>
         <h3>Rattacher un parcours</h3>
+        {/* Changer de filtre oublie le choix : sinon « Rattacher » porterait sur un parcours qui n'est plus affiché. */}
+        <BarreFiltres catalogue={publies} filtres={filtres} changer={(f) => { setFiltres(f); setParcours('') }} sansEtat />
         <div className="ligne-formulaire">
-          <input type="search" aria-label="Filtrer les parcours" placeholder="Filtrer (titre, matière…)" value={rechercheParcours}
-            onChange={(e) => setRechercheParcours(e.target.value)} />
           <select aria-label="Parcours" value={parcours} onChange={(e) => setParcours(e.target.value)}>
             <option value="">{proposes.length ? 'Choisir un parcours publié…' : 'Aucun parcours ne correspond'}</option>
-            {grouperParMatiere(proposes).map(([matiere, liste]) => (
-              <optgroup key={matiere} label={matiere}>
+            {grouperParClasse(proposes).flatMap(([classe, matieres]) => matieres.map(([matiere, liste]) => (
+              <optgroup key={`${classe} ${matiere}`} label={`${classe} · ${matiere}`}>
                 {liste.map((p) => {
                   const deja = p.groupes.includes(groupe.id)
                   return <option key={p.slug} value={p.slug} disabled={deja}>{p.titre}{deja ? ' (déjà rattaché)' : ''}</option>
                 })}
               </optgroup>
-            ))}
+            )))}
           </select>
           <select aria-label="Ouverture" value={ouverture} onChange={(e) => setOuverture(e.target.value)}>
             <option value="tout">Toutes les étapes ouvertes</option>
-            <option value="progressive">Ouverture progressive par le prof</option>
+            <option value="progressive">Ouverture progressive (tu ouvres les étapes)</option>
           </select>
           <button type="button" className="btn" disabled={!parcours} onClick={async () => {
             setErreur(null)
@@ -405,7 +408,7 @@ function ImportManuel({ fini }: { fini: () => void }) {
 }
 
 /** Lot 24 : une ligne de la liste des parcours (titre, classes, frise de publication, bouton). */
-export function LigneParcours({ p }: { p: ParcoursCatalogue }) {
+export function LigneParcours({ p, filtres = '' }: { p: ParcoursCatalogue; filtres?: string }) {
   const e = etatPublication(p.versions)
   const derniere = e.aRelire ?? e.publiee
   return (
@@ -416,7 +419,8 @@ export function LigneParcours({ p }: { p: ParcoursCatalogue }) {
       <span className="liste-parcours-titre">
         <strong>{p.titre}</strong>
         <span className="discret">
-          {libelleNiveau(p.cycle)}{p.niveau ? ` · ${p.niveau}` : ''} · {p.groupes.length} classe{p.groupes.length > 1 ? 's' : ''}
+          {[p.theme, classeDe(p) === A_CLASSER && libelleNiveau(p.cycle),
+            p.groupes.length ? `suivi par ${p.groupes.length} classe${p.groupes.length > 1 ? 's' : ''}` : 'dans aucune classe'].filter(Boolean).join(' · ')}
           {e.publiee ? ` · v${e.publiee.numero} publiée` : ''}
           {e.aRelire ? ` · v${e.aRelire.numero} reçue le ${new Date(e.aRelire.importee_le).toLocaleDateString('fr-FR')}` : ''}
         </span>
@@ -424,7 +428,7 @@ export function LigneParcours({ p }: { p: ParcoursCatalogue }) {
       <Frise etape={e.etape} />
       <span className="etat-publication" style={{ color: `var(--etape-texte-${e.etape})` }}>{ETAPES_PUBLICATION[e.etape]}</span>
       {derniere && (
-        <Link className={`btn petit${e.aRelire ? '' : ' ghost'}`} to={`/admin/contenus/versions/${derniere.id}`}>
+        <Link className={`btn petit${e.aRelire ? '' : ' ghost'}`} to={`/admin/contenus/versions/${derniere.id}`} state={{ filtres }}>
           {e.aRelire ? (e.etape === 2 ? 'Continuer la relecture' : 'Relire') : 'Voir'}<span className="sr-only"> : {p.titre}</span>
         </Link>
       )}
@@ -432,60 +436,114 @@ export function LigneParcours({ p }: { p: ParcoursCatalogue }) {
   )
 }
 
-/** Lot 24 : recherche (titre, matière, thème, niveau ; sans tenir compte des accents) et filtres. */
-export function BarreFiltres({ catalogue, filtres, changer }: { catalogue: ParcoursCatalogue[]; filtres: Filtres; changer: (f: Filtres) => void }) {
-  const maj = (partiel: Partial<Filtres>) => changer({ ...filtres, ...partiel })
+/** Une rangée de boutons : un toucher choisit, un second revient à « tout ». Un bouton qui ne donnerait rien est désactivé. */
+function ChoixFiltre({ nom, tous, valeurs, actif, compte, choisir }: {
+  nom: string; tous: string; valeurs: [string, string][]; actif: string; compte: (valeur: string) => number; choisir: (valeur: string) => void
+}) {
   return (
-    <div className="barre-filtres" role="search" aria-label="Chercher un parcours">
-      <input type="search" aria-label="Chercher un parcours" placeholder="Chercher un parcours (titre, thème…)"
-        value={filtres.texte} onChange={(e) => maj({ texte: e.target.value })} />
-      <select aria-label="Matière" value={filtres.matiere} onChange={(e) => maj({ matiere: e.target.value })}>
-        <option value="">Toutes les matières</option>
-        {valeurs(catalogue, 'matiere').map((m) => <option key={m} value={m}>{m}</option>)}
-      </select>
-      <select aria-label="Niveau" value={filtres.cycle} onChange={(e) => maj({ cycle: e.target.value })}>
-        <option value="">Tous les niveaux</option>
-        {valeurs(catalogue, 'cycle').map((c) => <option key={c} value={c}>{libelleNiveau(c)}</option>)}
-      </select>
-      <label className="case"><input type="checkbox" checked={filtres.aRelire} onChange={(e) => maj({ aRelire: e.target.checked })} /> À relire</label>
+    <div className="choix-filtre">
+      <span className="choix-filtre-nom" aria-hidden="true">{nom}</span>
+      <div className="segments" role="group" aria-label={nom}>
+        {[['', tous] as [string, string], ...valeurs].map(([valeur, libelle]) => {
+          const n = compte(valeur)
+          return (
+            <button key={valeur} type="button" aria-pressed={actif === valeur} disabled={n === 0 && actif !== valeur && valeur !== ''}
+              onClick={() => choisir(actif === valeur ? '' : valeur)}>
+              {libelle} <span className="choix-filtre-nombre">{n}</span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
 
+/** Lot 44 : recherche (sans accents), puis classe, matière et état en boutons, avec le nombre de parcours de chacun. */
+export function BarreFiltres({ catalogue, filtres, changer, sansEtat = false }: {
+  catalogue: ParcoursCatalogue[]; filtres: Filtres; changer: (f: Filtres) => void; sansEtat?: boolean
+}) {
+  const identite = (x: string): [string, string] => [x, x]
+  const rangee = (champ: 'classe' | 'matiere' | 'etat') => ({
+    actif: filtres[champ],
+    compte: (valeur: string) => compter(catalogue, filtres, champ, valeur),
+    choisir: (valeur: string) => changer({ ...filtres, [champ]: valeur }),
+  })
+  return (
+    <div className="barre-filtres filtres-parcours" role="search" aria-label="Chercher un parcours">
+      <input type="search" aria-label="Chercher un parcours" placeholder="Chercher un parcours (titre, thème…)"
+        value={filtres.texte} onChange={(e) => changer({ ...filtres, texte: e.target.value })} />
+      <ChoixFiltre nom="Classe" tous="Toutes" valeurs={options(catalogue, 'classe').map(identite)} {...rangee('classe')} />
+      <ChoixFiltre nom="Matière" tous="Toutes" valeurs={options(catalogue, 'matiere').map(identite)} {...rangee('matiere')} />
+      {!sansEtat && <ChoixFiltre nom="État" tous="Tous" valeurs={Object.entries(ETATS)} {...rangee('etat')} />}
+    </div>
+  )
+}
+
+/**
+ * Les filtres de la page, recopiés dans l'adresse. L'état local commande l'affichage (la frappe reste immédiate) ;
+ * l'adresse le suit, et le remplace quand elle change d'ailleurs (bouton Précédent, lien « Parcours » du menu).
+ */
+function useFiltresAdresse(): [Filtres, (f: Filtres) => void] {
+  const [params, setParams] = useSearchParams()
+  const [filtres, setFiltres] = useState<Filtres>(() => lireFiltres(params))
+  const ecrit = useRef(params.toString())
+  const adresse = params.toString()
+  useEffect(() => {
+    if (adresse === ecrit.current) return
+    ecrit.current = adresse
+    setFiltres(lireFiltres(new URLSearchParams(adresse)))
+  }, [adresse])
+  function changer(f: Filtres) {
+    const suivants = ecrireFiltres(f)
+    ecrit.current = suivants.toString()
+    setFiltres(f)
+    setParams(suivants, { replace: true })   // pas une page de plus dans l'historique à chaque lettre
+  }
+  return [filtres, changer]
+}
+
 export function VueContenus({ catalogue, recharger }: { catalogue: ParcoursCatalogue[]; recharger: () => void }) {
-  const [filtres, setFiltres] = useState<Filtres>(FILTRES_VIDES)
+  const [filtres, setFiltres] = useFiltresAdresse()
   const trouves = filtrer(catalogue, filtres)
+  const dansLAdresse = ecrireFiltres(filtres).toString()
   return (
     <div className="publication">
-      <p className="discret intro-publication">Un parcours passe par quatre étapes. Rien n’arrive chez les élèves tant que tu n’as pas cliqué sur « Publier ».</p>
-      <ol className="etapes-publication" aria-label="Les quatre étapes">
-        {TEXTES_ETAPES.map(([nom, texte, ou], i) => (
-          <li key={nom} className="carte" style={{ borderTopColor: COULEURS_ETAPES[i] }}>
-            <span className="etape-num" style={{ background: COULEURS_ETAPES[i] }} aria-hidden="true">{i + 1}</span>
-            <strong>{nom}</strong>
-            <span className="discret">{texte}</span>
-            <span className="etape-ou" style={{ color: `var(--etape-texte-${i})` }}>{ou}</span>
-          </li>
-        ))}
-      </ol>
       <section className="carte liste-parcours-admin" aria-labelledby="titre-mes-parcours">
         <h2 id="titre-mes-parcours">Mes parcours ({catalogue.length})</h2>
         <BarreFiltres catalogue={catalogue} filtres={filtres} changer={setFiltres} />
-        {(filtres.texte || filtres.matiere || filtres.cycle || filtres.aRelire) && (
-          <p className="discret" role="status">{trouves.length} parcours sur {catalogue.length}</p>
-        )}
-        {trouves.length === 0 && (
-          <p className="vide-recherche">
-            Aucun parcours ne correspond. <button type="button" className="lien-bouton" onClick={() => setFiltres(FILTRES_VIDES)}>Effacer la recherche</button>
+        {dansLAdresse && (
+          <p className="discret resultat-filtres">
+            <span role="status">{trouves.length} parcours sur {catalogue.length}</span>
+            <button type="button" className="lien-bouton" onClick={() => setFiltres(FILTRES_VIDES)}>Tout effacer</button>
           </p>
         )}
-        {grouperParMatiere(trouves).map(([matiere, liste]) => (
-          <details key={matiere} className="groupe-matiere" open>
-            <summary><span className="groupe-matiere-nom">{matiere}</span> <span className="discret">{liste.length}</span></summary>
-            <ul>{liste.map((p) => <LigneParcours key={p.slug} p={p} />)}</ul>
+        {trouves.length === 0 && <p className="vide-recherche">Aucun parcours ne correspond.</p>}
+        {grouperParClasse(trouves).map(([classe, matieres]) => (
+          <details key={classe} className="groupe-matiere" open>
+            <summary><span className="groupe-matiere-nom">{classe}</span> <span className="discret">{matieres.reduce((n, [, l]) => n + l.length, 0)}</span></summary>
+            {matieres.map(([matiere, liste]) => (
+              <div key={matiere}>
+                <h3 className="groupe-discipline">{matiere}</h3>
+                <ul>{liste.map((p) => <LigneParcours key={p.slug} p={p} filtres={dansLAdresse && `?${dansLAdresse}`} />)}</ul>
+              </div>
+            ))}
           </details>
         ))}
       </section>
+      <details className="carte avance">
+        <summary>Comment un parcours arrive chez les élèves</summary>
+        <p className="discret intro-publication">Un parcours passe par quatre étapes. Rien n’arrive chez les élèves tant que tu n’as pas cliqué sur « Publier ».</p>
+        <ol className="etapes-publication" aria-label="Les quatre étapes">
+          {TEXTES_ETAPES.map(([nom, texte, ou], i) => (
+            <li key={nom} className="carte" style={{ borderTopColor: COULEURS_ETAPES[i] }}>
+              <span className="etape-num" style={{ background: COULEURS_ETAPES[i] }} aria-hidden="true">{i + 1}</span>
+              <strong>{nom}</strong>
+              <span className="discret">{texte}</span>
+              <span className="etape-ou" style={{ color: `var(--etape-texte-${i})` }}>{ou}</span>
+            </li>
+          ))}
+        </ol>
+      </details>
       <ImportManuel fini={recharger} />
     </div>
   )
@@ -494,7 +552,7 @@ export function VueContenus({ catalogue, recharger }: { catalogue: ParcoursCatal
 export function Contenus() {
   const catalogue = useDonnees(() => api.get<ParcoursCatalogue[]>('admin/contenus/parcours/'), [])
   return (
-    <Cadre titre="Parcours : de la rédaction aux élèves">
+    <Cadre titre="Parcours">
       {catalogue.chargement && <Chargement />}
       <MessageErreur erreur={catalogue.erreur} onReessayer={catalogue.recharger} />
       {catalogue.donnees && <VueContenus catalogue={catalogue.donnees} recharger={catalogue.recharger} />}
@@ -552,6 +610,7 @@ export function PanneauRelecture({ v, publier }: { v: VersionDetail; publier: ()
 export function ApercuVersion() {
   const { version = '' } = useParams()
   const naviguer = useNavigate()
+  const retour = retourParcours(useLocation().state)   // lot 44 : la liste, avec ses filtres
   const v = useDonnees(async () => {
     const d = await api.get<VersionDetail>(`admin/contenus/versions/${version}/`)
     if (d.statut === 'brouillon' && !d.relecture_le) {
@@ -566,11 +625,11 @@ export function ApercuVersion() {
   const [modeEleve, setModeEleve] = useState(false)
   async function publier() {
     await api.post(`admin/contenus/versions/${version}/publier/`)
-    naviguer('/admin/contenus')
+    naviguer(retour)
   }
   return (
     <Cadre titre={v.donnees ? `Relecture · ${v.donnees.parcours_titre} v${v.donnees.numero}` : 'Aperçu'}>
-      <p className="fil"><Link to="/admin/contenus">Parcours</Link></p>
+      <p className="fil"><Link to={retour}>Parcours</Link></p>
       <MessageErreur erreur={v.erreur ?? etape.erreur} />
       {v.donnees?.statut === 'brouillon' && <PanneauRelecture v={v.donnees} publier={publier} />}
       {v.donnees?.statut === 'publiee' && <p className="encart">Version publiée : c’est celle que voient les élèves.</p>}
