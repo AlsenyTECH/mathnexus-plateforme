@@ -810,3 +810,10 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   changer de filtre dans « Rattacher » oublie le parcours choisi. Sécurité : aucune route, donnée ni dépendance ; le retour vers la
   liste n'accepte que des paramètres (`?…`). Vérifié : 295 tests Vitest (11 nouveaux, écrits avant), construction, essai dans Chrome
   sur une plateforme locale (360, 820, 1366, 1920 px, aucun débordement).
+- 2026-12-23 (connexion à Bunny) — Alseny veut brancher Bunny maintenant. Avant la création du compte, code relu avec la
+  documentation du jour, deux défauts corrigés, tests écrits avant : (1) `tus.ts` ne signait que la création de l'envoi, or
+  Bunny contrôle la signature sur chaque POST, PATCH et HEAD ; (2) le lecteur est à `player.mediadelivery.net` (l'ancienne
+  adresse n'est plus dans leur documentation) : `bunny.py`, `composants.ts` et la CSP changent ensemble, et un test compare
+  la CSP aux adresses du code. Ajout de `deploiement/serveur/09_bunny.sh` : saisie masquée des clés, contrôle de la clé
+  API avant d'écrire, `.env` remplacé d'un coup. Aucune dépendance. **Pas encore essayé avec un vrai compte** : reste le
+  geste 14 (compte, script, première vidéo).
