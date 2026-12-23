@@ -164,22 +164,6 @@ h3{line-height:1.25}
   .nexus-devise{max-width:none;font-size:clamp(1.2rem,4.4vw,1.6rem)}
 }
 
-/* ---------- le hibou du coin (ordinateur) ---------- */
-.hibou-coin{position:fixed;right:22px;bottom:22px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.hibou-coin-bouton{position:relative;width:78px;height:78px;padding:0;border-radius:50%;overflow:hidden;cursor:pointer;
-  border:3px solid #fff;background:var(--hibou-ciel);box-shadow:0 10px 26px rgba(8,12,30,.38);transition:transform .15s ease}
-.hibou-coin-bouton img,.hibou-coin-bouton video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-  object-position:50% 30%;transform:scale(1.7);transform-origin:50% 32%}
-.hibou-coin-bouton:hover{transform:scale(1.06)}
-.hibou-coin-bouton:focus-visible{outline:3px solid var(--pen);outline-offset:3px}
-.hibou-coin-panneau{width:260px;box-sizing:border-box;padding:14px;border-radius:16px 16px 4px 16px;background:var(--surface);color:var(--ink);
-  border:1px solid var(--line);box-shadow:var(--ombre-forte)}
-.hibou-coin-parole{margin:0 0 8px;font-weight:700}
-.hibou-coin-panneau nav{display:grid;gap:2px}
-.hibou-coin-panneau a{display:block;padding:9px 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500}
-.hibou-coin-panneau a:hover,.hibou-coin-panneau a:focus-visible{background:var(--pen-bg)}
-@media print{.hibou-coin{display:none}}
-
 /* ---------- écran vide avec le hibou ---------- */
 .vide-photo{width:132px;height:132px;border-radius:50%;object-fit:cover;object-position:50% 32%;
   border:4px solid var(--surface);box-shadow:0 8px 22px rgba(8,12,30,.24);background:var(--hibou-ciel)}
@@ -199,8 +183,6 @@ h3{line-height:1.25}
 }
 @keyframes ciel-derive{from{transform:translate3d(0,0,0)}to{transform:translate3d(-240px,240px,0)}}
 @keyframes dessin-flotte{0%,100%{transform:translate3d(0,5px,0) scale(1.06)}50%{transform:translate3d(0,-5px,0) scale(1.06)}}
-/* Sur ordinateur, la page garde de la place en bas : on peut toujours faire défiler ce que le hibou du coin recouvre. */
-@media (min-width: 1101px){.coquille-contenu{padding-bottom:120px}}
 
 /* ==================== lot 35, relecture des pages prof et admin (4 tailles, jour et soir) ==================== */
 /* Texte coloré des quatre étapes de publication : les couleurs du jour, éclaircies le soir (contraste AA testé). */
@@ -254,12 +236,6 @@ h3{line-height:1.25}
 .fil > a:first-child:hover{border-color:var(--pen)}
 .fil > a:first-child:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
 /* Les raccourcis du lecteur : trois cases égales, l'icône au-dessus du mot. */
-.side-raccourcis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 16px}
-.side-raccourcis a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:6px 4px;
-  border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:.8rem;font-weight:600;
-  text-decoration:none;text-align:center;line-height:1.15}
-.side-raccourcis a:hover{border-color:var(--pen);color:var(--pen-fonce)}
-.side-raccourcis a:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
 
 /* ==================== lot 39 : galerie de thèmes, « Mon profil » ==================== */
 /* Les vignettes : un aperçu du thème (fond, carte, accent, trois couleurs), le nom dessous. */

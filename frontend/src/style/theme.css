@@ -9,6 +9,11 @@
 @font-face{font-family:'Atkinson Hyperlegible Next';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/atkinson-hyperlegible-next-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Atkinson Hyperlegible Next';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Atkinson Hyperlegible Next';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2) format('woff2')}
+/* Lot 40 : le zéro sans barre (barré, il ressemble à l'ensemble vide) ; fabriqué par outils/zero_sans_barre.py. */
+@font-face{font-family:'Atkinson Hyperlegible Next';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/zero-sans-barre-400.woff2) format('woff2');unicode-range:U+30}
+@font-face{font-family:'Atkinson Hyperlegible Next';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/zero-sans-barre-500.woff2) format('woff2');unicode-range:U+30}
+@font-face{font-family:'Atkinson Hyperlegible Next';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/zero-sans-barre-600.woff2) format('woff2');unicode-range:U+30}
+@font-face{font-family:'Atkinson Hyperlegible Next';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/zero-sans-barre-700.woff2) format('woff2');unicode-range:U+30}
 @font-face{font-family:'Fraunces';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/fraunces-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Fraunces';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/fraunces-latin-700-normal.woff2) format('woff2')}
 

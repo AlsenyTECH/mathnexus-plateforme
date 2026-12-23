@@ -10,6 +10,7 @@ import type { ContexteParcours } from './composants'
 import { monterGraphique, type DonneesGraphique } from './graphique'
 import { monterConstruction, type DonneesConstruction } from './construction'
 import { nettoyer } from './nettoyage'
+import { creerHibou, hibouAnime } from '../hibou'
 
 export interface Figure { genre: 'graphique' | 'construction'; donnees: unknown }
 export type Figures = Record<string, Figure>
@@ -61,6 +62,26 @@ function monterFigure(hote: HTMLElement, figure: Figure | undefined, surVerdict?
   return monterConstruction(hote, figure.donnees as DonneesConstruction, surVerdict)
 }
 
+/** Lot 40 : bonnes réponses de suite pendant cette visite (rien de gardé) : à la troisième, le hibou est fier. */
+let deSuite = 0
+
+/** Le verdict d'une réponse qu'on vient de donner : le hibou réagit, une phrase le dit. Lu par les lecteurs d'écran. */
+export function verdictVivant(juste: boolean, suite: number, essai: boolean, redaction: boolean): HTMLElement {
+  const bloc = el('div', `exercice-verdict vivant ${juste ? 'juste' : 'faux'}`)
+  bloc.setAttribute('role', 'status')
+  const texte = el('div')
+  texte.append(el('strong', '', juste ? (suite >= 3 ? `${suite} de suite, bravo !` : 'Oui, bravo !') : redaction ? 'Tu avances.' : 'Presque !'))
+  texte.append(el('span', '', essai ? 'Essai du prof : rien n’est enregistré.' : juste ? 'Tu sais le faire.' : 'Lis la correction. Tu le referas demain.'))
+  bloc.append(creerHibou(juste ? 'jubile' : 'encourage'), texte)
+  if (juste && hibouAnime()) {
+    const confettis = el('span', 'confettis')
+    confettis.setAttribute('aria-hidden', 'true')
+    for (let i = 0; i < 14; i++) confettis.append(el('i'))
+    bloc.append(confettis)
+  }
+  return bloc
+}
+
 /**
  * Affiche un exercice dans `hote`. `envoyer` enregistre la réponse et renvoie l'état corrigé ; `indice` renvoie
  * le n-ième indice ; `evaluer` enregistre l'auto-évaluation. Sans `envoyer` (aperçu admin), tout est montré.
@@ -80,6 +101,7 @@ export function afficherExercice(
   let demonterFigure = () => {}
   let indicesVus = 0
   let actif = true
+  let vientDeRepondre = false
 
   function dessiner(): void {
     demonterFigure()
@@ -105,7 +127,7 @@ export function afficherExercice(
       if (bouton) bouton.disabled = true
       message.textContent = ''
       actions.envoyer({ ...corps, indices_vus: indicesVus })
-        .then((nouveau) => { if (actif) { etat = nouveau; dessiner() } })
+        .then((nouveau) => { if (actif) { etat = nouveau; vientDeRepondre = true; dessiner(); vientDeRepondre = false } })
         .catch((e) => { erreur(e); if (bouton) bouton.disabled = false })
     }
 
@@ -196,8 +218,11 @@ export function afficherExercice(
   function correction(): HTMLElement {
     const zone = el('div', 'exercice-correction')
     const r = etat.reponse
-    if (actions && etat.juste === true) zone.append(el('p', 'exercice-verdict juste', etat.essai ? 'Juste (essai du prof : rien n’est enregistré).' : 'Juste.'))
-    if (actions && etat.juste === false) zone.append(el('p', 'exercice-verdict faux', r.type === 'redaction' ? 'À retravailler : l’exercice reviendra dans tes révisions.' : 'Pas encore. Lis la correction : l’exercice reviendra demain.'))
+    if (actions && vientDeRepondre && typeof etat.juste === 'boolean') {
+      deSuite = etat.juste ? deSuite + 1 : 0
+      zone.append(verdictVivant(etat.juste, deSuite, Boolean(etat.essai), r.type === 'redaction'))
+    } else if (actions && etat.juste === true) zone.append(el('p', 'exercice-verdict juste', etat.essai ? 'Juste (essai du prof : rien n’est enregistré).' : 'Juste.'))
+    else if (actions && etat.juste === false) zone.append(el('p', 'exercice-verdict faux', r.type === 'redaction' ? 'À retravailler : l’exercice reviendra dans tes révisions.' : 'Pas encore. Lis la correction : l’exercice reviendra demain.'))
     if (r.type === 'choix') {
       const liste = el('div', 'exercice-choix')
       r.choix.forEach((texte, i) => {
@@ -227,12 +252,12 @@ export function afficherExercice(
       if (actions && !etat.auto && !etat.essai) {
         zone.append(el('p', 'exercice-conseil', 'Compare avec ta copie, ligne par ligne. Qu’as-tu réussi ?'))
         const boutons = el('div', 'exercice-auto')
-        for (const [niveau, texte] of [['tout', 'Tout'], ['partie', 'Une partie'], ['rien', 'Rien encore']] as const) {
+        for (const [niveau, texte] of [['tout', 'Tout juste'], ['partie', 'En partie'], ['rien', 'Pas encore']] as const) {
           const b = el('button', 'btn btn-secondaire', texte)
           b.type = 'button'
           b.addEventListener('click', () => {
             boutons.querySelectorAll('button').forEach((x) => { x.disabled = true })
-            actions.evaluer(niveau).then((nouveau) => { if (actif) { etat = nouveau; dessiner() } })
+            actions.evaluer(niveau).then((nouveau) => { if (actif) { etat = nouveau; vientDeRepondre = true; dessiner(); vientDeRepondre = false } })
               .catch(() => { boutons.querySelectorAll('button').forEach((x) => { x.disabled = false }) })
           })
           boutons.append(b)

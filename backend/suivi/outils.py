@@ -143,7 +143,7 @@ def felicitations(eleve, groupe, objectif, notes, maintenant):
     """Quelques encouragements simples, calculés à partir de ce qui est déjà enregistré."""
     messages = []
     if objectif["atteint"]:
-        messages.append({"type": "objectif", "texte": f"Objectif de la semaine atteint : {objectif['faites']} étapes validées. Bravo !"})
+        messages.append({"type": "objectif", "texte": f"Objectif de la semaine atteint : {objectif['faites']} leçons terminées. Bravo !"})
     if len(notes) >= 2 and notes[-1]["note"] > max(n["note"] for n in notes[:-1]):
         messages.append({"type": "note", "texte": f"Ta meilleure note jusqu'ici : {arrondi(notes[-1]['note'])}/20 en « {notes[-1]['titre']} »."})
     jours = set()

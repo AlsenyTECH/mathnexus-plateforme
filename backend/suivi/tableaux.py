@@ -90,7 +90,7 @@ class TableauEleve(APIView):
                             "a_revoir_le": entree.a_revoir_le})
         return Response({
             "indicateurs": [
-                {"nom": "Étapes validées", "valeur": f"{validees} / {total}", "note": f"+{cette_semaine} cette semaine"},
+                {"nom": "Leçons terminées", "valeur": f"{validees} / {total}", "note": f"+{cette_semaine} cette semaine"},
                 {"nom": "Réussite aux évaluations", "valeur": f"{round(100 * mean(taux))} %" if taux else "—",
                  "note": f"sur {len(taux)} tentative{'s' if len(taux) > 1 else ''} en un mois" if taux else "Pas encore d'évaluation"},
                 {"nom": "Temps de travail cette semaine", "valeur": duree_lisible(temps_eval), "note": "Temps passé sur les évaluations"},

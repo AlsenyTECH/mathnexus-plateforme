@@ -7,7 +7,7 @@
  */
 import { useState, type FormEvent } from 'react'
 import { api, ErreurApi } from '../api/client'
-import { Cadre, Chargement, MessageErreur, useDonnees } from '../composants/communs'
+import { Cadre, Chargement, MessageErreur, Retour, useDonnees } from '../composants/communs'
 import { useSession } from '../session'
 
 interface EtatTotp { active: boolean; concerne: boolean; obligatoire: boolean; codes_secours_restants: number }
@@ -121,7 +121,7 @@ export function AutresAppareils() {
   const [envoi, setEnvoi] = useState(false)
   return (
     <section className="carte" aria-labelledby="titre-appareils">
-      <h2 id="titre-appareils">Mes appareils</h2>
+      <h2 id="titre-appareils">Fermer mon compte ailleurs</h2>
       <p className="discret">
         Ton compte peut rester ouvert sur deux appareils. Un téléphone perdu ou prêté ? Ferme ton compte partout ailleurs
         qu’ici. Sans activité, MathNexus te déconnecte de lui-même : après 30 minutes pour les profs et l’admin, après
@@ -151,9 +151,11 @@ export function AutresAppareils() {
 export function Securite() {
   const etat = useDonnees(() => api.get<EtatTotp>('moi/totp/'), [])
   const { session, rafraichir } = useSession()
+  const eleve = Boolean(session && !session.utilisateur.est_admin && !session.utilisateur.enseigne)
   const change = () => { etat.recharger(); void rafraichir() }
   return (
-    <Cadre titre="Sécurité du compte">
+    <Cadre titre={eleve ? 'Mes appareils' : 'Sécurité du compte'}>
+      {!session?.utilisateur.totp_requis && <Retour vers="/compte/profil" libelle="Retour" />}
       {session?.utilisateur.totp_requis && (
         <p className="encart" role="alert">Pour ton compte, la double authentification est obligatoire : active-la pour continuer.</p>
       )}

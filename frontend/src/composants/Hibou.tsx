@@ -3,7 +3,7 @@
  *
  * Trois façons de le montrer :
  * - `HibouFond` (lot 35) : en grand, comme fond d'une page ou d'un bandeau (connexion, accueil, félicitations, 404) ;
- * - `HibouCoin` (lot 35) : un rond animé en bas à droite, sur ordinateur, qui ouvre les raccourcis de l'espace ;
+ * - `HibouHumeur` et `BulleHibou` (lot 40) : un rond qui réagit (attentif, jubile, encourage, dort) ;
  * - `Hibou` (lot 34) : une petite fenêtre avec une phrase.
  *
  * Comment ça marche, pour les trois :
@@ -14,12 +14,13 @@
  * Le hibou est décoratif (alt vide, vidéo cachée aux lecteurs d'écran) ; ce qu'il « dit » est du vrai texte.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { RefObject } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { choisirClip, coinPermis, connexionActuelle, videoPermise } from '../hibou'
+import type { ReactNode, RefObject } from 'react'
+import { choisirClip, connexionActuelle, videoPermise, type Humeur } from '../hibou'
+import { lirePreferences } from '../preferences'
 
 const reduit = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : undefined)
 function permise(animationsReduites = false): boolean {
+  if (!lirePreferences().hibou) return false   // lot 40 : réglage « Le hibou bouge »
   const c = connexionActuelle()
   return videoPermise({ animationsReduites, economie: !!c?.saveData, reseau: c?.effectiveType })
 }
@@ -102,52 +103,25 @@ export function Hibou({ parole, taille = 'moyen' }: { parole?: string; taille?: 
 }
 
 /**
- * Le hibou du coin (lot 35) : en bas à droite sur ordinateur, à la place habituelle d'une aide.
- * Un clic ouvre les raccourcis de l'espace où l'on est (les mêmes liens que le menu) ; Échap ou un changement de
- * page le referme. Ce n'est pas un chat : aucune donnée ne part, rien n'est demandé au serveur.
+ * Lot 40 : le hibou dans un rond, avec son humeur (accueil, félicitations, fin de leçon). Même règles que les autres :
+ * image fixe d'abord, clip s'il est permis, et l'élève peut l'arrêter dans Moi › Affichage.
  */
-export function HibouCoin({ liens, parole = 'Je suis là. Où veux-tu aller ?' }: { liens: { vers: string; libelle: string }[]; parole?: string }) {
-  const [visible, setVisible] = useState(() => coinPermis(window.innerWidth))
-  // Le panneau est ouvert « sur » une adresse : en changeant de page, il se retrouve fermé sans rien faire de plus.
-  const chemin = useLocation().pathname
-  const [ouvertSur, setOuvertSur] = useState<string | null>(null)
-  const ouvert = ouvertSur === chemin
-  const setOuvert = (o: boolean) => setOuvertSur(o ? chemin : null)
-
-  useEffect(() => {
-    const suivre = () => setVisible(coinPermis(window.innerWidth))
-    window.addEventListener('resize', suivre)
-    return () => window.removeEventListener('resize', suivre)
-  }, [])
-  // Lot 39 : le panneau se ferme aussi par un clic (ou un toucher) n'importe où ailleurs, comme le menu Affichage ;
-  // avant, il fallait recliquer sur le hibou. `zone` est le hibou et son panneau : un clic dedans ne ferme rien.
-  const zone = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!ouvert) return
-    const touche = (e: KeyboardEvent) => { if (e.key === 'Escape') setOuvertSur(null) }
-    const dehors = (e: PointerEvent) => { if (zone.current && !zone.current.contains(e.target as Node)) setOuvertSur(null) }
-    window.addEventListener('keydown', touche)
-    document.addEventListener('pointerdown', dehors)
-    return () => { window.removeEventListener('keydown', touche); document.removeEventListener('pointerdown', dehors) }
-  }, [ouvert])
-
-  if (!visible) return null
+export function HibouHumeur({ humeur, taille = 'moyen' }: { humeur: Humeur; taille?: 'petit' | 'moyen' | 'grand' }) {
   return (
-    <div className="hibou-coin" ref={zone}>
-      {ouvert && (
-        <div className="hibou-coin-panneau" id="hibou-coin-panneau">
-          <p className="hibou-coin-parole">{parole}</p>
-          <nav aria-label="Raccourcis du hibou">
-            {liens.map((l) => <Link key={l.vers} to={l.vers}>{l.libelle}</Link>)}
-            <Link to="/guide">Aide et guide</Link>
-          </nav>
-        </div>
-      )}
-      <button type="button" className="hibou-coin-bouton" aria-expanded={ouvert} aria-controls="hibou-coin-panneau"
-        aria-label={ouvert ? 'Le hibou de MathNexus : fermer les raccourcis' : 'Le hibou de MathNexus : ouvrir les raccourcis'}
-        onClick={() => setOuvert(!ouvert)}>
-        <Clip base="/hibou/hibou" largeur={640} hauteur={480} />
-      </button>
+    <span className={`hibou-humeur humeur-${humeur} hibou-h-${taille}`} aria-hidden="true">
+      {humeur === 'dort'
+        ? <img src="/hibou/humeur-dort.jpg" alt="" width={240} height={240} decoding="async" />
+        : <Clip base={`/hibou/humeur-${humeur}`} largeur={240} hauteur={240} />}
+    </span>
+  )
+}
+
+/** Le hibou et sa phrase, dans une bulle. `humeur` change sa tête ; la phrase dit la même chose à qui ne le voit pas. */
+export function BulleHibou({ humeur, children }: { humeur: Humeur; children: ReactNode }) {
+  return (
+    <div className="bulle-hibou">
+      <HibouHumeur humeur={humeur} key={humeur} />
+      <div className="bulle-hibou-texte">{children}</div>
     </div>
   )
 }

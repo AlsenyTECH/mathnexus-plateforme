@@ -19,6 +19,8 @@ import { Cadre, Chargement, MessageErreur, Retour, useDonnees, Vide } from '../c
 import { rendreFormules } from '../lecteur/maths'
 import { adresse, compresserImage, lienWhatsApp, lireBareme, messageRappel } from '../utilitaires'
 import { AnnoterPhoto } from './Annotation'
+import { BulleHibou } from '../composants/Hibou'
+import { echeanceEnMots } from '../accueil'
 
 // --- Petits morceaux communs ------------------------------------------------------------
 
@@ -42,7 +44,7 @@ export function BadgeStatut({ statut }: { statut: StatutDevoir }) {
   return <span className={CLASSES_BADGE[statut]}>{LIBELLES[statut]}</span>
 }
 
-const TYPES: Record<TypeDevoir, string> = { etape: 'Étape', evaluation: 'Évaluation', libre: 'Travail', serie: 'Série' }
+const TYPES: Record<TypeDevoir, string> = { etape: 'Leçon', evaluation: 'Évaluation', libre: 'Travail', serie: 'Série' }
 
 export function dateCourte(iso: string | null): string {
   if (!iso) return 'sans date limite'
@@ -184,7 +186,7 @@ function LienTravail({ d }: { d: { groupe: string; parcours: string | null; cle_
   return (
     <p>
       <Link className="btn" to={`/classe/${d.groupe}/${d.parcours}/${d.cle_etape}`}>
-        {d.type === 'evaluation' ? "Passer l'évaluation" : "Ouvrir l'étape"}
+        {d.type === 'evaluation' ? "Passer l'évaluation" : 'Ouvrir la leçon'}
       </Link>
       <span className="discret"> · {d.parcours_titre}</span>
     </p>
@@ -248,7 +250,7 @@ export function PageDevoirEleve() {
         texte: texte ?? actuel?.rendu?.texte ?? '', envoyer,
       })
       mettreAJour(r)
-      setMessage(envoyer ? 'Ta copie est envoyée à ton prof.' : 'Brouillon enregistré.')
+      setMessage(envoyer ? 'Ta copie est chez ton prof.' : 'C’est gardé. Ton prof ne le voit pas encore.')
     } catch (e) {
       setErreur(e as Error)
     }
@@ -271,43 +273,53 @@ export function PageDevoirEleve() {
   if (!actuel) return <Cadre><Chargement /><MessageErreur erreur={charge.erreur} /></Cadre>
   const corrige = actuel.statut === 'corrige'
   const r = actuel.rendu
+  // Lot 40 : le même devoir en trois gestes numérotés. Un travail à faire dans une leçon (leçon ou évaluation) n'a
+  // pas besoin de copie : le bouton mène à la leçon, et la copie reste possible en dessous.
+  const dansLecon = Boolean(actuel.parcours && actuel.cle_etape)
+  const reponse = texte ?? r?.texte ?? ''
+  const copiePrete = (r?.photos.length ?? 0) > 0 || reponse.trim() !== ''
+  const sujet = (
+    <>
+      {actuel.consigne && <TexteLibre texte={actuel.consigne} />}
+      <Pieces pieces={actuel.pieces} />
+      {actuel.serie && (
+        <p><a className="btn ghost" href={`/api/series/${actuel.serie.id}/enonce/`} target="_blank" rel="noopener">Ouvrir l’énoncé : {actuel.serie.titre}</a></p>
+      )}
+    </>
+  )
+  const copie = (
+    <>
+      <Galerie photos={r?.photos ?? []} supprimer={retirer} />
+      <AjoutPhotos url={`devoirs/${devoir}/rendu/photos/`} apres={(x) => mettreAJour(x)}
+        libelle={r?.photos.length ? 'Ajouter une autre page' : 'Ajouter une photo'} />
+      <details className="devoir-texte" open={r?.texte ? true : undefined}>
+        <summary>Je préfère écrire ma réponse ici</summary>
+        <textarea className="zone-copie" rows={8} aria-label="Ma réponse" value={reponse} onChange={(e) => setTexte(e.target.value)} />
+        <button type="button" className="btn ghost" onClick={() => void enregistrer(false)}>Garder pour plus tard</button>
+      </details>
+    </>
+  )
+  const envoi = (
+    <>
+      <button type="button" className="btn btn-grand" disabled={!copiePrete} onClick={() => void enregistrer(true)}>
+        {r?.rendu_le ? 'Renvoyer ma copie' : 'Envoyer mon devoir'}
+      </button>
+      {!copiePrete && <p className="discret">Le bouton s’allume quand ta photo ou ta réponse est prête.</p>}
+      {r?.rendu_le && (
+        <BulleHibou humeur="jubile"><p>C’est envoyé, bravo ! Tu peux encore changer ta copie tant que ton prof ne l’a pas corrigée.</p></BulleHibou>
+      )}
+      {message && <p className="succes" role="status">{message}</p>}
+      {actuel.hors_temps && <p className="discret">Copie envoyée après la fin du temps.</p>}
+      <MessageErreur erreur={erreur} />
+    </>
+  )
   return (
     <Cadre titre={actuel.titre}>
-      <Retour vers={`/classe/${groupe}`} libelle="Retour à ma classe" />
-      <p>
-        <BadgeStatut statut={actuel.statut} /> <span className="discret">À rendre pour {dateCourte(actuel.date_limite)}</span>
+      <Retour vers={`/classe/${groupe}/tableau`} libelle="Retour à l'accueil" />
+      <p className="devoir-tete">
+        <BadgeStatut statut={actuel.statut} />
+        {!corrige && <span>{actuel.date_limite ? `À rendre ${echeanceEnMots(actuel.date_limite, new Date())}` : 'Sans date limite'}</span>}
       </p>
-      {actuel.sujet_masque ? (
-        <section className="encart commencer">
-          <h2>Évaluation chronométrée : {actuel.duree_min} min</h2>
-          <p>Le sujet apparaît quand tu cliques sur « Commencer », et le chronomètre démarre. Installe-toi au calme, avec ta copie et ton stylo.</p>
-          <button type="button" className="btn" onClick={() => void commencer()}>Commencer</button>
-          <MessageErreur erreur={erreur} />
-        </section>
-      ) : (
-        <>
-          {actuel.fin_prevue && actuel.statut !== 'corrige' && !actuel.rendu_le && <Chronometre fin={actuel.fin_prevue} />}
-          {(actuel.consigne || actuel.pieces.length > 0) && (
-            <section className="encart">
-              <h2>Sujet</h2>
-              {actuel.consigne && <TexteLibre texte={actuel.consigne} />}
-              <Pieces pieces={actuel.pieces} />
-            </section>
-          )}
-          {actuel.serie && (
-            <section className="encart">
-              <h2>Série d'exercices</h2>
-              <p>{actuel.serie.titre}</p>
-              <a className="btn ghost" href={`/api/series/${actuel.serie.id}/enonce/`} target="_blank" rel="noopener">Télécharger l'énoncé (PDF)</a>
-              <p className="discret">Travaille sur ta copie, puis envoie les photos ci-dessous. Le corrigé apparaîtra dans le chapitre quand ton prof le publiera.</p>
-            </section>
-          )}
-        </>
-      )}
-      <LienTravail d={actuel} />
-      {actuel.type === 'evaluation' && actuel.score !== null && (
-        <p className="encart">Évaluation terminée : <strong>{actuel.score} / {actuel.total}</strong>. La correction détaillée est dans l'étape.</p>
-      )}
 
       {corrige && r && (
         <section className="encart correction">
@@ -323,35 +335,39 @@ export function PageDevoirEleve() {
           <Galerie photos={r.photos_correction} />
         </section>
       )}
+      {actuel.type === 'evaluation' && actuel.score !== null && (
+        <p className="encart">Évaluation terminée : <strong>{actuel.score} / {actuel.total}</strong>. La correction est dans la leçon.</p>
+      )}
+      {actuel.fin_prevue && !corrige && !actuel.rendu_le && !actuel.sujet_masque && <Chronometre fin={actuel.fin_prevue} />}
 
-      {!actuel.sujet_masque && <section>
-        <h2>Ma copie</h2>
-        {corrige ? (
-          <>
-            {r?.texte && <TexteLibre texte={r.texte} />}
-            <Galerie photos={r?.photos ?? []} />
-          </>
-        ) : (
-          <>
-            <textarea
-              className="zone-copie" rows={8} placeholder="Écris ta réponse ici, ou ajoute des photos de ta copie."
-              value={texte ?? r?.texte ?? ''} onChange={(e) => setTexte(e.target.value)}
-            />
-            <Galerie photos={r?.photos ?? []} supprimer={retirer} />
-            <AjoutPhotos url={`devoirs/${devoir}/rendu/photos/`} apres={(x) => mettreAJour(x)} />
-            <div className="actions">
-              <button type="button" className="btn ghost" onClick={() => void enregistrer(false)}>Enregistrer le brouillon</button>
-              <button type="button" className="btn" onClick={() => void enregistrer(true)}>
-                {r?.rendu_le ? 'Renvoyer ma copie' : 'Envoyer à mon prof'}
-              </button>
-            </div>
-            {r?.rendu_le && <p className="discret">Envoyée le {dateCourte(r.rendu_le)}. Tu peux encore la modifier tant qu'elle n'est pas corrigée.</p>}
-          </>
-        )}
-        {message && <p className="succes" role="status">{message}</p>}
-        {actuel.hors_temps && <p className="discret">Copie envoyée après la fin du temps.</p>}
-        <MessageErreur erreur={erreur} />
-      </section>}
+      {actuel.sujet_masque ? (
+        <section className="encart commencer">
+          <h2>Évaluation : {actuel.duree_min} minutes</h2>
+          <p>Installe-toi au calme, avec ta copie et ton stylo. Le sujet apparaît et le temps démarre quand tu touches « Commencer ».</p>
+          <button type="button" className="btn btn-grand" onClick={() => void commencer()}>Commencer</button>
+          <MessageErreur erreur={erreur} />
+        </section>
+      ) : corrige ? (
+        <>
+          <section className="encart"><h2>Le sujet</h2>{sujet}</section>
+          <section><h2>Ma copie</h2>{r?.texte && <TexteLibre texte={r.texte} />}<Galerie photos={r?.photos ?? []} /></section>
+        </>
+      ) : dansLecon ? (
+        <>
+          <section className="encart devoir-lecon">{sujet}<LienTravail d={actuel} /></section>
+          <details className="encart" open={copiePrete}>
+            <summary>Envoyer aussi une copie</summary>
+            {copie}
+            {envoi}
+          </details>
+        </>
+      ) : (
+        <ol className="devoir-etapes">
+          <li><h2>Travaille sur ton cahier</h2>{sujet}</li>
+          <li><h2>Prends ta copie en photo</h2>{copie}</li>
+          <li><h2>Envoie à ton prof</h2>{envoi}</li>
+        </ol>
+      )}
     </Cadre>
   )
 }
@@ -490,11 +506,11 @@ function DonnerDuTravail({ groupe, eleves, parcours, apres }: {
           <input type="number" name="note_sur" min={1} max={1000} step="0.5" placeholder="20" />
         </label>
       </div>
-      <label className="champ">Barème <span className="champ-aide">(facultatif, exercices rédigés : une ligne par question, « intitulé ; points ». La note sera la somme des points.)</span>
+      <label className="champ">Barème <span className="champ-aide">(facultatif, exercices rédigés : une ligne par question, « intitulé ; points ». La note sera la somme des points.)</span>
         <textarea name="bareme" rows={3} placeholder={'Exercice 1 — module et argument ; 4\nExercice 2 — forme exponentielle ; 6'} />
       </label>
       {type !== 'evaluation' && (
-        <label className="champ">Chronométré <span className="champ-aide">(minutes ; vide : pas de chronomètre. Le sujet reste caché jusqu'au clic sur « Commencer »)</span>
+        <label className="champ">Chronométré <span className="champ-aide">(minutes ; vide : pas de chronomètre. Le sujet reste caché jusqu'au clic sur « Commencer »)</span>
           <input type="number" name="duree_min" min={1} max={600} placeholder="Ex. : 15 pour l'évaluation du jour" />
         </label>
       )}
@@ -561,7 +577,7 @@ export function SuiviDevoir() {
 
   return (
     <Cadre titre={d?.titre}>
-      <p className="fil"><Link to={`/prof/${groupe}`}>← La classe</Link></p>
+      <p className="fil"><Link to={`/prof/${groupe}`}>La classe</Link></p>
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} />
       {d && (
@@ -669,7 +685,7 @@ export function CorrigerCopie() {
   const r = c.rendu
   return (
     <Cadre titre={`${c.eleve.prenom} ${c.eleve.nom}`}>
-      <p className="fil"><Link to={`/prof/${groupe}/devoirs/${devoir}`}>← {c.devoir.titre}</Link></p>
+      <p className="fil"><Link to={`/prof/${groupe}/devoirs/${devoir}`}>{c.devoir.titre}</Link></p>
       <p>
         <BadgeStatut statut={c.statut} />{c.score !== null && <> · évaluation : <strong>{c.score} / {c.total}</strong></>}
         {c.hors_temps && <span className="discret"> · envoyée après la fin du temps</span>}
@@ -686,7 +702,7 @@ export function CorrigerCopie() {
           {!r?.texte && !r?.photos.length && <p className="discret">Rien n'a encore été rendu.</p>}
           {r?.texte && <TexteLibre texte={r.texte} />}
           <Galerie photos={r?.photos ?? []} annoter={setAAnnoter} />
-          {(r?.photos.length ?? 0) > 0 && <p className="discret">« Annoter au stylo » : tu écris en rouge sur la photo, elle est ajoutée à la correction.</p>}
+          {(r?.photos.length ?? 0) > 0 && <p className="discret">« Annoter au stylo » : tu écris en rouge sur la photo, elle est ajoutée à la correction.</p>}
         </section>
         <section>
           <h2>La correction</h2>

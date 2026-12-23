@@ -1,9 +1,9 @@
 import { FondMatiere } from '../composants/FondMatiere'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { RessourceDoc, ResumeParcours } from '../api/types'
 import { LigneRessource } from './Chapitre'
-import { aReprendre, duree, etatCarte, rangerParTheme } from '../catalogue'
+import { duree, etatCarte, rangerParTheme } from '../catalogue'
 import { BarreProgression, Vide } from '../composants/communs'
 import { assombrir, Illustration, IllustrationParcours } from '../illustrations'
 import { apparenceMatiere, matieresDe } from '../matieres'
@@ -26,15 +26,15 @@ function Carte({ p, groupe }: { p: ResumeParcours; groupe: string }) {
       <Couverture p={p} />
       <div className="carte-chapitre-corps">
         <span className="carte-structure">
-          Parcours · {p.nb_parties} partie{p.nb_parties > 1 ? 's' : ''} · {p.nb_etapes} étape{p.nb_etapes > 1 ? 's' : ''}
-          {p.duree_min ? ` · ${duree(p.duree_min)}` : ''}
+          {p.nb_etapes} leçon{p.nb_etapes > 1 ? 's' : ''}{p.duree_min ? `, ${duree(p.duree_min)}` : ''}
         </span>
         <h3 id={id}>{p.titre}</h3>
         {p.description && <p className="carte-desc">{p.description}</p>}
         <div className="carte-chapitre-pied">
           <span className={`carte-etat${e.ferme ? ' ferme' : e.pct === 100 ? ' fini' : ''}`}>{e.etat}</span>
           <BarreProgression valeur={p.avancement.validees} total={p.avancement.total} libelle={`Progression : ${p.titre}`} texte="" />
-          <Link to={`/classe/${groupe}/${p.slug}`}>{e.action} <span aria-hidden="true">→</span></Link>
+          {/* Lot 40 : ce lien couvre toute la carte (CSS ::after) : on touche n'importe où. */}
+          <Link className="lien-carte" to={`/classe/${groupe}/${p.slug}`} aria-label={`${e.action} : ${p.titre}`}>{e.action} <span aria-hidden="true">→</span></Link>
         </div>
       </div>
     </article>
@@ -42,7 +42,7 @@ function Carte({ p, groupe }: { p: ResumeParcours; groupe: string }) {
 }
 
 /** La page « Mes cours » de la maquette (écran Main), à partir de la liste des parcours de la classe. */
-export function Catalogue({ groupe, parcours, sujets = [] }: { groupe: string; parcours: ResumeParcours[]; sujets?: RessourceDoc[] }) {
+export function Catalogue({ groupe, parcours, sujets = [], pied }: { groupe: string; parcours: ResumeParcours[]; sujets?: RessourceDoc[]; pied?: ReactNode }) {
   const matieres = [...new Set(parcours.map((p) => p.matiere))]
   const [params, setParams] = useSearchParams()
   const demandee = params.get('matiere')
@@ -51,7 +51,6 @@ export function Catalogue({ groupe, parcours, sujets = [] }: { groupe: string; p
     setMatiereEtat(m)
     setParams((p) => { p.set('matiere', m); return p }, { replace: true })
   }
-  const reprendre = aReprendre(parcours)
   const themes = rangerParTheme(parcours, matiere)
   const apparence = apparenceMatiere(matiere)
   const m = matieresDe(parcours).find((x) => x.nom === matiere)
@@ -71,23 +70,7 @@ export function Catalogue({ groupe, parcours, sujets = [] }: { groupe: string; p
         </div>
       </section>
 
-      {reprendre?.reprendre && (
-        <section className="reprendre" aria-labelledby="titre-reprendre">
-          <Couverture p={reprendre} grande />
-          <div className="reprendre-corps">
-            <span id="titre-reprendre" className="etiquette-section">Reprendre là où tu t'es arrêté</span>
-            <h2>{reprendre.titre}</h2>
-            <p className="discret">{reprendre.reprendre.partie} · {reprendre.reprendre.titre}</p>
-            <div className="reprendre-pied">
-              <BarreProgression valeur={reprendre.avancement.validees} total={reprendre.avancement.total}
-                libelle="Progression du chapitre" texte={`${etatCarte(reprendre).pct} % fait`} />
-              <Link className="btn" to={`/classe/${groupe}/${reprendre.slug}/${reprendre.reprendre.cle}`}>Continuer</Link>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {parcours.length === 0 && <Vide hibou titre="Aucun parcours ouvert" texte="Ton prof ouvrira bientôt le premier chapitre de ta classe." />}
+      {parcours.length === 0 && <Vide hibou titre="Aucun cours pour l’instant" texte="Ton prof ouvrira bientôt le premier chapitre de ta classe." />}
       {themes.map((t) => (
         <section key={t.nom} className="theme" aria-labelledby={`theme-${t.nom}`}>
           <h2 id={`theme-${t.nom}`}>{t.nom}</h2>
@@ -105,6 +88,7 @@ export function Catalogue({ groupe, parcours, sujets = [] }: { groupe: string; p
           </div>
         </section>
       )}
+      {pied}
     </div>
   )
 }

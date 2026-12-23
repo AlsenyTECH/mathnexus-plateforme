@@ -26,11 +26,15 @@ function page(element: React.ReactElement) {
 describe('lot 23 : pages de connexion et d’inscription', () => {
   it('la connexion porte le nom MathNexus et garde son formulaire', () => {
     const { container } = page(<Connexion />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Se connecter à MathNexus' })).toBeTruthy()
-    expect(screen.getByText('MathNexus', { selector: '.nexus-mot' })).toBeTruthy()
-    expect(screen.getByLabelText('Numéro de téléphone')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Content de te revoir' })).toBeTruthy()
+    // Lot 40 : le logo et le nom d'abord, avant le formulaire (le hibou ne prend plus leur place).
+    const enseigne = container.querySelector('.nexus-enseigne')!
+    expect(enseigne.textContent).toBe('MathNexus')
+    expect(enseigne.querySelector('.symbole-mathnexus')).toBeTruthy()
+    expect(enseigne.compareDocumentPosition(container.querySelector('form')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByLabelText('Ton numéro de téléphone')).toBeTruthy()
     expect(screen.getByLabelText('Mot de passe')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Se connecter' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Entrer' })).toBeTruthy()
     expect(container.querySelector('main#contenu')).toBeTruthy()          // lien d'évitement et repère
   })
 

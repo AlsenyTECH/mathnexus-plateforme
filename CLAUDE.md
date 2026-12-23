@@ -164,7 +164,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 21/12/2026)
+## État (au 23/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -367,6 +367,21 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   One Dark ; plus Aube, clair et doux) : `jetonsDe` en tire toutes les variables CSS, `preferences.ts` les pose sur la
   page avec `data-theme` (base) et `data-palette` ; vignettes `composants/Themes.tsx` dans le profil et le menu Affichage ;
   contrastes AA de chaque thème testés. Le panneau du hibou du coin se ferme au clic ailleurs.
+- [x] **Lot 40** (23/12, audit d'expérience puis maquette validée par Alseny : « facile pour n'importe qui, surtout au téléphone ») :
+  **accueil unique** `/classe/:g/tableau` (`accueil.ts` choisit UNE chose à faire, « Ensuite », matières), statistiques dans
+  « Mes progrès » (`/classe/:g/progres`) ; menu de l'élève : Accueil, Cours, Réviser, Moi (ni « Plus » ni « Affichage » ; les
+  comptes à plusieurs espaces gardent le menu complet) ; « Moi » (`pages/Profil.tsx`) : mot de passe, affichage (Auto, Clair,
+  Sombre, les 14 autres thèmes à la demande, taille, hibou), appareils ; `ChampMotDePasse` (« Afficher », règles cochées en
+  direct) ; page publique `/conditions` ; devoir en trois gestes ; page chapitre sans onglets ; connexion : logo et nom avant le
+  hibou ; **humeurs du hibou** (`hibou.ts` : attentif, jubile, encourage, dort ; réglage pour l'arrêter) à la place du hibou du
+  coin ; zéro sans barre (`outils/zero_sans_barre.py`) ; vocabulaire élève : « leçon », « terminée ». Serveur : toutes les erreurs
+  d'inscription d'un coup, fractions acceptées (`5/2`), `valider/` répond **409** tant que l'évaluation de la leçon n'a pas été
+  passée. Style : `style/simple.css`.
+- [x] **Lot 42** (23/12) : **lecteur écran par écran** (`lecteur/pages.ts` : `decouper` marque les blocs, `montrerPage` cache les
+  autres sans rien démonter ; règles testées sur tous les paquets préchargés) ; écran dans l'adresse (`?p=`), `?test=<clé>` ouvre
+  l'écran du test, « Tout lire » gardé sur l'appareil, écran de fin (`FinDeLecon`). Aucun changement du format des paquets.
+- [ ] **Lot 41** (proposé, pas validé en détail) : comptes d'élèves sans téléphone (identifiant créé par le prof). Demande un plan
+  de sécurité à part.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -390,6 +405,10 @@ Pas en Version 1 : pgvector, paiement, préproduction, supervision payante.
 - **`frontend/e2e/v1.mjs` ne passe plus** (constaté le 21/12 sur une plateforme locale) : il date d'avant les lots 21 et
   27. « Donner du travail » est maintenant dans l'onglet « Devoirs » de la classe, et la séance du jour a changé d'écran
   (`.seance` n'existe plus). À remettre à jour avant de le relancer sur le domaine.
+- `e2e/scenario.mjs`, `evaluation.mjs` et `devoirs.mjs` datent d'avant les lots 40 et 42 (libellés, une seule page d'accueil, écrans de
+  leçon) : à mettre à jour avant de les relancer, avec `v1.mjs`.
+- Styles sans usage depuis le lot 40 dans `coquille.css`, `refonte.css`, `theme.css` (`.reprendre-carte`, `.jour-…`, `.topbar`…) : à nettoyer.
+- Texte de `/conditions` : à relire par Alseny ; à compléter avant l'ouverture au public (CDP).
 - Tableau des résultats d'évaluation pour le prof : fait par le lot 38 (grille), reste les questions les plus ratées par test.
 - Atelier Pyodide interactif : étape à part, dans une iframe isolée (sans les cookies de session), CSP adaptée.
   Animateur et mesure : quand leur code aura quitté Complexité pour le moteur.
@@ -748,3 +767,15 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   jour-là : la documentation montre aussi l'adresse `player.mediadelivery.net` (nous : `iframe.mediadelivery.net`, encore
   dans leur page sur les jetons). **À décider par Alseny** : Bunny maintenant ou à la première vidéo prête, et ce que montre
   le menu d'ici là (il a d'abord demandé à quoi cela sert ; la page Vidéos n'a pas changé).
+- 2026-12-23 (lots 40 et 42) — Alseny a validé la maquette (« tu peux tout coder et tout mettre directement dans l'application »).
+  Décisions : l'accueil ne demande plus de choisir (retard ou moins de 48 h, puis leçon, puis devoir lointain, puis erreurs) ;
+  le menu simple dépend du **compte** (seulement élève), pas de l'espace, sinon l'admin perdrait son sélecteur ; le hibou du
+  coin (lot 35) est retiré parce qu'il couvrait le bouton « Continuer » sur un petit portable, ses humeurs le remplacent ; les
+  humeurs viennent du clip existant (aucun crédit) ; la leçon est découpée dans le navigateur, sans toucher aux paquets ni au
+  moteur : tout le HTML reste monté, donc un chronomètre ou une réponse survit au changement d'écran ; les blocs sont cachés par
+  un **attribut** et non une classe (les composants réécrivent leur `className` en arrivant : vu à l'écran, pas par les tests) ;
+  le bouton de fin attend 500 ms après l'arrivée sur le dernier écran (deux touches sur « Suivant » terminaient la leçon) ;
+  409 et non blocage : « Passer sans terminer » reste possible ; la police a une licence OFL sans nom réservé, son zéro
+  modifié porte un autre nom. Sécurité : aucune route ni donnée nouvelle ; la règle de `valider/` est testée côté serveur.
+  Vérifié : 303 tests Vitest, suite serveur complète, construction, captures (360, 820, 1366 px ; clair et sombre ; élève, prof,
+  admin). Les profs et l'admin gardent le mot « étape ».

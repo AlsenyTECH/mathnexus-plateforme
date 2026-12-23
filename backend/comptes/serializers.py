@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
@@ -61,17 +63,43 @@ class InscriptionSerializer(serializers.Serializer):
             raise serializers.ValidationError("Code de classe inconnu ou fermé.")
         return groupe
 
+    def to_internal_value(self, donnees):
+        """Lot 40 : toutes les erreurs au premier envoi.
+
+        DRF n'appelle `validate` (parent, solidité du mot de passe) que si chaque champ pris seul est bon : l'élève
+        corrigeait donc ses erreurs en deux ou trois fois. En cas d'erreur, on ajoute ici ces contrôles-là.
+        """
+        try:
+            return super().to_internal_value(donnees)
+        except serializers.ValidationError as e:
+            if not isinstance(donnees, Mapping):
+                raise
+            erreurs = dict(e.detail)
+            mineur = donnees.get("est_mineur") in (True, "true", "True", "1", 1)
+            if mineur and not donnees.get("telephone_parent"):
+                erreurs.setdefault("telephone_parent", ["Obligatoire pour un élève mineur."])
+            mot_de_passe = donnees.get("mot_de_passe")
+            if isinstance(mot_de_passe, str) and mot_de_passe:
+                try:
+                    password_validation.validate_password(mot_de_passe)
+                except DjangoValidationError as faible:
+                    erreurs.setdefault("mot_de_passe", faible.messages)
+            raise serializers.ValidationError(erreurs)
+
     def validate(self, donnees):
         from organisations.models import InvitationProf
 
+        erreurs = {}
         if isinstance(donnees.get("code_classe"), InvitationProf) and donnees["est_mineur"]:
             raise serializers.ValidationError({"est_mineur": "Un compte de prof ne peut pas être celui d'un mineur."})
         if donnees["est_mineur"]:
             if not donnees.get("telephone_parent"):
-                raise serializers.ValidationError({"telephone_parent": "Obligatoire pour un élève mineur."})
-            donnees["telephone_parent"] = _telephone(donnees["telephone_parent"])
-        elif donnees.get("telephone_parent"):
-            donnees["telephone_parent"] = _telephone(donnees["telephone_parent"])
+                erreurs["telephone_parent"] = ["Obligatoire pour un élève mineur."]
+        if donnees.get("telephone_parent"):
+            try:
+                donnees["telephone_parent"] = _telephone(donnees["telephone_parent"])
+            except serializers.ValidationError as e:
+                erreurs["telephone_parent"] = e.detail
         provisoire = Utilisateur(
             telephone=donnees["telephone"], prenom=donnees["prenom"], nom=donnees["nom"],
             email=donnees.get("email", ""),
@@ -79,7 +107,9 @@ class InscriptionSerializer(serializers.Serializer):
         try:
             password_validation.validate_password(donnees["mot_de_passe"], provisoire)
         except DjangoValidationError as e:
-            raise serializers.ValidationError({"mot_de_passe": e.messages})
+            erreurs["mot_de_passe"] = e.messages
+        if erreurs:
+            raise serializers.ValidationError(erreurs)
         return donnees
 
 

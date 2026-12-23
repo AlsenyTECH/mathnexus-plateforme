@@ -25,6 +25,10 @@ const PageTableauEleve = lazy(() => import('./pages/Tableaux').then((m) => ({ de
 const PageSeanceEleve = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceEleve })))
 const Securite = lazy(() => import('./pages/Securite').then((m) => ({ default: m.Securite })))
 const PageProfil = lazy(() => import('./pages/Profil').then((m) => ({ default: m.PageProfil })))
+const PageMotDePasse = lazy(() => import('./pages/Profil').then((m) => ({ default: m.PageMotDePasse })))
+const PageAffichage = lazy(() => import('./pages/Profil').then((m) => ({ default: m.PageAffichage })))
+const PageProgres = lazy(() => import('./pages/Tableaux').then((m) => ({ default: m.PageProgres })))
+const Conditions = lazy(() => import('./pages/Conditions').then((m) => ({ default: m.Conditions })))
 const PageBanque = lazy(() => import('./pages/Banque').then((m) => ({ default: m.PageBanque })))
 const PageSeanceProf = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceProf })))
 const PageCarnet = lazy(() => suivi().then((m) => ({ default: m.PageCarnet })))
@@ -73,11 +77,15 @@ export function Itineraires() {
       <Route path="/mot-de-passe" element={<Protege><MotDePasse /></Protege>} />
       <Route path="/compte/securite" element={<Protege><Securite /></Protege>} />
       <Route path="/compte/profil" element={<Protege><PageProfil /></Protege>} />
+      <Route path="/compte/mot-de-passe" element={<Protege><PageMotDePasse /></Protege>} />
+      <Route path="/compte/affichage" element={<Protege><PageAffichage /></Protege>} />
+      <Route path="/conditions" element={<Conditions />} />
       <Route path="/choisir" element={<Protege><ChoisirClasse /></Protege>} />
       <Route path="/aucune-classe" element={<Protege><AucuneClasse /></Protege>} />
       <Route path="/classe/:groupe" element={<Protege><TableauDeBordClasse /></Protege>} />
       <Route path="/classe/:groupe/devoirs/:devoir" element={<Protege><PageDevoirEleve /></Protege>} />
       <Route path="/classe/:groupe/tableau" element={<Protege><PageTableauEleve /></Protege>} />
+      <Route path="/classe/:groupe/progres" element={<Protege><PageProgres /></Protege>} />
       <Route path="/classe/:groupe/direct" element={<Protege><PageSeanceEleve /></Protege>} />
       <Route path="/classe/:groupe/carnet" element={<Protege><PageCarnet /></Protege>} />
       <Route path="/classe/:groupe/:slug" element={<Protege><PageChapitre /></Protege>} />

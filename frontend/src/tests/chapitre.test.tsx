@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { EvaluationChapitre, Serie, Sommaire } from '../api/types'
@@ -35,41 +35,47 @@ function afficher() {
   render(<MemoryRouter><VueChapitre groupe="g1" s={s} series={series} evaluations={evaluations} devoirs={[]} /></MemoryRouter>)
 }
 
-describe('lot 10 : page chapitre', () => {
-  it('en-tête, progression et « Continuer »', () => {
+describe('lots 10 et 40 : page chapitre', () => {
+  it('en-tête, progression et un seul grand bouton', () => {
     afficher()
     expect(screen.getByRole('heading', { level: 1, name: 'Nombres complexes' })).toBeTruthy()
-    expect(screen.getByText('2 parties · 3 étapes · 2 séries d’exercices · 2 évaluations')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Continuer : Calculer/ }).getAttribute('href')).toBe('/classe/g1/nombres-complexes/calcul')
+    expect(screen.getByText('Terminale. 1 leçon faite sur 3')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Continuer ma leçon\s*:\s*Calculer/ }).getAttribute('href')).toBe('/classe/g1/nombres-complexes/calcul')
   })
 
-  it('onglet Parcours : états des étapes', () => {
+  it('les leçons : état écrit en toutes lettres, leçon fermée sans lien, seule la partie en cours est ouverte', () => {
     afficher()
-    expect(screen.getByRole('tab', { name: 'Parcours' }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('img', { name: 'Validée' })).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Pas encore ouverte' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /La carte.*terminée/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Calculer.*c’est ici/ })).toBeTruthy()
+    expect(screen.getByText(/pas encore ouverte/)).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Distances/ })).toBeNull()
+    const ouvertes = Array.from(document.querySelectorAll<HTMLDetailsElement>('.partie-repliee')).map((d) => d.open)
+    expect(ouvertes).toEqual([true, false])
   })
 
-  it('onglet Séries : énoncé, corrigé publié ou en attente, devoir', () => {
+  it('exercices à imprimer : énoncé, corrigé publié ou en attente, devoir', () => {
     afficher()
-    fireEvent.click(screen.getByRole('tab', { name: 'Séries d’exercices (2)' }))
-    const s1 = screen.getByRole('article', { name: 'Série 1' })
-    expect(within(s1).getByRole('link', { name: /Énoncé/ }).getAttribute('href')).toBe('/api/series/s1/enonce/')
-    expect(within(s1).getByRole('link', { name: /Corrigé/ })).toBeTruthy()
-    const s2 = screen.getByRole('article', { name: 'Série 2' })
-    expect(within(s2).queryByRole('link', { name: /Corrigé/ })).toBeNull()
+    const s1 = document.querySelector<HTMLElement>('[aria-labelledby="serie-s1"]')!
+    expect(within(s1).getByText('Énoncé').getAttribute('href')).toBe('/api/series/s1/enonce/')
+    expect(within(s1).getByText('Corrigé').getAttribute('href')).toBe('/api/series/s1/corrige/')
+    const s2 = document.querySelector<HTMLElement>('[aria-labelledby="serie-s2"]')!
+    expect(within(s2).queryByText('Corrigé')).toBeNull()
     expect(within(s2).getByText(/Corrigé pas encore publié/)).toBeTruthy()
     expect(within(s2).getByText(/Donnée en devoir/)).toBeTruthy()
   })
 
-  it('onglet Évaluations : meilleur résultat et action', () => {
+  it('m’évaluer : meilleur résultat, et le lien ouvre l’écran du test', () => {
     afficher()
-    fireEvent.click(screen.getByRole('tab', { name: 'Évaluations (2)' }))
-    const e1 = screen.getByRole('article', { name: 'Test de sortie' })
+    const e1 = document.querySelector<HTMLElement>('[aria-labelledby="ev-carte-sortie"]')!
     expect(within(e1).getByText('3 / 4')).toBeTruthy()
-    expect(within(e1).getByRole('link', { name: 'Revoir' }).getAttribute('href')).toBe('/classe/g1/nombres-complexes/carte')
-    const e2 = screen.getByRole('article', { name: 'Évaluation chronométrée' })
-    expect(within(e2).getByText('Pas encore ouverte')).toBeTruthy()
+    expect(within(e1).getByText('Refaire').getAttribute('href')).toBe('/classe/g1/nombres-complexes/carte?test=carte-sortie')
+    const e2 = document.querySelector<HTMLElement>('[aria-labelledby="ev-geo-eval"]')!
+    expect(within(e2).getByText('Pas encore ouvert')).toBeTruthy()
+    expect(e2.querySelector('a')).toBeNull()
+  })
+
+  it('rien à imprimer, aucun test : la rubrique n’apparaît pas', () => {
+    render(<MemoryRouter><VueChapitre groupe="g1" s={s} series={[]} evaluations={[]} devoirs={[]} /></MemoryRouter>)
+    expect(screen.queryByText('Pour t’entraîner')).toBeNull()
   })
 })

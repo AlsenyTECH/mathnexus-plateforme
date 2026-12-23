@@ -56,7 +56,7 @@ function qcmAvecBouton(qcm: HTMLElement, numero: number, rendre: Rendre): void {
         : `${bonnes} sur ${total} : ce nœud est fait pour toi. Commence par le temps 1.`
     } else {
       resultat.textContent = reussi
-        ? `${bonnes} sur ${total} : test réussi. Tu peux valider l'étape en bas de la page.`
+        ? `${bonnes} sur ${total} : test réussi. Tu peux passer à la suite.`
         : `${bonnes} sur ${total} : reprends les explications ci-dessus, puis réessaie.`
     }
     rendre(qcm)

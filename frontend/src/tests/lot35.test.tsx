@@ -1,14 +1,13 @@
 /// <reference types="node" />
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Vide } from '../composants/communs'
-import { HibouCoin, HibouFond } from '../composants/Hibou'
+import { HibouFond } from '../composants/Hibou'
 import { CadreNexus } from '../composants/Nexus'
-import { choisirClip, coinPermis } from '../hibou'
-import { Felicitations } from '../pages/Tableaux'
+import { choisirClip } from '../hibou'
 
 /** Lot 35 : le hibou en grand (fond de la connexion et des bandeaux), le hibou du coin, le ciel animé partout. */
 const lire = (chemin: string) => readFileSync(resolve(process.cwd(), chemin), 'utf8')
@@ -74,32 +73,6 @@ describe('lot 35 : le hibou en grand', () => {
   })
 })
 
-describe('lot 35 : le hibou du coin (ordinateur)', () => {
-  const liens = [{ vers: '/classe/g1', libelle: 'Accueil' }, { vers: '/classe/g1/carnet', libelle: "Carnet d'erreurs" }]
-
-  it('n’existe que sur un écran large', () => {
-    expect(coinPermis(1101)).toBe(true)
-    expect(coinPermis(1100)).toBe(false)
-    largeur(390)
-    const { container } = render(<MemoryRouter><HibouCoin liens={liens} /></MemoryRouter>)
-    expect(container.querySelector('.hibou-coin')).toBeNull()
-  })
-
-  it('s’ouvre au clic sur les raccourcis de l’espace et se ferme avec Échap', () => {
-    largeur(1366)
-    render(<MemoryRouter><HibouCoin liens={liens} /></MemoryRouter>)
-    const bouton = screen.getByRole('button', { name: /hibou/i })
-    expect(bouton.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByRole('link', { name: 'Accueil' })).toBeNull()
-    fireEvent.click(bouton)
-    expect(bouton.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('link', { name: 'Accueil' }).getAttribute('href')).toBe('/classe/g1')
-    expect(screen.getByRole('link', { name: "Carnet d'erreurs" })).toBeTruthy()
-    fireEvent.keyDown(window, { key: 'Escape' })
-    expect(bouton.getAttribute('aria-expanded')).toBe('false')
-  })
-})
-
 describe('lot 35 : écrans vides, félicitations, ciel animé', () => {
   it('un écran vide peut montrer le hibou, en image décorative', () => {
     const { container } = render(<Vide titre="Rien à revoir aujourd'hui" hibou />)
@@ -107,14 +80,6 @@ describe('lot 35 : écrans vides, félicitations, ciel animé', () => {
     expect(image.getAttribute('src')).toBe('/hibou/hibou.jpg')
     expect(image.getAttribute('alt')).toBe('')
     expect(render(<Vide titre="Aucun élève" />).container.querySelector('img')).toBeNull()
-  })
-
-  it('les félicitations restent annoncées et montrent le hibou', () => {
-    const { container } = render(<Felicitations liste={[{ type: 'objectif', texte: 'Objectif de la semaine atteint.' }]} />)
-    const encart = container.querySelector('[role="status"]')!
-    expect(encart.textContent).toContain('Objectif de la semaine atteint.')
-    expect(encart.querySelector('.hibou-fond')).toBeTruthy()
-    expect(render(<Felicitations liste={[]} />).container.querySelector('[role="status"]')).toBeNull()
   })
 
   it('rien ne bouge avec « Réduire les animations » : chaque animation du lot est dans no-preference', () => {
@@ -177,25 +142,16 @@ describe('lot 35 : le retour en arrière est un vrai bouton', () => {
 
   it('le lecteur ramène au chapitre, et plus aucune page n’utilise la ligne « ← Ma classe »', () => {
     const lecteur = lire('src/pages/Eleve.tsx')
-    expect(lecteur).toContain('<Retour vers={`/classe/${groupe}/${slug}${q}`} libelle="Retour au chapitre" />')
+    expect(lecteur).toContain('<Retour compact vers={chapitre} libelle="Retour au chapitre" />')
+    expect(lecteur).toContain('const chapitre = `/classe/${groupe}/${slug}${q}`')
     for (const page of ['src/pages/Eleve.tsx', 'src/pages/Devoirs.tsx', 'src/pages/Suivi.tsx']) expect(lire(page), page).not.toContain('← Ma classe')
     expect(lire('src/style/refonte.css')).toMatch(/\.retour\{[^}]*min-height:44px/)
   })
 })
 
 describe('lot 35 : se repérer dans un parcours', () => {
-  it('le lecteur offre les trois liens du menu (accueil, cours, carnet), sauf en vue élève du prof', async () => {
-    const { liensPour } = await import('../navigation')
-    const liens = liensPour('eleve', '/classe/g1')
-    expect(liens.map((l) => l.vers)).toEqual(['/classe/g1/tableau', '/classe/g1', '/classe/g1/carnet'])
-    const lecteur = lire('src/pages/Eleve.tsx')
-    expect(lecteur).toContain('className="side-raccourcis" aria-label="Aller ailleurs"')
-    expect(lecteur).toMatch(/\{!vue\.eleve && \(\s*<nav className="side-raccourcis"/)
-  })
-
   it('le premier lien de chaque fil d’Ariane est un bouton de 44 px, pas une petite ligne', () => {
     const css = lire('src/style/refonte.css')
     expect(css).toMatch(/\.fil > a:first-child\{[^}]*min-height:44px/)
-    expect(css).toMatch(/\.side-raccourcis a\{[^}]*min-height:56px/)
   })
 })

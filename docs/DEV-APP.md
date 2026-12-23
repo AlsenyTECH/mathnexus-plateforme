@@ -205,6 +205,19 @@ Demandée par Alseny, hors feuille de route. Maquette validée : « MathNexus �
   l'admin), galerie de 14 thèmes (dont Noir et 11 thèmes sombres tirés de palettes libres : Catppuccin, Tokyo Night,
   Rosé Pine, Dracula, Nord…), panneau du hibou fermé au clic ailleurs.
 
+## Simplicité sur téléphone (demandé par Alseny le 22 décembre 2026)
+
+Priorité : une application facile pour tous, de la 6e à la Terminale, d'abord sur téléphone (classes de référence :
+6e, 3e, Terminale). Maquette : [accueil simple sur téléphone](https://claude.ai/artifact/BE7qmYMwSxjcMPocYqq4Hc).
+Règle : le logo MathNexus passe toujours avant le hibou, qui est l'assistant de l'élève.
+
+- [x] **Lot 40** (23 décembre) — un seul accueil avec une chose à faire en premier, « Mes progrès » à part, devoir en trois
+  gestes, vocabulaire simple, espace « Moi », logo en tête, humeurs du hibou, retrait du hibou du coin, page des conditions
+  (texte à relire par Alseny), erreurs d'inscription en une fois, évaluation à passer avant de terminer, fractions acceptées.
+- [x] **Lot 42** (23 décembre) — leçons écran par écran, « Tout lire » au choix, écran de fin de leçon.
+- [ ] **Lot 41** (proposé, plan de sécurité d'abord) — identifiant sans téléphone et comptes créés par le prof.
+- [ ] **Essai** avec quelques élèves de 6e, 3e et Terminale avant toute nouvelle fonction.
+
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après
 les gestes : la session n'atteint pas le domaine), une restauration de sauvegarde a réussi (fait), et chaque écran de
 la maquette existe dans l'application (fait).

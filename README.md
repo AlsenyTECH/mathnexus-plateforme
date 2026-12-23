@@ -143,7 +143,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET groupes/<id>/parcours/` | connecté | « Mes cours » : parcours de la classe, avancement, `theme`, `niveau`, `couverture`, `nb_parties`, `nb_etapes`, `duree_min`, `reprendre`, `derniere_activite` |
 | `GET groupes/<id>/parcours/<slug>/` | connecté | Sommaire : parties, étapes, ouvertes, accessibles, validées ; `?vue=eleve` (prof) : comme ses élèves |
 | `GET groupes/<id>/parcours/<slug>/etapes/<cle>/` | connecté | Lire une étape (403 avec `raison` : `premium` ou `pas_encore_ouverte`) |
-| `POST groupes/<id>/parcours/<slug>/etapes/<cle>/valider/` | élève | Valider l'étape |
+| `POST groupes/<id>/parcours/<slug>/etapes/<cle>/valider/` | élève | Valider l'étape ; 409 `evaluation_a_faire` si son évaluation n'a jamais été passée |
 | `POST groupes/<id>/parcours/<slug>/ouverture/` | prof du groupe, admin | Ouvrir (ou refermer avec `"ouvrir": false`) des étapes |
 | `GET groupes/<id>/parcours/<slug>/progression/` | prof du groupe, admin | Tableau élèves × étapes validées |
 | `GET groupes/<id>/parcours/<slug>/suivi/` | prof de la matière, admin | Lot 38 : grille élèves × étapes (état, notes des tests sur 20), moyennes tests et devoirs, maîtrise, courbe par élève, évolution de la classe sur 8 semaines, « en ce moment » (24 h) ; relue toutes les 15 s par la page |

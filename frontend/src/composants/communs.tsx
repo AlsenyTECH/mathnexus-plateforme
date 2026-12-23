@@ -158,7 +158,7 @@ export function ReglagesAffichage() {
             <legend>Thème</legend>
             {/* Lot 39 : quinze thèmes en vignettes ; le détail de chacun est dans « Mon profil ». */}
             <ChoixTheme compact valeur={prefs.theme} choisir={(theme) => choisir({ ...prefs, theme })} />
-            <Link className="reglages-plus" to="/compte/profil">Tous les thèmes, en grand</Link>
+            <Link className="reglages-plus" to="/compte/affichage">Tous les réglages</Link>
           </fieldset>
           <fieldset>
             <legend>Taille du texte</legend>
@@ -192,12 +192,12 @@ export function Cadre({ children, titre }: { children: ReactNode; titre?: string
 export function BarreAvancement({ validees, total }: { validees: number; total: number }) {
   const pourcent = total ? Math.round((100 * validees) / total) : 0
   return (
-    <div className="prog" aria-label={`${validees} étapes validées sur ${total}`}>
+    <div className="prog" aria-label={`${validees} leçons terminées sur ${total}`}>
       <div className="prog-bar">
         <div className="prog-fill" style={{ width: `${pourcent}%` }} />
       </div>
       <p className="prog-txt">
-        {validees} étape{validees > 1 ? 's' : ''} validée{validees > 1 ? 's' : ''} sur {total}
+        {validees} leçon{validees > 1 ? 's' : ''} terminée{validees > 1 ? 's' : ''} sur {total}
       </p>
     </div>
   )

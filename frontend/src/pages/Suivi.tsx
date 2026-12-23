@@ -1,7 +1,7 @@
 /**
  * Le suivi au quotidien.
  *
- * Élève : <SeanceDuJour> (en tête de sa classe) et <PageCarnet> (son carnet d'erreurs à retravailler).
+ * Élève : <PageCarnet>, « Réviser » (ses erreurs à refaire) ; ce qu'il a à faire est sur l'accueil (Tableaux.tsx).
  * Prof : <TableauDeClasse> (dans la page de la classe) et <PageFicheEleve> (tout sur un élève,
  * le bilan à envoyer au parent, le mot de passe à réinitialiser).
  */
@@ -9,65 +9,14 @@ import { ExercicesARevoir } from './Maitrise'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Bilan, Carnet, EntreeCarnet, FicheEleve, LigneSuivi, ReponseCarnet, SeanceDuJour as Seance } from '../api/types'
-import { Cadre, Chargement, MessageErreur, Retour, useDonnees, Vide } from '../composants/communs'
+import type { Bilan, Carnet, EntreeCarnet, FicheEleve, LigneSuivi, ReponseCarnet } from '../api/types'
+import { BulleHibou, HibouHumeur } from '../composants/Hibou'
+import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { useSession } from '../session'
 import { rendreFormules } from '../lecteur/maths'
 import { nettoyer } from '../lecteur/nettoyage'
 import { depuis, lienWhatsApp } from '../utilitaires'
 import { BadgeStatut, dateCourte } from './Devoirs'
-
-// --- L'élève : la séance du jour --------------------------------------------------------------
-
-export function SeanceDuJour({ groupe }: { groupe: string }) {
-  const { donnees: s, erreur } = useDonnees(() => api.get<Seance>(`groupes/${groupe}/seance/`), [groupe])
-  if (erreur) return <MessageErreur erreur={erreur} />
-  if (!s) return <Chargement texte="Préparation de ta séance…" />
-  const rien = !s.devoirs.length && !s.etapes.length && !s.revisions
-  const date = new Date(s.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-  return (
-    <section className="seance">
-      <h2>Ma séance du {date}</h2>
-      {rien && <p>Rien d'urgent aujourd'hui. Avance dans un parcours ci-dessous, ou relis tes cours.</p>}
-      <ol className="seance-liste">
-        {s.devoirs.map((d) => (
-          <li key={d.id} className={d.statut === 'en_retard' ? 'retard' : ''}>
-            <Link to={`/classe/${groupe}/devoirs/${d.id}`}>
-              <span className="seance-type">{d.duree_min ? `Évaluation ${d.duree_min} min` : 'Devoir'}</span>
-              <strong>{d.titre}</strong>
-              <span className="discret">
-                {d.statut === 'en_retard' ? 'En retard · ' : ''}pour {dateCourte(d.date_limite)}
-                {d.duree_min && !d.commence_le ? ' · le chronomètre démarre quand tu commences' : ''}
-              </span>
-            </Link>
-          </li>
-        ))}
-        {s.revisions > 0 && (
-          <li>
-            <Link to={`/classe/${groupe}/carnet`}>
-              <span className="seance-type">Révision</span>
-              <strong>{s.revisions} question{s.revisions > 1 ? 's' : ''} de ton carnet d'erreurs</strong>
-              <span className="discret">Quelques minutes : refais les questions que tu avais ratées.</span>
-            </Link>
-          </li>
-        )}
-        {s.etapes.map((e) => (
-          <li key={`${e.parcours}-${e.cle}`}>
-            <Link to={`/classe/${groupe}/${e.parcours}/${e.cle}`}>
-              <span className="seance-type">{e.commencee ? 'Reprendre' : 'Étape suivante'}</span>
-              <strong>{e.titre}</strong>
-              <span className="discret">{e.parcours_titre}{e.duree_min ? ` · ${e.duree_min} min` : ''}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
-      <p className="discret">
-        {s.autres_parcours > 0 && <>Et {s.autres_parcours} autre{s.autres_parcours > 1 ? 's' : ''} parcours plus bas. · </>}
-        <Link to={`/classe/${groupe}/carnet`}>Mon carnet d'erreurs</Link>
-      </p>
-    </section>
-  )
-}
 
 // --- L'élève : le carnet d'erreurs -------------------------------------------------------------
 
@@ -123,14 +72,15 @@ function QuestionCarnet({ entree, apres }: { entree: EntreeCarnet; apres: (r: Re
       {!reponse && <button type="button" className="btn" disabled={!choix.length} onClick={() => void verifier()}>Vérifier</button>}
       {reponse && (
         <div className={`verdict ${reponse.juste ? 'ok' : 'ko'}`}>
-          <strong>{reponse.juste ? 'Juste !' : 'Pas encore.'}</strong>{' '}
+          <HibouHumeur humeur={reponse.juste ? 'jubile' : 'encourage'} />
+          <strong>{reponse.juste ? 'Oui, bravo !' : 'Presque !'}</strong>{' '}
           {reponse.entree.maitrisee_le
-            ? 'Question maîtrisée : elle sort du carnet.'
+            ? 'C’est gagné : tu ne la reverras plus ici.'
             : reponse.juste
               ? `Elle reviendra dans quelques jours pour vérifier que c'est bien acquis.`
               : 'Elle reviendra demain.'}
           {reponse.explication && <Html className="lbody" html={reponse.explication} />}
-          <p><Link to={`/classe/${entree.groupe}/${entree.parcours}/${entree.cle_etape}`}>Revoir l'étape : {entree.etape_titre}</Link></p>
+          <p><Link to={`/classe/${entree.groupe}/${entree.parcours}/${entree.cle_etape}`}>Revoir la leçon : {entree.etape_titre}</Link></p>
         </div>
       )}
       <MessageErreur erreur={erreur} />
@@ -151,18 +101,20 @@ export function PageCarnet() {
   const actuelle = dues?.[index]
 
   return (
-    <Cadre titre="Mon carnet d'erreurs">
-      <Retour vers={`/classe/${groupe}`} libelle="Retour à ma classe" />
+    <Cadre titre="Refaire mes erreurs">
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} />
       {donnees && (
-        <p className="discret">
-          Les questions ratées de tes évaluations arrivent ici. Une bonne réponse les fait revenir dans 1, 3, 7 puis 30 jours ;
-          cinq bonnes réponses de suite et la question est maîtrisée. · {donnees.en_cours} en cours, {donnees.maitrisees} maîtrisée{donnees.maitrisees > 1 ? 's' : ''}.
-        </p>
+        <details className="aide-pliee">
+          <summary>Comment ça marche ?</summary>
+          <p>
+            Tes questions ratées arrivent ici. Elles reviennent après 1, 3, 7 puis 30 jours. Cinq bonnes réponses, et c’est gagné.
+            En ce moment : {donnees.en_cours} à revoir, {donnees.maitrisees} gagnée{donnees.maitrisees > 1 ? 's' : ''}.
+          </p>
+        </details>
       )}
       <ExercicesARevoir groupe={groupe} />
-      {dues && dues.length === 0 && <Vide hibou titre="Rien à revoir aujourd'hui" texte="Bravo ! Les questions ratées reviendront ici au bon moment." />}
+      {dues && dues.length === 0 && <BulleHibou humeur="dort"><p>Aucune question à revoir aujourd’hui. Tes erreurs reviendront ici au bon moment.</p></BulleHibou>}
       {actuelle && (
         <>
           <p><strong>Question {index + 1} sur {dues.length}</strong></p>
@@ -171,7 +123,7 @@ export function PageCarnet() {
             index + 1 < dues.length ? (
               <button type="button" className="btn" onClick={() => { setIndex(index + 1); setRepondue(false) }}>Question suivante →</button>
             ) : (
-              <p className="succes">Séance de révision terminée. <Link to={`/classe/${groupe}`}>Retour à ma classe</Link></p>
+              <Link className="btn btn-grand" to={`/classe/${groupe}/tableau`}>J’ai fini, retour à l’accueil</Link>
             )
           )}
         </>
@@ -307,7 +259,7 @@ export function PageFicheEleve() {
   const { donnees: f, erreur, chargement } = useDonnees(() => api.get<FicheEleve>(`groupes/${groupe}/eleves/${eleve}/`), [groupe, eleve])
   return (
     <Cadre titre={f ? `${f.prenom} ${f.nom}` : undefined}>
-      <p className="fil"><Link to={`/prof/${groupe}`}>← La classe</Link></p>
+      <p className="fil"><Link to={`/prof/${groupe}`}>La classe</Link></p>
       {chargement && <Chargement />}
       <MessageErreur erreur={erreur} />
       {f && (

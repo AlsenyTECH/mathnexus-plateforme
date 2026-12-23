@@ -128,7 +128,7 @@ describe('« Déconnecter mes autres appareils »', () => {
   it('appelle le serveur et dit combien d’appareils ont été déconnectés', async () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue({ deconnectes: 1 } as never)
     render(<AutresAppareils />)
-    const section = screen.getByRole('region', { name: 'Mes appareils' })
+    const section = screen.getByRole('region', { name: 'Fermer mon compte ailleurs' })
     fireEvent.click(within(section).getByRole('button', { name: 'Déconnecter mes autres appareils' }))
     expect(await screen.findByText('1 autre appareil déconnecté.')).toBeTruthy()
     expect(post).toHaveBeenCalledWith('moi/deconnecter-autres/')

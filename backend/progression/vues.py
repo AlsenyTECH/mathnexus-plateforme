@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from contenus.acces import est_prof_ou_admin, etat_etape
 from contenus.vues import _contexte
+from evaluations.tentatives import evaluations_a_passer
 from organisations.acces import groupes_enseignes
 from organisations.models import Inscription
 
@@ -28,6 +29,13 @@ class ValiderEtape(APIView):
             utilisateur=request.user, parcours=rattachement.parcours, cle_etape=etape.cle
         )
         if prog.validee_le is None:
+            # Lot 40 : « J'ai compris » ne suffit pas pour une leçon qui contient une évaluation jamais passée.
+            restantes = evaluations_a_passer(request.user, etape)
+            if restantes:
+                return Response({
+                    "raison": "evaluation_a_faire", "detail": "Passe d'abord l'évaluation de cette leçon.",
+                    "evaluations": [{"cle": e.cle, "titre": e.titre} for e in restantes],
+                }, status=status.HTTP_409_CONFLICT)
             prog.validee_le = timezone.now()
             prog.save(update_fields=["validee_le", "derniere_ouverture_le"])
         return Response({"validee": True, "validee_le": prog.validee_le})

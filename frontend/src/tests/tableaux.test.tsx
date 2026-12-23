@@ -2,10 +2,10 @@ import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { AujourdhuiDonnees, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
-import { CourbeNotes, VueAujourdhui, VueTableauEleve, VueTableauProf } from '../pages/Tableaux'
+import { CourbeNotes, VueAujourdhui, VueProgres, VueTableauProf } from '../pages/Tableaux'
 
 const eleve: TableauEleveDonnees = {
-  indicateurs: [{ nom: 'Étapes validées', valeur: '23 / 64', note: '+5 cette semaine' }],
+  indicateurs: [{ nom: 'Leçons terminées', valeur: '23 / 64', note: '+5 cette semaine' }],
   travail: [{ id: 'd1', titre: 'Série 3', type: 'serie', duree_min: null, date_limite: '2026-12-10T18:00:00Z', statut: 'a_faire', chapitre: 'Nombres complexes' }],
   notes: [
     { devoir: 'a', titre: 'Éval 1', chapitre: '', date: '2026-11-01T10:00:00Z', note: 11 },
@@ -17,13 +17,12 @@ const eleve: TableauEleveDonnees = {
 }
 
 describe('lot 14 : tableaux de bord', () => {
-  it('élève : indicateurs, travail, chapitres, points faibles', () => {
-    render(<MemoryRouter><VueTableauEleve groupe="g1" prenom="Awa" t={eleve} /></MemoryRouter>)
-    expect(screen.getByRole('heading', { level: 1, name: 'Bonjour Awa' })).toBeTruthy()
+  it('« Mes progrès » : indicateurs, chapitres, points à retravailler', () => {
+    render(<MemoryRouter><VueProgres groupe="g1" t={eleve} /></MemoryRouter>)
     expect(screen.getByText('23 / 64')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Série 3/ }).getAttribute('href')).toBe('/classe/g1/devoirs/d1')
     expect(screen.getByRole('progressbar', { name: /Nombres complexes/ }).getAttribute('aria-valuenow')).toBe('45')
-    expect(screen.getByRole('link', { name: /Réviser maintenant/ }).getAttribute('href')).toBe('/classe/g1/carnet')
+    expect(screen.getByText('Module d’un produit')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Refaire mes erreurs' }).getAttribute('href')).toBe('/classe/g1/carnet')
   })
 
   it('courbe des notes lisible sans la voir (tableau caché)', () => {
