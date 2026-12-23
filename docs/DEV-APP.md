@@ -218,7 +218,7 @@ Règle : le logo MathNexus passe toujours avant le hibou, qui est l'assistant de
   bouton à la fin enchaîne ; écrans de l'élève revus sur tablette et ordinateur.
 - [x] **Lot 44** (23 décembre, demandé par Alseny) — retrouver un parcours : filtres par classe, matière et état en boutons, liste rangée
   de la 6e au master, filtres gardés au retour ; « Espace prof » devient « Mes classes », page « Profs » retirée du menu.
-- [ ] **Lot 41** (plan de sécurité validé le 23 décembre, pas codé) — comptes d'élèves sans téléphone, créés par l'admin seul.
+- [ ] **Lot 41** (plan de sécurité validé le 23 décembre ; **41a codé** : connexion plus sûre ; reste 41b à 41e) — comptes d'élèves sans téléphone, créés par l'admin seul.
 - [ ] **Essai** avec quelques élèves de 6e, 3e et Terminale avant toute nouvelle fonction.
 
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après

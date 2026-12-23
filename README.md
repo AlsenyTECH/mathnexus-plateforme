@@ -21,7 +21,7 @@ disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 | Import | Liste de classe en une fois, mot de passe provisoire montré une seule fois, changement obligatoire à la première connexion, tout ou rien |
 | Classes | Organisations, années scolaires, groupes avec code d'inscription lisible et régénérable, rôles élève / prof par groupe |
 | Redirection | Admin, compte en attente, mot de passe à changer, prof, une classe, plusieurs classes (dernier choix retenu), aucune classe |
-| Sécurité | Sessions par cookie HttpOnly + CSRF, limitation des tentatives (5 connexions par minute), deux appareils au plus par compte, périmètre vérifié côté serveur (404 hors périmètre), journal d'audit, réglages durcis hors DEBUG |
+| Sécurité | Sessions par cookie HttpOnly + CSRF, limites de connexion (5 essais par minute et par compte, 60 par adresse, pause de 15 min après 10 échecs), mot de passe provisoire valable 7 jours et à changer avant tout le reste, deux appareils au plus par compte, périmètre vérifié côté serveur (404 hors périmètre), journal d'audit, réglages durcis hors DEBUG |
 | Contenus | Paquets de parcours (manifeste + fragments HTML) validés à l'import : aucun script, gestionnaire d'événement ou URL `javascript:` ne passe ([format](backend/contenus/FORMAT_PAQUET.md), formats 1 et 2) ; import par l'admin ou par clé de déploiement ; versions en brouillon, aperçu, publication ; paquets reproductibles (même contenu → même empreinte) |
 | Évaluations | Format 2 : évaluations en données (choix unique ou multiple, points, seuil, durée, explications). Bonnes réponses gardées sur le serveur jusqu'à la fin de la tentative ; score et échéance calculés par le serveur ; temps par question mesuré par le navigateur (onglet visible) et plafonné par le serveur ; tentatives illimitées, reprise après rechargement ; résultats et temps dans l'admin Django |
 | Partage | Un parcours rattaché à plusieurs classes ; ouverture de toutes les étapes, ou progressive par le prof ; niveaux d'accès public, inscrit, premium ; vitrine publique sans compte |
@@ -108,7 +108,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | --- | --- | --- |
 | `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe` ; un code `PROF-…` d'invitation crée un prof actif, lot 19) |
 | `GET auth/session/` | public | Qui est connecté (200 même sans session) ; `expiree: true` une fois après une session fermée pour inactivité ou durée (lot 24) |
-| `POST auth/connexion/` | public | Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification |
+| `POST auth/connexion/` | public | Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification. 429 et `Retry-After` : 5 essais/min par compte, 60/min par adresse, 15 min de pause après 10 échecs (mêmes règles sur `/gestion/login/`). 403 : compte suspendu, ou mot de passe provisoire de plus de 7 jours |
 | `POST auth/totp/` | public (après le mot de passe) | `{code}` : code TOTP ou code de secours ; ouvre la session (10/min, 5 essais) |
 | `POST auth/deconnexion/` | connecté | Fermer la session |
 | `GET moi/totp/` | connecté | `{active, concerne, obligatoire, codes_secours_restants}` |
@@ -123,7 +123,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST admin/eleves/<id>/archiver/`, `…/desarchiver/` | admin | archiver (plus de connexion, sort des listes, travail gardé) ou réactiver |
 | `POST admin/eleves/<id>/classes/`, `DELETE admin/eleves/<id>/classes/<groupe>/` | admin | ajouter à une classe (validé), retirer d'une classe |
 | `GET moi/` | connecté | Profil et `destination` |
-| `POST moi/mot-de-passe/` | connecté | Changer le mot de passe (déconnecte les autres appareils) |
+| `POST moi/mot-de-passe/` | connecté | Changer le mot de passe (déconnecte les autres appareils). Tant qu'un mot de passe provisoire n'est pas changé, toute autre route répond 403 `mot_de_passe_a_changer` (sauf `auth/…`, `moi/`, `sante/`, `erreurs-client/`) |
 | `POST moi/groupe-courant/` | élève | Choisir la classe de travail |
 | `GET groupes/`, `GET groupes/<id>/` | connecté | Ses classes |
 | `GET groupes/<id>/membres/` | prof du groupe, admin | Les élèves de la classe |
