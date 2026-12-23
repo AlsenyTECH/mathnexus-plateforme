@@ -1,5 +1,7 @@
+import datetime
 import uuid
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -73,6 +75,7 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
     cgu_acceptees_le = models.DateTimeField("conditions acceptées le", null=True, blank=True)
 
     doit_changer_mot_de_passe = models.BooleanField(default=False)
+    mot_de_passe_provisoire_le = models.DateTimeField("mot de passe provisoire donné le", null=True, blank=True)
     dernier_groupe = models.ForeignKey(
         "organisations.Groupe", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -101,6 +104,18 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
     def peut_utiliser(self):
         """Un compte suspendu ou archivé ne peut plus rien faire."""
         return self.is_active and self.statut in {self.Statut.ACTIF, self.Statut.EN_ATTENTE}
+
+    def donner_mot_de_passe_provisoire(self, mdp):
+        """Lot 41a : la seule façon de donner un mot de passe provisoire (valable 7 jours). `save()` reste à faire."""
+        self.set_password(mdp)
+        self.doit_changer_mot_de_passe = True
+        self.mot_de_passe_provisoire_le = timezone.now()
+
+    @property
+    def mot_de_passe_perime(self):
+        le = self.mot_de_passe_provisoire_le
+        duree = datetime.timedelta(days=settings.MOT_DE_PASSE_PROVISOIRE_JOURS)
+        return bool(self.doit_changer_mot_de_passe and le and timezone.now() - le > duree)
 
 
 class SessionAppareil(models.Model):

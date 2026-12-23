@@ -17,7 +17,7 @@ from rest_framework.views import APIView
 from organisations.acces import destination_apres_connexion, groupes_visibles
 from organisations.models import Groupe, Inscription
 
-from . import limites, sessions, totp
+from . import limites, provisoire, sessions, totp
 from .models import JournalAudit, SessionAppareil, Utilisateur
 from .permissions import EstAdmin
 from .telephone import normaliser_telephone
@@ -145,6 +145,8 @@ class Connexion(APIView):
         essai.reussite()
         if not utilisateur.peut_utiliser:
             return Response({"detail": "Ce compte est suspendu. Contacte ton prof."}, status=status.HTTP_403_FORBIDDEN)
+        if utilisateur.mot_de_passe_perime:      # lot 41a ; dit seulement à qui connaît le mot de passe
+            return Response({"detail": provisoire.PERIME}, status=status.HTTP_403_FORBIDDEN)
         if totp.active(utilisateur):
             # Lot 5 : pas encore connecté ; le code est demandé par auth/totp/.
             request.session[totp.SESSION_ATTENTE] = {"id": str(utilisateur.id), "depuis": time.time(), "essais": 0}
@@ -187,12 +189,15 @@ class ChangerMotDePasse(APIView):
     throttle_scope = "changer_mot_de_passe"
 
     def post(self, request):
+        if request.user.mot_de_passe_perime:      # une session restée ouverte ne prolonge pas les 7 jours
+            return Response({"detail": provisoire.PERIME}, status=status.HTTP_403_FORBIDDEN)
         s = ChangementMotDePasseSerializer(data=request.data, context={"request": request})
         s.is_valid(raise_exception=True)
         u = request.user
         u.set_password(s.validated_data["nouveau"])
         u.doit_changer_mot_de_passe = False
-        u.save(update_fields=["password", "doit_changer_mot_de_passe"])
+        u.mot_de_passe_provisoire_le = None
+        u.save(update_fields=["password", "doit_changer_mot_de_passe", "mot_de_passe_provisoire_le"])
         ancienne = request.session.session_key
         update_session_auth_hash(request, u)
         # La clé de cette session vient de changer : l'appareil suit. Les autres appareils sont déconnectés.
@@ -348,9 +353,8 @@ class ReinitialiserMotDePasse(APIView):
                             status=status.HTTP_400_BAD_REQUEST)
         mdp = mot_de_passe_provisoire()
         with transaction.atomic():
-            utilisateur.set_password(mdp)
-            utilisateur.doit_changer_mot_de_passe = True
-            utilisateur.save(update_fields=["password", "doit_changer_mot_de_passe"])
+            utilisateur.donner_mot_de_passe_provisoire(mdp)
+            utilisateur.save(update_fields=["password", "doit_changer_mot_de_passe", "mot_de_passe_provisoire_le"])
             cles = utilisateur.appareils.values_list("cle_session", flat=True)
             Session.objects.filter(session_key__in=list(cles)).delete()
             utilisateur.appareils.all().delete()

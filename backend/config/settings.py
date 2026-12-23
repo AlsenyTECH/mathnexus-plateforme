@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "comptes.sessions.Middleware",  # lot 24 : durée des sessions selon le rôle
     "comptes.totp.Middleware",  # lot 5 : double authentification
+    "comptes.provisoire.Middleware",  # lot 41a : mot de passe provisoire à changer d'abord
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -158,6 +159,7 @@ CONNEXION_PAR_COMPTE = int(os.environ.get("CONNEXION_PAR_COMPTE", "5"))      # e
 CONNEXION_PAR_ADRESSE = int(os.environ.get("CONNEXION_PAR_ADRESSE", "60"))   # essais par minute
 CONNEXION_ECHECS_MAX = int(os.environ.get("CONNEXION_ECHECS_MAX", "10"))     # échecs avant la pause
 CONNEXION_PAUSE = int(os.environ.get("CONNEXION_PAUSE", "900"))              # secondes
+MOT_DE_PASSE_PROVISOIRE_JOURS = 7      # comptes/provisoire.py ; le message à l'élève le dit aussi
 
 # --- Vidéos Bunny Stream (lot 7) : désactivées tant que les trois réglages ne sont pas mis -------------
 # Bibliothèque (Stream → la bibliothèque → API : « Video Library ID » et « API Key ») ; clé de jeton :

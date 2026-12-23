@@ -26,7 +26,8 @@ SESSION_ATTENTE = "totp_attente"
 SESSION_OK = "totp_ok"
 DUREE_ATTENTE = 5 * 60
 ESSAIS_MAX = 5
-CHEMINS_LIBRES = ("/api/auth/", "/api/moi/totp/", "/api/sante/", "/api/erreurs-client/")
+# Lot 41a : le mot de passe provisoire se change avant d'activer la double authentification.
+CHEMINS_LIBRES = ("/api/auth/", "/api/moi/totp/", "/api/moi/mot-de-passe/", "/api/sante/", "/api/erreurs-client/")
 
 
 def est_concerne(utilisateur):
