@@ -46,9 +46,9 @@ function transformerControles(racine: HTMLElement): void {
 
 export function avisSurNote(note: number): string {
   if (note >= 16) return 'Très bien : la partie est acquise, passe à la suite.'
-  if (note >= 12) return 'Bien. Reprends les étapes où tu as perdu des points avant de continuer.'
+  if (note >= 12) return 'Bien. Reprends les leçons où tu as perdu des points avant de continuer.'
   if (note >= 8)
-    return "Pas encore suffisant. Refais les exercices des étapes concernées, puis recommence l'évaluation dans quelques jours."
+    return "Pas encore suffisant. Refais les exercices des leçons concernées, puis recommence l'évaluation dans quelques jours."
   return "Reprends la partie depuis le début avant de recommencer l'évaluation."
 }
 

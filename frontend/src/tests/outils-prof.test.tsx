@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import type { Exercice, ObjectifDonnees, TableauProfDonnees } from '../api/types'
 import { VueBanque } from '../pages/Banque'
-import { Felicitations, ObjectifSemaine, VueTableauProf } from '../pages/Tableaux'
+import { ObjectifSemaine, VueTableauProf } from '../pages/Tableaux'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -36,7 +36,7 @@ describe('lot 16 : outils du prof et motivation', () => {
     const put = vi.spyOn(api, 'put').mockResolvedValue({ ...vide, etapes: 3 })
     const change = vi.fn()
     const { rerender } = render(<ObjectifSemaine groupe="g1" objectif={vide} change={change} />)
-    fireEvent.change(screen.getByLabelText(/Combien d’étapes/), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText(/Combien de leçons/), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('button', { name: /Me fixer cet objectif/ }))
     await waitFor(() => expect(put).toHaveBeenCalledWith('groupes/g1/objectif/', { etapes: 3 }))
     expect(change).toHaveBeenCalled()
@@ -45,8 +45,4 @@ describe('lot 16 : outils du prof et motivation', () => {
     expect(screen.getByText('1 / 3')).toBeTruthy()
   })
 
-  it('félicitations affichées dans une région annoncée', () => {
-    render(<Felicitations liste={[{ type: 'objectif', texte: 'Objectif de la semaine atteint : 3 étapes validées. Bravo !' }]} />)
-    expect(screen.getByRole('status').textContent).toMatch(/Bravo/)
-  })
 })

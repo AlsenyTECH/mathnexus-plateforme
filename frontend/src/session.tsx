@@ -81,7 +81,7 @@ export function routePour(destination: Destination): string {
     case 'prof':
       return '/prof'
     case 'groupe':
-      return `/classe/${destination.groupe}`
+      return `/classe/${destination.groupe}/tableau`   // lot 40 : une seule page d'accueil
     case 'choix_groupe':
       return '/choisir'
     case 'aucun_groupe':

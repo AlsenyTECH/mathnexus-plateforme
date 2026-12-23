@@ -4,10 +4,10 @@
  * absent ne protège rien, il évite seulement de proposer une page qui répondrait 404.
  */
 import { matchPath } from 'react-router-dom'
-import type { Utilisateur } from './api/types'
+import type { Session, Utilisateur } from './api/types'
 
 export type Espace = 'eleve' | 'etudes' | 'prof' | 'admin' | 'compte'
-export type Icone = 'accueil' | 'cours' | 'carnet' | 'classes' | 'banque' | 'comptes' | 'parcours' | 'videos' | 'securite' | 'profil' | 'aujourdhui' | 'bibliotheque'
+export type Icone = 'accueil' | 'cours' | 'carnet' | 'moi' | 'classes' | 'banque' | 'comptes' | 'parcours' | 'videos' | 'securite' | 'profil' | 'aujourdhui' | 'bibliotheque'
 
 export interface Lien {
   vers: string
@@ -41,14 +41,26 @@ export function espaceDe(chemin: string, u: Pick<Utilisateur, 'est_admin' | 'ens
   return 'compte'
 }
 
-export function liensPour(espace: Espace, chemin: string): Lien[] {
-  const g = classeDeLAdresse(chemin)
+/**
+ * La classe où travaille un élève quand l'adresse ne la dit pas (pages « Moi ») : celle de sa session, sinon sa
+ * première classe. Lot 40 : le menu de l'élève reste donc le même partout.
+ */
+export function classeCourante(s: Session): string | null {
+  if (s.destination.type === 'groupe') return s.destination.groupe
+  return s.utilisateur.classes_eleve[0]?.id ?? null
+}
+
+/** `classe` : la classe à prendre quand l'adresse n'en contient pas. */
+export function liensPour(espace: Espace, chemin: string, classe: string | null = null): Lien[] {
+  const g = classeDeLAdresse(chemin) ?? classe
   if ((espace === 'eleve' || espace === 'etudes') && g) {
-    return [
+    // Lot 40 : quatre mots simples, les mêmes sur téléphone et sur ordinateur. « Moi » remplace « Plus » pour l'élève.
+    const liens: Lien[] = [
       { vers: `/classe/${g}/tableau`, libelle: 'Accueil', icone: 'accueil' },
-      { vers: `/classe/${g}`, libelle: espace === 'etudes' ? 'Mes parcours' : 'Mes cours', icone: 'cours' },
-      { vers: `/classe/${g}/carnet`, libelle: "Carnet d'erreurs", icone: 'carnet' },
+      { vers: `/classe/${g}`, libelle: 'Cours', icone: 'cours' },
+      { vers: `/classe/${g}/carnet`, libelle: 'Réviser', icone: 'carnet' },
     ]
+    return espace === 'eleve' ? [...liens, { vers: '/compte/profil', libelle: 'Moi', icone: 'moi' }] : liens
   }
   if (espace === 'prof') {
     return [
@@ -84,6 +96,8 @@ export function espacesPour(u: Pick<Utilisateur, 'est_admin' | 'enseigne' | 'cla
 
 /** Le lien actif : le plus long qui correspond à l'adresse (« /prof/banque » plutôt que « /prof »). */
 export function lienActif(liens: Lien[], chemin: string): string | null {
+  if (chemin.startsWith('/compte/')) return liens.find((l) => l.vers === '/compte/profil')?.vers ?? null
+  if (/^\/classe\/[^/]+\/(progres|devoirs)(\/|$)/.test(chemin)) return liens.find((l) => l.icone === 'accueil')?.vers ?? null
   const candidats = liens.filter((l) => (l.exact ? chemin === l.vers : chemin === l.vers || chemin.startsWith(`${l.vers}/`)))
   candidats.sort((a, b) => b.vers.length - a.vers.length)
   return candidats[0]?.vers ?? null

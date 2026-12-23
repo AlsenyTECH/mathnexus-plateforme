@@ -570,7 +570,7 @@ export function ApercuVersion() {
   }
   return (
     <Cadre titre={v.donnees ? `Relecture · ${v.donnees.parcours_titre} v${v.donnees.numero}` : 'Aperçu'}>
-      <p className="fil"><Link to="/admin/contenus">← Parcours</Link></p>
+      <p className="fil"><Link to="/admin/contenus">Parcours</Link></p>
       <MessageErreur erreur={v.erreur ?? etape.erreur} />
       {v.donnees?.statut === 'brouillon' && <PanneauRelecture v={v.donnees} publier={publier} />}
       {v.donnees?.statut === 'publiee' && <p className="encart">Version publiée : c’est celle que voient les élèves.</p>}

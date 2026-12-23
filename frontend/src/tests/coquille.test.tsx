@@ -39,9 +39,14 @@ describe('lot 18 : navigation', () => {
 
   it('le lien actif est le plus précis', () => {
     const liens = liensPour('eleve', '/classe/g1/nombres-complexes')
-    expect(liens.map((l) => l.libelle)).toEqual(['Accueil', 'Mes cours', "Carnet d'erreurs"])
+    expect(liens.map((l) => l.libelle)).toEqual(['Accueil', 'Cours', 'Réviser', 'Moi'])
     expect(lienActif(liens, '/classe/g1/nombres-complexes/forme')).toBe('/classe/g1')
     expect(lienActif(liens, '/classe/g1/tableau')).toBe('/classe/g1/tableau')
+    // Lot 40 : le devoir et les progrès viennent de l'accueil ; toutes les pages du compte sont dans « Moi ».
+    expect(lienActif(liens, '/classe/g1/devoirs/d1')).toBe('/classe/g1/tableau')
+    expect(lienActif(liens, '/classe/g1/progres')).toBe('/classe/g1/tableau')
+    expect(lienActif(liens, '/compte/affichage')).toBe('/compte/profil')
+    expect(liensPour('etudes', '/classe/g1').map((l) => l.libelle)).toEqual(['Accueil', 'Cours', 'Réviser'])
     expect(lienActif(liensPour('prof', '/prof/banque'), '/prof/banque')).toBe('/prof/banque')
     expect(lienActif(liensPour('admin', '/admin/videos'), '/admin/videos')).toBe('/admin/videos')
   })
@@ -65,17 +70,27 @@ describe('lot 18 : coquille', () => {
     avecSession({})
     render(<MemoryRouter initialEntries={['/classe/g1/carnet']}><Coquille><p>contenu</p></Coquille></MemoryRouter>)
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
-    expect(within(nav).getByRole('link', { name: /Carnet d'erreurs/ }).getAttribute('aria-current')).toBe('page')
+    expect(within(nav).getByRole('link', { name: /Réviser/ }).getAttribute('aria-current')).toBe('page')
     const bas = screen.getByRole('navigation', { name: 'Navigation rapide' })
     expect(within(bas).getByRole('link', { name: /Accueil/ }).getAttribute('href')).toBe('/classe/g1/tableau')
     expect(screen.queryByRole('navigation', { name: "Changer d'espace" })).toBeNull()
-    // Lot 24 : l'élève a aussi « Sécurité du compte » (déconnecter ses autres appareils).
-    expect(screen.getByRole('link', { name: /Sécurité/ }).getAttribute('href')).toBe('/compte/securite')
+    // Lot 40 : le menu le plus simple possible : « Moi » à la place de « Plus », pas de bouton « Affichage ».
+    expect(within(bas).getByRole('link', { name: 'Moi' }).getAttribute('href')).toBe('/compte/profil')
+    expect(screen.queryByRole('button', { name: 'Plus' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Affichage/ })).toBeNull()
+  })
+
+  it('lot 40 : sur les pages « Moi », l’élève garde le menu de sa classe', () => {
+    avecSession({})
+    render(<MemoryRouter initialEntries={['/compte/affichage']}><Coquille><p>contenu</p></Coquille></MemoryRouter>)
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
+    expect(within(nav).getByRole('link', { name: 'Cours' }).getAttribute('href')).toBe('/classe/g1')
+    expect(within(nav).getByRole('link', { name: 'Moi' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('le bouton « Plus » ouvre le menu, Échap le referme', () => {
-    avecSession({})
-    render(<MemoryRouter initialEntries={['/classe/g1']}><Coquille><p>contenu</p></Coquille></MemoryRouter>)
+    avecSession(alseny)   // un compte à plusieurs espaces garde le menu complet
+    render(<MemoryRouter initialEntries={['/classe/m1']}><Coquille><p>contenu</p></Coquille></MemoryRouter>)
     const plus = screen.getByRole('button', { name: 'Plus' })
     fireEvent.click(plus)
     expect(document.getElementById('lateral')?.className).toContain('ouvert')

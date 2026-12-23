@@ -1,169 +1,155 @@
 import { FondMatiere } from '../composants/FondMatiere'
 import { DiagnosticChapitre, MaitriseChapitre } from './Maitrise'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
-import type { DevoirEleve, EvaluationChapitre, RessourceDoc, Serie, Sommaire } from '../api/types'
-import { BarreProgression, Cadre, Chargement, MessageErreur, Onglets, useDonnees, Vide } from '../composants/communs'
+import type { DevoirEleve, EtapeSommaire, EvaluationChapitre, PartieSommaire, RessourceDoc, Serie, Sommaire } from '../api/types'
+import { BarreProgression, Cadre, Chargement, MessageErreur, Retour, useDonnees } from '../composants/communs'
+import { Pictogramme } from '../composants/Coquille'
+import { LigneAction } from './Tableaux'
 import { duree, etatCarte } from '../catalogue'
 import { numeroterEtapes } from '../utilitaires'
 import { assombrir, IllustrationParcours, choisirIllustration, LigneLien } from '../illustrations'
 import { BandeauVueEleve, useVue } from '../vueEleve'
 
-type Onglet = 'parcours' | 'series' | 'ressources' | 'evaluations'
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${n} ${n > 1 ? motPluriel : mot}`
 const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
-/** Lot 10 : la page chapitre de la maquette (écran Chapitre), sans appel réseau (testée seule). */
-export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe = '', ressources = [] }: {
-  groupe: string; s: Sommaire; series: Serie[]; evaluations: EvaluationChapitre[]; devoirs: DevoirEleve[]; suffixe?: string; ressources?: RessourceDoc[]
+/** Une leçon du chapitre : toute la ligne se touche. L'état est écrit, la pastille ne fait que l'appuyer. */
+function LigneLecon({ x, numero, href, ici }: { x: EtapeSommaire; numero: number; href: string; ici: boolean }) {
+  const etat = x.validee ? 'Terminée' : !x.accessible ? (x.raison === 'premium' ? 'Offre Premium' : 'Pas encore ouverte') : ici ? 'C’est ici' : ''
+  const corps = (
+    <>
+      <span className={`lecon-num${x.validee ? ' faite' : ici ? ' ici' : ''}`} aria-hidden="true">{x.validee ? '✓' : numero}</span>
+      <span className="ligne-action-texte">
+        <strong>{x.titre}</strong>
+        <span>{x.duree_min ? `${duree(x.duree_min)}${etat ? `, ${etat.toLowerCase()}` : ''}` : etat}</span>
+        {x.rattrapage_conseille && <span className="etat-savoir fragile">À revoir avant la suite</span>}
+      </span>
+    </>
+  )
+  return (
+    <li>
+      {x.accessible
+        ? <Link className={`ligne-action lecon${ici ? ' ici' : ''}`} to={href}>{corps}<Pictogramme nom="suivant" taille={22} /></Link>
+        : <span className="ligne-action lecon fermee">{corps}</span>}
+    </li>
+  )
+}
+
+/** Une rubrique repliée de « Pour t'entraîner ». */
+function Rubrique({ titre, detail, icone, children }: { titre: string; detail: string; icone: Parameters<typeof Pictogramme>[0]['nom']; children: ReactNode }) {
+  return (
+    <details className="rubrique">
+      <summary className="ligne-action"><Pictogramme nom={icone} taille={26} />
+        <span className="ligne-action-texte"><strong>{titre}</strong><span>{detail}</span></span>
+        <Pictogramme nom="suivant" taille={22} />
+      </summary>
+      <div className="liste-series">{children}</div>
+    </details>
+  )
+}
+
+/**
+ * La page d'un chapitre (lot 10, refaite au lot 40), sans appel réseau (testée seule) : continuer, la liste des
+ * leçons, puis de quoi s'entraîner. Un chapitre en plusieurs parties n'ouvre que la partie en cours.
+ */
+export function VueChapitre({ groupe, s, series, evaluations, devoirs, suffixe = '', ressources = [], pied }: {
+  groupe: string; s: Sommaire; series: Serie[]; evaluations: EvaluationChapitre[]; devoirs: DevoirEleve[]; suffixe?: string; ressources?: RessourceDoc[]; pied?: ReactNode
 }) {
   const seriesBiblio = ressources.filter((r) => r.type === 'serie')
   const autres = ressources.filter((r) => r.type === 'fiche' || r.type === 'ressource')
   const nbSeries = series.length + seriesBiblio.length
-  const [onglet, setOnglet] = useState<Onglet>('parcours')
   const numeros = numeroterEtapes(s)
   const e = etatCarte(s)
   const aFaire = devoirs.filter((d) => d.parcours === s.slug && (d.statut === 'a_faire' || d.statut === 'en_retard'))
+  const ici = s.reprendre?.cle
+  const partieIci = Math.max(0, s.parties.findIndex((p) => p.etapes.some((x) => x.cle === ici)))
+  const lignes = (p: PartieSommaire) => (
+    <ul className="liste-lecons">
+      {p.etapes.map((x) => <LigneLecon key={x.cle} x={x} numero={numeros[x.cle]} ici={x.cle === ici} href={`/classe/${groupe}/${s.slug}/${x.cle}${suffixe}`} />)}
+    </ul>
+  )
   return (
-    <div className="chapitre">
-      <nav className="fil" aria-label="Fil d'Ariane"><Link to={`/classe/${groupe}`}>Mes cours</Link> › {s.matiere} › {s.titre}</nav>
+    <div className="chapitre chapitre-simple">
+      <Retour vers={`/classe/${groupe}?matiere=${encodeURIComponent(s.matiere)}`} libelle="Mes cours" />
       <section className="chapitre-tete banniere-chapitre" style={{ background: `linear-gradient(120deg, ${assombrir(s.couverture.couleur, 0.6)} 0%, ${s.couverture.couleur} 100%)` }}>
         <FondMatiere matiere={s.matiere}><IllustrationParcours p={s} forme="banniere" /></FondMatiere>
         <div className="chapitre-tete-corps">
-          <div className="badges">
-            {s.niveau && <span className="badge">{s.niveau}</span>}
-            {s.theme && <span className="badge theme-badge">{s.theme}</span>}
-          </div>
           <h1>{s.titre}</h1>
-          {s.description && <p className="discret">{s.description}</p>}
-          {/* Lot 33 : le lien entre ce chapitre et une autre science. */}
-          <LigneLien nom={choisirIllustration(s)} />
-          <p className="chapitre-chiffres">
-            {pluriel(s.nb_parties, 'partie')} · {pluriel(s.nb_etapes, 'étape')} · {pluriel(series.length, 'série d’exercices', 'séries d’exercices')} · {pluriel(evaluations.length, 'évaluation')}
-          </p>
-          <div className="reprendre-pied">
-            <BarreProgression valeur={s.avancement.validees} total={s.avancement.total} libelle="Progression du chapitre"
-              texte={`${s.avancement.validees} étape${s.avancement.validees > 1 ? 's' : ''} validée${s.avancement.validees > 1 ? 's' : ''} sur ${s.avancement.total}`} />
-            {s.reprendre && (
-              <Link className="btn" to={`/classe/${groupe}/${s.slug}/${s.reprendre.cle}${suffixe}`}>
-                {e.pct > 0 ? 'Continuer' : 'Commencer'} : {s.reprendre.titre}
-              </Link>
-            )}
-          </div>
+          <p className="chapitre-chiffres">{[s.niveau, `${pluriel(s.avancement.validees, 'leçon faite', 'leçons faites')} sur ${s.avancement.total}`].filter(Boolean).join('. ')}</p>
+          <BarreProgression valeur={s.avancement.validees} total={s.avancement.total} libelle="Progression du chapitre" texte="" />
+          {s.reprendre && (
+            <Link className="btn btn-grand" to={`/classe/${groupe}/${s.slug}/${s.reprendre.cle}${suffixe}`}>
+              {e.pct > 0 ? 'Continuer ma leçon' : 'Commencer'}<span className="sr-only"> : {s.reprendre.titre}</span>
+            </Link>
+          )}
         </div>
       </section>
 
-      <Onglets libelle="Sections du chapitre" actif={onglet} changer={setOnglet} onglets={[
-        { id: 'parcours', nom: 'Parcours' },
-        { id: 'series', nom: `Séries d’exercices (${nbSeries})` },
-        { id: 'ressources', nom: `Ressources (${autres.length})` },
-        { id: 'evaluations', nom: `Évaluations (${evaluations.length})` },
-      ]} />
-
-      {onglet === 'parcours' && (
-        <div className="chapitre-grille" role="tabpanel" id="panneau-parcours" aria-labelledby="onglet-parcours">
-          <div className="chapitre-parties">
-            {s.parties.map((p, i) => {
-              const faites = p.etapes.filter((x) => x.validee).length
-              return (
-                <section key={p.cle} className="partie-carte">
-                  <div className="partie-tete">
-                    <span className="partie-num">{i + 1}</span>
-                    <h2>{p.titre}</h2>
-                    <span className="discret">{faites} sur {p.etapes.length} validée{faites > 1 ? 's' : ''}</span>
-                  </div>
-                  <ul className="liste-etapes">
-                    {p.etapes.map((x) => {
-                      const enCours = !x.validee && x.accessible && s.reprendre?.cle === x.cle
-                      return (
-                        <li key={x.cle} className={x.accessible ? '' : 'fermee'}>
-                          {x.validee ? <span className="pastille-etat faite" role="img" aria-label="Validée">✓</span>
-                            : !x.accessible ? <span className="pastille-etat fermee" role="img" aria-label="Pas encore ouverte">🔒︎</span>
-                              : enCours ? <span className="pastille-etat en-cours" role="img" aria-label="En cours" />
-                                : <span className="pastille-etat a-faire" role="img" aria-label="À faire" />}
-                          <div>
-                            {x.accessible
-                              ? <Link to={`/classe/${groupe}/${s.slug}/${x.cle}${suffixe}`}>{numeros[x.cle]}. {x.titre}</Link>
-                              : <span className="etape-fermee">{numeros[x.cle]}. {x.titre}</span>}
-                            {x.rattrapage_conseille && <span className="etat-savoir fragile rattrapage">Rattrapage conseillé</span>}
-                            {x.rattrapage_de && !x.rattrapage_conseille && <span className="etat-savoir rattrapage">Rattrapage</span>}
-                            <div className="discret">
-                              {x.duree_min ? duree(x.duree_min) : ''}
-                              {x.exercices ? ` · ${x.exercices} exercice${x.exercices > 1 ? 's' : ''}` : ''}
-                              {!x.accessible && (x.raison === 'premium' ? ' · offre Premium' : ' · pas encore ouverte par ton professeur')}
-                            </div>
-                          </div>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </section>
-              )
-            })}
-          </div>
-          <aside className="chapitre-cote">
-            <section className="carte">
-              <h2>À faire dans ce chapitre</h2>
-              {aFaire.length === 0 && <p className="discret">Rien à rendre pour l’instant.</p>}
-              {aFaire.map((d) => (
-                <Link key={d.id} className="a-faire-ligne" to={`/classe/${groupe}/devoirs/${d.id}`}>
-                  <span className="etiquette-section">{d.duree_min ? `Évaluation chronométrée · ${d.duree_min} min` : d.serie ? 'Devoir · série' : 'Devoir'}</span>
-                  <strong>{d.titre}</strong>
-                  {d.date_limite && <span className="discret">Avant le {jour(d.date_limite)}</span>}
-                </Link>
-              ))}
-            </section>
-            <section className="carte">
-              <h2>Séries d’exercices</h2>
-              <p className="discret">
-                {series.length ? `${pluriel(series.length, 'série déposée', 'séries déposées')} par ton professeur, dont ${series.filter((x) => x.corrige_disponible).length} avec leur corrigé.` : 'Aucune série pour l’instant.'}
-              </p>
-              {series.length > 0 && <button type="button" className="btn ghost" onClick={() => setOnglet('series')}>Voir les séries</button>}
-            </section>
-          </aside>
-        </div>
-      )}
-
-      {onglet === 'series' && (
-        <section role="tabpanel" id="panneau-series" aria-labelledby="onglet-series" className="liste-series">
-          <p className="discret">Télécharge l’énoncé, travaille sur ta copie, puis compare avec le corrigé quand ton professeur le publie.</p>
-          {nbSeries === 0 && <Vide titre="Aucune série pour l’instant" texte="Ton professeur déposera ici les séries d’exercices du chapitre." />}
-          {series.map((x) => <LigneSerie key={x.id} serie={x} />)}
-          {seriesBiblio.map((r) => <LigneRessource key={r.id} r={r} />)}
+      {aFaire.length > 0 && (
+        <section className="accueil-bloc">
+          <h2>À rendre dans ce chapitre</h2>
+          {aFaire.map((d) => <LigneAction key={d.id} vers={`/classe/${groupe}/devoirs/${d.id}`} icone="devoir" titre={d.titre} alerte={d.statut === 'en_retard'}
+            detail={d.statut === 'en_retard' ? 'En retard' : d.date_limite ? `Avant le ${jour(d.date_limite)}` : 'Sans date limite'} />)}
         </section>
       )}
 
-      {onglet === 'ressources' && (
-        <section role="tabpanel" id="panneau-ressources" aria-labelledby="onglet-ressources" className="liste-series">
-          <p className="discret">Fiches de cours, méthodes et documents du chapitre, déposés par tes professeurs.</p>
-          {autres.length === 0 && <Vide titre="Aucune ressource pour l’instant" texte="Les fiches et documents du chapitre apparaîtront ici." />}
-          {autres.map((r) => <LigneRessource key={r.id} r={r} />)}
-        </section>
-      )}
+      <section className="accueil-bloc">
+        <h2>Les leçons</h2>
+        {s.parties.length === 1 ? lignes(s.parties[0]) : s.parties.map((p, i) => (
+          <details key={p.cle} className="partie-repliee" open={i === partieIci}>
+            <summary><span>{p.titre}</span><span className="discret">{p.etapes.filter((x) => x.validee).length} sur {p.etapes.length}</span></summary>
+            {lignes(p)}
+          </details>
+        ))}
+      </section>
 
-      {onglet === 'evaluations' && (
-        <section role="tabpanel" id="panneau-evaluations" aria-labelledby="onglet-evaluations" className="liste-series">
-          {evaluations.length === 0 && <Vide titre="Aucune évaluation dans ce chapitre" />}
-          {evaluations.map((v) => {
-            const id = `ev-${v.cle}`
-            return (
-              <article key={v.cle} className="ligne-serie" aria-labelledby={id}>
-                <div className="ligne-serie-corps">
-                  <h3 id={id}>{v.titre}</h3>
-                  <span className="discret">{v.etape_titre}{v.duree_min ? ` · chronométrée, ${v.duree_min} min` : ''}{v.tentatives ? ` · ${pluriel(v.tentatives, 'tentative')}` : ''}</span>
-                </div>
-                {v.meilleur && <span className={`note-ev${v.meilleur.reussie ? ' reussie' : ''}`}>{v.meilleur.score} / {v.meilleur.total}</span>}
-                {v.accessible
-                  ? <Link className="btn ghost petit" to={`/classe/${groupe}/${s.slug}/${v.cle_etape}${suffixe}`}>{v.tentatives ? 'Revoir' : 'Commencer'}</Link>
-                  : <span className="discret">Pas encore ouverte</span>}
-              </article>
-            )
-          })}
+      {(nbSeries > 0 || autres.length > 0 || evaluations.length > 0) && (
+        <section className="accueil-bloc">
+          <h2>Pour t’entraîner</h2>
+          {nbSeries > 0 && (
+            <Rubrique titre="Exercices à imprimer" detail={`${pluriel(nbSeries, 'série')} en PDF`} icone="devoir">
+              {series.map((x) => <LigneSerie key={x.id} serie={x} />)}
+              {seriesBiblio.map((r) => <LigneRessource key={r.id} r={r} />)}
+            </Rubrique>
+          )}
+          {autres.length > 0 && (
+            <Rubrique titre="Fiches et documents" detail={pluriel(autres.length, 'document')} icone="bibliotheque">
+              {autres.map((r) => <LigneRessource key={r.id} r={r} />)}
+            </Rubrique>
+          )}
+          {evaluations.length > 0 && (
+            <Rubrique titre="M’évaluer" detail={`${pluriel(evaluations.length, 'test')}, noté${evaluations.length > 1 ? 's' : ''} tout de suite`} icone="progres">
+              {evaluations.map((v) => {
+                const id = `ev-${v.cle}`
+                return (
+                  <article key={v.cle} className="ligne-serie" aria-labelledby={id}>
+                    <div className="ligne-serie-corps">
+                      <h3 id={id}>{v.titre}</h3>
+                      <span className="discret">{v.etape_titre}{v.duree_min ? `, ${v.duree_min} minutes` : ''}</span>
+                    </div>
+                    {v.meilleur && <span className={`note-ev${v.meilleur.reussie ? ' reussie' : ''}`}>{v.meilleur.score} / {v.meilleur.total}</span>}
+                    {v.accessible
+                      ? <Link className="btn ghost petit" to={lienTest(groupe, s.slug, v, suffixe)}>{v.tentatives ? 'Refaire' : 'Commencer'}<span className="sr-only"> : {v.titre}</span></Link>
+                      : <span className="discret">Pas encore ouvert</span>}
+                  </article>
+                )
+              })}
+            </Rubrique>
+          )}
         </section>
       )}
+      {pied}
+      {/* Lot 33 : le lien entre ce chapitre et une autre science. */}
+      <LigneLien nom={choisirIllustration(s)} />
     </div>
   )
+}
+
+/** Le lien d'un test ouvre la leçon directement sur l'écran du test (voir lecteur/pages.ts). */
+function lienTest(groupe: string, slug: string, v: EvaluationChapitre, suffixe: string): string {
+  return `/classe/${groupe}/${slug}/${v.cle_etape}${suffixe}${suffixe ? '&' : '?'}test=${encodeURIComponent(v.cle)}`
 }
 
 /** Une série : énoncé, corrigé (s'il est publié), devoir éventuel. */
@@ -231,9 +217,9 @@ export function PageChapitre() {
       {(s.chargement || series.chargement || evals.chargement) && <Chargement />}
       <MessageErreur erreur={erreur} onReessayer={() => { s.recharger(); series.recharger(); evals.recharger() }} />
       {s.donnees && !vue.eleve && <DiagnosticChapitre groupe={groupe} slug={slug} />}
-      {s.donnees && !vue.eleve && <MaitriseChapitre groupe={groupe} slug={slug} />}
       {s.donnees && series.donnees && evals.donnees && (
         <VueChapitre groupe={groupe} s={s.donnees} series={series.donnees} evaluations={evals.donnees} devoirs={vue.eleve ? [] : devoirs.donnees ?? []} suffixe={vue.suffixe}
+          pied={vue.eleve ? null : <MaitriseChapitre groupe={groupe} slug={slug} />}
           ressources={(ressources.donnees ?? []).filter((r) => !vue.eleve || (r.publiee !== false && !r.masquee))} />
       )}
     </Cadre>

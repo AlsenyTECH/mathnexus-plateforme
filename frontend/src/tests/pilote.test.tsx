@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as session from '../session'
 import { Guide } from '../pages/Guide'
 import { messageCodeClasse } from '../utilitaires'
+
+beforeEach(() => { vi.spyOn(session, 'useSession').mockReturnValue({ session: null } as ReturnType<typeof session.useSession>) })
 
 describe('lot 2 : lancer le pilote', () => {
   it('la fiche élèves-parents dit comment s’inscrire, rendre un devoir et lire sa correction', () => {

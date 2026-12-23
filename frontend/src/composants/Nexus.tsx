@@ -60,9 +60,10 @@ export function CadreNexus({ children, scene = 'constellation', parole }: { chil
       <div className="nexus nexus-plein">
         <HibouFond />
         <div className="nexus-haut">
-          <p className="nexus-mot">MathNexus</p>
           <ReglagesAffichage />
         </div>
+        {/* Lot 40 : le logo et le nom d'abord, en grand ; le hibou accompagne, il ne prend plus leur place. */}
+        <p className="nexus-enseigne"><SymboleMathNexus taille={84} className="nexus-enseigne-logo" /><span>MathNexus</span></p>
         <main id="contenu" className="nexus-cote">
           <div className="nexus-formulaire">{children}</div>
         </main>
@@ -77,7 +78,7 @@ export function CadreNexus({ children, scene = 'constellation', parole }: { chil
     <div className="nexus">
       <section className="nexus-scene">
         <div className="nexus-haut">
-          <p className="nexus-mot">MathNexus</p>
+          <p className="nexus-mot"><SymboleMathNexus taille={40} />MathNexus</p>
           <ReglagesAffichage />
         </div>
         <Constellation />

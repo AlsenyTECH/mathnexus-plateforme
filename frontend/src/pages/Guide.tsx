@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
+import { useSession } from '../session'
 
 const CODE = /^[A-Z0-9-]{4,40}$/
 
@@ -10,17 +11,20 @@ export function Guide() {
   const [params] = useSearchParams()
   const brut = (params.get('code') ?? '').toUpperCase()
   const code = CODE.test(brut) ? brut : ''
+  const { session } = useSession()
   const lien = `/inscription${code ? `?code=${encodeURIComponent(code)}` : ''}`
   return (
     <main className="guide">
       <div className="guide-tete">
-        <span className="logo-mn" aria-hidden="true">Mn</span>
+        <img src="/logo.svg" alt="" width={48} height={48} />
         <div>
           <h1>MathNexus — mode d'emploi</h1>
           <p className="discret">Pour les élèves et leurs parents · https://app.mathnexus.net</p>
         </div>
         <button type="button" className="btn ghost petit pas-imprime" onClick={() => window.print()}>Imprimer</button>
       </div>
+
+      {session && <p className="pas-imprime"><Link className="btn" to="/">Retour à l’accueil</Link></p>}
 
       <section>
         <h2>1. S’inscrire</h2>
@@ -36,17 +40,17 @@ export function Guide() {
       <section>
         <h2>2. Rendre un devoir</h2>
         <ol>
-          <li>Connecte-toi : tes devoirs sont en haut de la page de ta classe, avec leur date limite.</li>
-          <li>Ouvre le devoir, écris ta réponse ou ajoute des photos de ta copie (une photo par page, bien éclairée).</li>
-          <li>Appuie sur « Envoyer » : le prof voit ta copie. Un devoir chronométré démarre quand tu appuies sur « Commencer ».</li>
+          <li>Connecte-toi : le travail à faire est tout de suite sur ton accueil.</li>
+          <li>Travaille sur ton cahier, puis prends ta copie en photo (une photo par page, bien éclairée).</li>
+          <li>Touche « Envoyer mon devoir » : le prof voit ta copie. Un devoir chronométré démarre quand tu appuies sur « Commencer ».</li>
         </ol>
       </section>
 
       <section>
         <h2>3. Lire sa correction</h2>
         <ol>
-          <li>Quand le prof a corrigé, le devoir passe à « Corrigé » : ouvre-le pour voir ta note, son commentaire et la correction.</li>
-          <li>Les questions ratées des évaluations reviennent dans ton carnet d’erreurs, pour les revoir à 1, 3 et 7 jours.</li>
+          <li>Quand le prof a corrigé, le devoir passe à « Corrigé » : ouvre-le dans « Mes progrès » pour voir ta note, son commentaire et la correction.</li>
+          <li>Les questions ratées des évaluations reviennent dans « Réviser », après 1, 3, 7 puis 30 jours.</li>
         </ol>
       </section>
 

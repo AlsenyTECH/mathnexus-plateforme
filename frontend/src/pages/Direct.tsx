@@ -103,10 +103,10 @@ export function JeNeComprendsPas({ groupe, slug, cle }: { groupe: string; slug: 
       setEtat('')
     }
   }
-  if (etat === 'envoye') return <p className="succes" role="status">C’est envoyé : ton prof verra ta question sur cette étape.</p>
+  if (etat === 'envoye') return <p className="succes" role="status">C’est envoyé : ton prof verra ta question.</p>
   return (
     <div className="jncp">
-      {!ouvert ? <button type="button" className="btn ghost petit" onClick={() => setOuvert(true)}>Je ne comprends pas</button> : (
+      {!ouvert ? <button type="button" className="btn ghost petit" onClick={() => setOuvert(true)}>Je suis bloqué, demander au prof</button> : (
         <form onSubmit={envoyer} className="jncp-form">
           <label className="champ">Qu’est-ce qui bloque ? (facultatif)
             <textarea name="texte" maxLength={500} rows={2} placeholder="Par exemple : le passage de la ligne 3 à la ligne 4" />

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { ResumeParcours } from '../api/types'
-import { aReprendre, etatCarte, rangerParTheme } from '../catalogue'
+import { etatCarte, rangerParTheme } from '../catalogue'
 import { Catalogue } from '../pages/Catalogue'
 
 const base = (p: Partial<ResumeParcours>): ResumeParcours => ({
@@ -35,17 +35,12 @@ describe('lot 13 : catalogue', () => {
     expect(rangerParTheme([base({ theme: '' })], 'Mathématiques')[0].nom).toBe('Autres chapitres')
   })
 
-  it('reprend le chapitre ouvert le plus récemment', () => {
-    expect(aReprendre(liste)?.slug).toBe('complexes')
-    expect(aReprendre([base({})])).toBeNull()
-  })
-
-  it('page « Mes cours » : matières, reprendre, cartes par thème', () => {
+  it('page « Mes cours » : matières, cartes par thème, sans doubler l’accueil', () => {
     render(<MemoryRouter><Catalogue groupe="g1" parcours={liste} /></MemoryRouter>)
     expect(screen.getByRole('heading', { level: 1, name: 'Mes cours' })).toBeTruthy()
-    const reprendre = screen.getByRole('region', { name: /Reprendre/ })
-    expect(within(reprendre).getByText('Nombres complexes')).toBeTruthy()
-    expect(within(reprendre).getByRole('link', { name: 'Continuer' }).getAttribute('href')).toBe('/classe/g1/complexes/forme-exp')
+    // Lot 40 : « Reprendre » est sur l'accueil seulement ; ici, toute la carte d'un chapitre se touche.
+    expect(screen.queryByRole('region', { name: /Reprendre/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Continuer : Nombres complexes' }).className).toBe('lien-carte')
     expect(screen.getByRole('heading', { level: 2, name: 'Analyse' })).toBeTruthy()
     expect(screen.queryByText('Mécanique')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Sciences physiques' }))

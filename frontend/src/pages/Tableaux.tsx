@@ -1,16 +1,19 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { surveillerRappels } from '../pwa'
 import { api } from '../api/client'
-import type { AujourdhuiDonnees, Felicitation, Indicateur, ObjectifDonnees, Rappel, ResumeParcours, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
-import { aReprendre, etatCarte } from '../catalogue'
-import { choisirIllustration, Illustration, IllustrationParcours, LigneLien } from '../illustrations'
-import { HibouFond } from '../composants/Hibou'
+import type { AujourdhuiDonnees, Felicitation, Indicateur, ObjectifDonnees, ResumeParcours, SeanceDuJour, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
+import { choisirActions, type Action } from '../accueil'
+import { choisirIllustration, Illustration, LigneLien } from '../illustrations'
+import { BulleHibou } from '../composants/Hibou'
+import { Pictogramme } from '../composants/Coquille'
 import { choisirDuTour, compteurVisite } from '../lienDuJour'
 import { matieresDe } from '../matieres'
-import { BarreProgression, Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
+import { BarreProgression, Cadre, Chargement, MessageErreur, Retour, useDonnees, Vide } from '../composants/communs'
 import { useSession } from '../session'
-import { SeanceDuJour } from './Suivi'
+
+// À la demande : l'accueil reste léger, la page des devoirs (photos, annotations) ne se charge que dans « Mes progrès ».
+const MesDevoirs = lazy(() => import('./Devoirs').then((m) => ({ default: m.MesDevoirs })))
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '')
 const virgule = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
@@ -55,19 +58,6 @@ export function CourbeNotes({ notes, moyenne }: { notes: TableauEleveDonnees['no
   )
 }
 
-/** Lot 16 : félicitations, annoncées aux lecteurs d'écran (role="status"). */
-export function Felicitations({ liste }: { liste: Felicitation[] }) {
-  if (liste.length === 0) return null
-  return (
-    <div className="felicitations fond-hibou" role="status">
-      {/* Lot 35 : le hibou en grand, à droite ; le texte reste du vrai texte, annoncé aux lecteurs d'écran. */}
-      <HibouFond />
-      <p className="felicitations-titre">Bravo !</p>
-      {liste.map((f) => <p key={f.type}><span aria-hidden="true">{f.type === 'objectif' ? '🎯 ' : f.type === 'note' ? '⭐ ' : '🔥 '}</span>{f.texte}</p>)}
-    </div>
-  )
-}
-
 /** Anneau de progression (objectif de la semaine). */
 function Anneau({ valeur, total }: { valeur: number; total: number }) {
   const r = 34
@@ -98,7 +88,7 @@ export function ObjectifSemaine({ groupe, objectif, change }: { groupe: string; 
     return (
       <form className="carte objectif-semaine" onSubmit={(e) => void fixer(e)}>
         <h2>Objectif de la semaine</h2>
-        <label className="champ">Combien d’étapes veux-tu valider cette semaine ?
+        <label className="champ">Combien de leçons veux-tu terminer cette semaine ?
           <input type="number" name="etapes" min={1} max={50} required defaultValue={objectif.etapes ?? 3} />
         </label>
         <button className="btn petit" type="submit">Me fixer cet objectif</button>
@@ -111,41 +101,12 @@ export function ObjectifSemaine({ groupe, objectif, change }: { groupe: string; 
       <Anneau valeur={Math.min(objectif.faites, objectif.etapes)} total={objectif.etapes} />
       <div>
         <h2>Objectif de la semaine</h2>
-        <p className="discret">{objectif.atteint ? 'Atteint : bravo !' : `${objectif.etapes} étape${objectif.etapes > 1 ? 's' : ''} à valider`}</p>
+        <p className="discret">{objectif.atteint ? 'Atteint : bravo !' : `${objectif.etapes} leçon${objectif.etapes > 1 ? 's' : ''} à terminer`}</p>
         <BarreProgression valeur={Math.min(objectif.faites, objectif.etapes)} total={objectif.etapes} libelle="Objectif de la semaine"
           texte={`${objectif.faites} / ${objectif.etapes}${objectif.atteint ? ' · atteint' : ''}`} />
         <button type="button" className="lien-bouton" onClick={() => setEdition(true)}>Changer mon objectif</button>
       </div>
     </div>
-  )
-}
-
-/** En-tête illustré de l'accueil : bonjour, ce qu'il y a à faire, et le chapitre à reprendre. */
-function BanniereAccueil({ groupe, prenom, aFaire, parcours, action }: { groupe: string; prenom: string; aFaire: number; parcours: ResumeParcours[]; action?: ReactNode }) {
-  const r = aReprendre(parcours)
-  return (
-    <section className="banniere banniere-accueil fond-hibou" aria-labelledby="titre-bonjour">
-      {/* Lot 35 : le hibou en grand, en fond du bandeau (plus une petite fenêtre dans un coin). */}
-      <HibouFond />
-      <div className="banniere-accueil-texte">
-        <p className="banniere-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1 id="titre-bonjour" className="cadre-titre">Bonjour {prenom}</h1>
-        <p>{aFaire ? `${aFaire} chose${aFaire > 1 ? 's' : ''} à faire aujourd'hui.` : "Rien d'urgent aujourd'hui : avance à ton rythme."}</p>
-        <p className="hibou-parole"><span className="sr-only">Le hibou de MathNexus : </span>{aFaire ? "On s'y met ? Commence par le plus court." : 'Tout est à jour. Avance à ton rythme.'}</p>
-        {action}
-      </div>
-      {r?.reprendre && (
-        <Link className="reprendre-carte" to={`/classe/${groupe}/${r.slug}/${r.reprendre.cle}`}>
-          <span className="reprendre-vignette"><IllustrationParcours p={r} /></span>
-          <span className="reprendre-carte-corps">
-            <span className="etiquette-section">Reprendre</span>
-            <strong>{r.titre}</strong>
-            <span className="discret">{r.reprendre.titre}</span>
-            <BarreProgression valeur={r.avancement.validees} total={r.avancement.total} libelle="Progression du chapitre" texte={`${etatCarte(r).pct} %`} />
-          </span>
-        </Link>
-      )}
-    </section>
   )
 }
 
@@ -171,22 +132,18 @@ export function LienDuJour({ groupe, parcours }: { groupe: string; parcours: Res
   )
 }
 
-/** Les matières de la classe, en grandes cartes. */
-export function CartesMatieres({ groupe, parcours }: { groupe: string; parcours: ResumeParcours[] }) {
+/** Les matières de la classe : un grand bouton de couleur par matière, qui ouvre ses chapitres. */
+export function BoutonsMatieres({ groupe, parcours }: { groupe: string; parcours: ResumeParcours[] }) {
   const matieres = matieresDe(parcours)
   if (matieres.length === 0) return null
   return (
-    <section aria-labelledby="titre-matieres" className="section-accueil">
-      <div className="section-tete"><h2 id="titre-matieres">Mes matières</h2><Link to={`/classe/${groupe}`}>Tous mes cours →</Link></div>
-      <div className="grille-matieres">
+    <section aria-labelledby="titre-matieres" className="accueil-bloc accueil-matieres">
+      <h2 id="titre-matieres">Mes matières</h2>
+      <div className="boutons-matieres">
         {matieres.map((m) => (
-          <Link key={m.nom} className="carte-matiere" to={`/classe/${groupe}?matiere=${encodeURIComponent(m.nom)}`}>
-            <span className="carte-matiere-dessin"><Illustration nom={m.illustration} couleur={m.couleur} /></span>
-            <span className="carte-matiere-corps">
-              <strong>{m.nom}</strong>
-              <span className="discret">{m.chapitres} chapitre{m.chapitres > 1 ? 's' : ''} · {m.validees} étape{m.validees > 1 ? 's' : ''} validée{m.validees > 1 ? 's' : ''} sur {m.etapes}</span>
-              <BarreProgression valeur={m.validees} total={m.etapes} libelle={`Progression en ${m.nom}`} texte={`${m.pct} %`} />
-            </span>
+          <Link key={m.nom} style={{ background: m.couleur }} to={`/classe/${groupe}?matiere=${encodeURIComponent(m.nom)}`}>
+            <strong>{m.nom}</strong>
+            <span>{m.chapitres} chapitre{m.chapitres > 1 ? 's' : ''}, {m.pct} % fait</span>
           </Link>
         ))}
       </div>
@@ -194,57 +151,107 @@ export function CartesMatieres({ groupe, parcours }: { groupe: string; parcours:
   )
 }
 
-export function VueTableauEleve({ groupe, prenom, t, recharger, parcours = [], seance, action }: {
-  groupe: string; prenom: string; t: TableauEleveDonnees; recharger?: () => void; parcours?: ResumeParcours[]; seance?: ReactNode; action?: ReactNode
+const PICTO: Record<Action['genre'], 'cours' | 'carnet' | 'devoir'> = { devoir: 'devoir', lecon: 'cours', reviser: 'carnet' }
+
+/** Une ligne entière qui se touche : une icône, deux textes, une flèche. */
+export function LigneAction({ vers, icone, titre, detail, alerte = false }: { vers: string; icone: Parameters<typeof Pictogramme>[0]['nom']; titre: string; detail?: string; alerte?: boolean }) {
+  return (
+    <Link className={`ligne-action${alerte ? ' alerte' : ''}`} to={vers}>
+      <Pictogramme nom={icone} taille={26} />
+      <span className="ligne-action-texte"><strong>{titre}</strong>{detail && <span>{detail}</span>}</span>
+      <Pictogramme nom="suivant" taille={22} />
+    </Link>
+  )
+}
+
+/** Ce que dit le hibou, et avec quelle tête : une seule phrase, liée à ce qu'il y a à faire. */
+function paroleDuHibou(principale: Action | null, felicitations: Felicitation[]) {
+  if (felicitations.length > 0) return { humeur: 'jubile' as const, texte: `Bravo ! ${felicitations[0].texte}` }
+  if (!principale) return { humeur: 'dort' as const, texte: 'Tout est fait. Repose-toi, ou avance un peu dans un cours.' }
+  if (principale.retard) return { humeur: 'encourage' as const, texte: "Ce travail est en retard. Envoie-le quand même, je suis avec toi." }
+  if (principale.genre === 'devoir') return { humeur: 'attentif' as const, texte: "On commence par ton devoir ?" }
+  if (principale.genre === 'lecon') return { humeur: 'attentif' as const, texte: 'Une leçon, et c’est bon pour aujourd’hui.' }
+  return { humeur: 'attentif' as const, texte: 'On refait tes erreurs ? C’est court.' }
+}
+
+/** L'accueil de l'élève (lot 40) : bonjour, UNE chose à faire maintenant, la suite, ses matières. */
+export function VueAccueil({ groupe, prenom, seance, parcours, felicitations = [], maintenant }: {
+  groupe: string; prenom: string; seance: SeanceDuJour; parcours: ResumeParcours[]; felicitations?: Felicitation[]; maintenant?: Date
 }) {
+  const { principale, ensuite } = choisirActions(seance, groupe, maintenant)
+  const hibou = paroleDuHibou(principale, felicitations)
+  const [tout, setTout] = useState(false)
+  const visibles = tout ? ensuite : ensuite.slice(0, 3)
+  return (
+    <div className="accueil-eleve">
+      <div className="accueil-principal">
+        <h1 className="cadre-titre">Bonjour {prenom} !</h1>
+        <BulleHibou humeur={hibou.humeur}><p role={felicitations.length ? 'status' : undefined}>{hibou.texte}</p></BulleHibou>
+        {principale ? (
+          <section className={`a-faire${principale.retard ? ' retard' : ''}`} aria-labelledby="titre-a-faire">
+            <p className="a-faire-quand">{principale.quand}</p>
+            <h2 id="titre-a-faire">{principale.titre}</h2>
+            {principale.detail && <p className="discret">{principale.detail}</p>}
+            <Link className="btn btn-grand" to={principale.lien}>{principale.bouton}</Link>
+          </section>
+        ) : (
+          <section className="a-faire">
+            <h2>Rien à faire pour l’instant</h2>
+            <Link className="btn btn-grand" to={`/classe/${groupe}`}>Voir mes cours</Link>
+          </section>
+        )}
+      </div>
+      <div className="accueil-suite">
+        {ensuite.length > 0 && (
+          <section className="accueil-bloc" aria-labelledby="titre-ensuite">
+            <h2 id="titre-ensuite">Ensuite</h2>
+            {visibles.map((a) => <LigneAction key={a.cle} vers={a.lien} icone={PICTO[a.genre]} alerte={a.retard}
+              titre={a.genre === 'reviser' ? a.titre : a.verbe} detail={a.genre === 'reviser' ? a.detail : a.titre} />)}
+            {!tout && ensuite.length > 3 && <button type="button" className="btn ghost" onClick={() => setTout(true)}>Voir les {ensuite.length - 3} autres</button>}
+          </section>
+        )}
+        <BoutonsMatieres groupe={groupe} parcours={parcours} />
+        <section className="accueil-bloc"><LigneAction vers={`/classe/${groupe}/progres`} icone="progres" titre="Mes progrès" detail="Mes notes, mes corrections, mon objectif" /></section>
+      </div>
+    </div>
+  )
+}
+
+export function PageTableauEleve() {
+  const { groupe = '' } = useParams()
+  const { session } = useSession()
+  const seance = useDonnees(() => api.get<SeanceDuJour>(`groupes/${groupe}/seance/`), [groupe])
+  const parcours = useDonnees(() => api.get<ResumeParcours[]>(`groupes/${groupe}/parcours/`), [groupe])
+  // Les félicitations arrivent à part : l'accueil n'attend pas les statistiques pour s'afficher.
+  const t = useDonnees(() => api.get<TableauEleveDonnees>(`tableau-eleve/?groupe=${groupe}`), [groupe])
+  // Lot 9 : les rappels en notification, si l'élève les a acceptés (Moi › Affichage).
+  useEffect(() => (typeof Notification !== 'undefined' && Notification.permission === 'granted' ? surveillerRappels() : undefined), [])
+  return (
+    <Cadre>
+      {seance.chargement && !seance.donnees && <Chargement />}
+      <MessageErreur erreur={seance.erreur} onReessayer={seance.recharger} />
+      {seance.donnees && <VueAccueil groupe={groupe} prenom={session?.utilisateur.prenom ?? ''} seance={seance.donnees}
+        parcours={parcours.donnees ?? []} felicitations={t.donnees?.felicitations} />}
+    </Cadre>
+  )
+}
+
+/** « Mes progrès » (lot 40) : tout ce qui se regarde de temps en temps, sorti de l'accueil. */
+export function VueProgres({ groupe, t, recharger, devoirs }: { groupe: string; t: TableauEleveDonnees; recharger?: () => void; devoirs?: ReactNode }) {
   return (
     <div className="tableau">
-      <BanniereAccueil groupe={groupe} prenom={prenom} aFaire={t.travail.length} parcours={parcours} action={action} />
-      <Felicitations liste={t.felicitations ?? []} />
-      <div className="accueil-haut">
-        <div className="accueil-jour">
-          {seance}
-          <section className="carte">
-            <h2>Travail à faire</h2>
-            {t.travail.length === 0 && <p className="discret">Rien à rendre : bravo. Continue un chapitre ou révise ton carnet.</p>}
-            <ul className="liste-travail">
-              {t.travail.map((w) => (
-                <li key={w.id}>
-                  <Link to={`/classe/${groupe}/devoirs/${w.id}`}>
-                    <span className={`etiquette-section${w.statut === 'en_retard' ? ' retard' : ''}`}>
-                      {w.duree_min ? `Évaluation · ${w.duree_min} min` : w.type === 'serie' ? 'Série d’exercices' : 'Devoir'}{w.statut === 'en_retard' ? ' · en retard' : ''}
-                    </span>
-                    <strong>{w.titre}</strong>
-                    <span className="discret">{w.chapitre}{w.date_limite ? ` · avant le ${date(w.date_limite)}` : ''}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-        <div className="accueil-cote">
-          {t.objectif && <ObjectifSemaine groupe={groupe} objectif={t.objectif} change={recharger ?? (() => {})} />}
-          <LienDuJour groupe={groupe} parcours={parcours} />
-          <section className="carte">
-            <h2>Mes points faibles</h2>
-            <p className="discret">Tirés de ton carnet d’erreurs</p>
-            {t.points_faibles.length === 0 && <p className="discret">Aucun pour l’instant.</p>}
-            <ul className="liste-simple">
-              {t.points_faibles.map((f) => <li key={f.id}><strong>{f.notion}</strong> <span className="discret">· {f.source} · révisée {f.revisions} fois</span></li>)}
-            </ul>
-            <Link className="btn ghost" to={`/classe/${groupe}/carnet`}>Réviser maintenant →</Link>
-          </section>
-        </div>
-      </div>
-      <CartesMatieres groupe={groupe} parcours={parcours} />
-      <Indicateurs liste={t.indicateurs} />
+      {(t.felicitations ?? []).length > 0 && (
+        <BulleHibou humeur="jubile"><div role="status">{t.felicitations!.map((f) => <p key={f.type}><strong>Bravo !</strong> {f.texte}</p>)}</div></BulleHibou>
+      )}
+      {devoirs}
       <div className="tableau-grille">
         <section className="carte">
           <h2>Mes notes</h2>
           <CourbeNotes notes={t.notes} moyenne={t.moyenne_classe} />
         </section>
+        {t.objectif && <ObjectifSemaine groupe={groupe} objectif={t.objectif} change={recharger ?? (() => {})} />}
         <section className="carte">
-          <h2>Ma progression par chapitre</h2>
+          <h2>Mes chapitres</h2>
           {t.chapitres.map((c) => (
             <div key={c.slug} className="ligne-chapitre">
               <Link to={`/classe/${groupe}/${c.slug}`}>{c.titre}</Link>
@@ -252,52 +259,29 @@ export function VueTableauEleve({ groupe, prenom, t, recharger, parcours = [], s
             </div>
           ))}
         </section>
+        <section className="carte">
+          <h2>À retravailler</h2>
+          {t.points_faibles.length === 0 && <p className="discret">Rien pour l’instant.</p>}
+          <ul className="liste-simple">
+            {t.points_faibles.map((f) => <li key={f.id}><strong>{f.notion}</strong> <span className="discret">{f.source}</span></li>)}
+          </ul>
+          {t.points_faibles.length > 0 && <Link className="btn ghost" to={`/classe/${groupe}/carnet`}>Refaire mes erreurs</Link>}
+        </section>
       </div>
+      <Indicateurs liste={t.indicateurs} />
     </div>
   )
 }
 
-/** Lot 6 : les rappels non lus (devoirs à rendre, révisions du jour), préparés chaque matin par le serveur. */
-export function ListeRappels({ rappels, lire }: { rappels: Rappel[]; lire: (id: string) => void }) {
-  const nonLus = rappels.filter((r) => !r.lu)
-  if (nonLus.length === 0) return null
-  return (
-    <section className="rappels" aria-label="Rappels">
-      {nonLus.map((r) => (
-        <div key={r.id} className={`rappel rappel-${r.type}`}>
-          <Link to={r.lien}>{r.texte}</Link>
-          <button type="button" className="btn ghost petit" onClick={() => lire(r.id)}>C’est noté<span className="sr-only"> : {r.texte}</span></button>
-        </div>
-      ))}
-    </section>
-  )
-}
-
-/** Lot 9 : proposer les notifications (une seule fois, sur demande de l'élève). */
-function ActiverNotifications() {
-  const [etat, setEtat] = useState(typeof Notification === 'undefined' ? 'impossible' : Notification.permission)
-  useEffect(() => (etat === 'granted' ? surveillerRappels() : undefined), [etat])
-  if (etat !== 'default') return null
-  return (
-    <button type="button" className="btn ghost petit" onClick={() => void Notification.requestPermission().then(setEtat)}>
-      Recevoir mes rappels en notification
-    </button>
-  )
-}
-
-export function PageTableauEleve() {
+export function PageProgres() {
   const { groupe = '' } = useParams()
-  const { session } = useSession()
   const t = useDonnees(() => api.get<TableauEleveDonnees>(`tableau-eleve/?groupe=${groupe}`), [groupe])
-  const rappels = useDonnees(() => api.get<Rappel[]>('mes-rappels/'), [])
-  const parcours = useDonnees(() => api.get<ResumeParcours[]>(`groupes/${groupe}/parcours/`), [groupe])
   return (
-    <Cadre>
-      {rappels.donnees && <ListeRappels rappels={rappels.donnees} lire={(id) => void api.post(`mes-rappels/${id}/lu/`).then(rappels.recharger)} />}
-      {t.chargement && <Chargement />}
+    <Cadre titre="Mes progrès">
+      <Retour vers={`/classe/${groupe}/tableau`} libelle="Retour à l'accueil" />
+      {t.chargement && !t.donnees && <Chargement />}
       <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />
-      {t.donnees && <VueTableauEleve groupe={groupe} prenom={session?.utilisateur.prenom ?? ''} t={t.donnees} recharger={t.recharger}
-        parcours={parcours.donnees ?? []} seance={<SeanceDuJour groupe={groupe} />} action={<ActiverNotifications />} />}
+      {t.donnees && <VueProgres groupe={groupe} t={t.donnees} recharger={t.recharger} devoirs={<Suspense fallback={null}><MesDevoirs groupe={groupe} /></Suspense>} />}
     </Cadre>
   )
 }

@@ -4,6 +4,7 @@ import { api, ErreurApi } from '../api/client'
 import type { Groupe, Session } from '../api/types'
 import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { CadreNexus } from '../composants/Nexus'
+import { ChampMotDePasse, ReglesMotDePasse } from '../composants/ChampMotDePasse'
 import { routePour, useSession } from '../session'
 
 function Champ({
@@ -98,31 +99,30 @@ export function Connexion() {
   }
 
   return (
-    <CadreNexus scene="hibou" parole="Content de te revoir.">
+    <CadreNexus scene="hibou">
       <form className="carte-formulaire" onSubmit={soumettre} noValidate>
-        <h1>Se connecter à MathNexus</h1>
+        <h1>Content de te revoir</h1>
         {expiree && (
           <p className="encart" role="status">
             Ta session a expiré : par sécurité, MathNexus te déconnecte après un moment sans activité. Reconnecte-toi.
           </p>
         )}
-        <Champ id="telephone" label="Numéro de téléphone">
-          <input id="telephone" type="tel" autoComplete="tel" inputMode="tel" required
+        <Champ id="telephone" label="Ton numéro de téléphone">
+          <input id="telephone" type="tel" autoComplete="username" inputMode="tel" required
             value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="77 123 45 67" />
         </Champ>
         <Champ id="mdp" label="Mot de passe">
-          <input id="mdp" type="password" autoComplete="current-password" required
+          <ChampMotDePasse id="mdp" autoComplete="current-password" required
             value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
         </Champ>
         <MessageErreur erreur={erreur} />
-        <button className="btn" type="submit" disabled={envoi}>
-          {envoi ? 'Connexion…' : 'Se connecter'}
+        <button className="btn btn-grand" type="submit" disabled={envoi}>
+          {envoi ? 'Un instant…' : 'Entrer'}
         </button>
-        <p className="formulaire-pied">
-          <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
-          <br />
-          Pas encore de compte ? <Link to="/inscription">Inscris-toi</Link>
-        </p>
+        <nav className="entree-liens" aria-label="Autres accès">
+          <Link to="/mot-de-passe-oublie">Mot de passe oublié</Link>
+          <Link to="/inscription">Première fois ici</Link>
+        </nav>
       </form>
     </CadreNexus>
   )
@@ -198,8 +198,9 @@ export function Inscription() {
         <Champ id="email" label="E-mail (facultatif)" erreur={champs.email}>
           <input id="email" type="email" autoComplete="email" value={f.email} onChange={maj('email')} />
         </Champ>
-        <Champ id="mdp" label="Mot de passe" erreur={champs.mot_de_passe} aide="8 caractères au moins, pas uniquement des chiffres.">
-          <input id="mdp" type="password" autoComplete="new-password" value={f.mot_de_passe} onChange={maj('mot_de_passe')} required />
+        <Champ id="mdp" label="Mot de passe" erreur={champs.mot_de_passe}>
+          <ChampMotDePasse id="mdp" autoComplete="new-password" aria-describedby="regles-inscription" value={f.mot_de_passe} onChange={maj('mot_de_passe')} required />
+          <ReglesMotDePasse mdp={f.mot_de_passe} id="regles-inscription" />
         </Champ>
         <Champ id="code" label="Code de classe ou code d'invitation de prof (si on t'en a donné un)" erreur={champs.code_classe}>
           <input id="code" value={f.code_classe} onChange={maj('code_classe')} placeholder="TERM-2026-K7Q4P" autoCapitalize="characters" />
@@ -223,7 +224,7 @@ export function Inscription() {
         )}</>}
         <label className="case-ligne">
           <input type="checkbox" checked={f.accepte_conditions} onChange={maj('accepte_conditions')} />
-          J'accepte les conditions d'utilisation et la politique de confidentialité
+          <span>J’accepte les <Link to="/conditions" target="_blank">règles de MathNexus</Link> (ce que nous gardons sur toi, et qui le voit)</span>
         </label>
         {champs.accepte_conditions && <p className="champ-erreur" role="alert">{champs.accepte_conditions}</p>}
         <MessageErreur erreur={erreur} />
@@ -282,10 +283,11 @@ export function MotDePasse() {
         <h1>Choisis ton mot de passe</h1>
         <p className="lead">Remplace le mot de passe provisoire par un mot de passe que toi seul connais.</p>
         <Champ id="actuel" label="Mot de passe actuel" erreur={champs.actuel}>
-          <input id="actuel" type="password" autoComplete="current-password" value={actuel} onChange={(e) => setActuel(e.target.value)} />
+          <ChampMotDePasse id="actuel" autoComplete="current-password" value={actuel} onChange={(e) => setActuel(e.target.value)} />
         </Champ>
         <Champ id="nouveau" label="Nouveau mot de passe" erreur={champs.nouveau}>
-          <input id="nouveau" type="password" autoComplete="new-password" value={nouveau} onChange={(e) => setNouveau(e.target.value)} />
+          <ChampMotDePasse id="nouveau" autoComplete="new-password" aria-describedby="regles-nouveau" value={nouveau} onChange={(e) => setNouveau(e.target.value)} />
+          <ReglesMotDePasse mdp={nouveau} id="regles-nouveau" />
         </Champ>
         <MessageErreur erreur={erreur} />
         <button className="btn" type="submit" disabled={envoi}>Enregistrer</button>
@@ -308,7 +310,7 @@ export function ChoisirClasse() {
             <button type="button" className="carte-choix" onClick={async () => {
               const s = await api.post<Session>('moi/groupe-courant/', { groupe: g.id })
               definir(s)
-              naviguer(`/classe/${g.id}`)
+              naviguer(`/classe/${g.id}/tableau`)
             }}>
               <strong>{g.nom}</strong>
               <span>{g.organisation_nom} · {g.annee_libelle}</span>

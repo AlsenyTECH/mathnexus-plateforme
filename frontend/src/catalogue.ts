@@ -20,13 +20,6 @@ export function rangerParTheme(liste: ResumeParcours[], matiere: string) {
   return [...themes].map(([nom, parcours]) => ({ nom, parcours }))
 }
 
-/** Le chapitre ouvert le plus récemment, s'il reste quelque chose à y faire. */
-export function aReprendre(liste: ResumeParcours[]): ResumeParcours | null {
-  const candidats = liste.filter((p) => p.derniere_activite && p.reprendre)
-  candidats.sort((a, b) => (b.derniere_activite ?? '').localeCompare(a.derniere_activite ?? ''))
-  return candidats[0] ?? null
-}
-
 export function duree(minutes: number): string {
   if (!minutes) return ''
   const h = Math.floor(minutes / 60)

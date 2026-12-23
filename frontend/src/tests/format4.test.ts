@@ -80,7 +80,8 @@ describe('exercice suivi', () => {
     hote.querySelector<HTMLButtonElement>('.btn-lien')!.click()
     await vi.waitFor(() => expect(hote.textContent).toContain('Deux conditions.'))
     valider.click()
-    await vi.waitFor(() => expect(hote.textContent).toContain('Pas encore'))
+    await vi.waitFor(() => expect(hote.querySelector('[role="status"]')?.textContent).toContain('Presque !'))
+    expect(hote.querySelector('.humeur-encourage')).toBeTruthy()   // lot 40 : le hibou encourage
     expect(a.envoyer).toHaveBeenCalledWith({ choix: 1, indices_vus: 1 })
     expect(hote.textContent).toContain('Tu as oublié la racine.'); expect(hote.textContent).toContain('La correction.')
     expect(hote.querySelector('.exercice-option.bonne')?.textContent).toContain('A')
@@ -98,8 +99,8 @@ describe('exercice suivi', () => {
     Array.from(hote.querySelectorAll('button')).find((b) => b.textContent?.startsWith('J’ai fini'))!.click()
     await vi.waitFor(() => expect(hote.textContent).toContain('La condition est écrite'))
     expect(a.envoyer).toHaveBeenCalledWith({ fait: true, indices_vus: 0 })
-    Array.from(hote.querySelectorAll('button')).find((b) => b.textContent === 'Une partie')!.click()
-    await vi.waitFor(() => expect(hote.textContent).toContain('À retravailler'))
+    Array.from(hote.querySelectorAll('button')).find((b) => b.textContent === 'En partie')!.click()
+    await vi.waitFor(() => expect(hote.textContent).toContain('Tu avances.'))
     expect(a.evaluer).toHaveBeenCalledWith('partie')
   })
 
@@ -110,7 +111,8 @@ describe('exercice suivi', () => {
     afficherExercice(hote, nombre, {}, rendre, a)
     hote.querySelector('input')!.value = '2,5'
     Array.from(hote.querySelectorAll('button')).find((b) => b.textContent === 'Valider ma réponse')!.click()
-    await vi.waitFor(() => expect(hote.textContent).toContain('Juste.'))
+    await vi.waitFor(() => expect(hote.querySelector('[role="status"]')?.textContent).toContain('Oui, bravo !'))
+    expect(hote.querySelector('.humeur-jubile')).toBeTruthy()
     expect(a.envoyer).toHaveBeenCalledWith({ nombre: '2,5', indices_vus: 0 })
     expect(hote.textContent).toContain('Réponse attendue : 2,5 cm')
   })

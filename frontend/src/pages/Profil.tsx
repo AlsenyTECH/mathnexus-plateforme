@@ -1,19 +1,20 @@
 /**
- * Lot 39 : « Mon profil ». Demande d'Alseny : chacun peut changer son mot de passe ; pour changer autre chose (nom,
- * numéro, classe), il s'adresse à l'admin. La page montre donc le compte en lecture seule, le changement de mot de
- * passe (route `moi/mot-de-passe/`, qui existe depuis la V1 : le serveur vérifie l'ancien mot de passe, refuse un
- * mot de passe trop court ou trop courant, limite les essais, note le changement au journal et déconnecte les
- * autres appareils), puis l'apparence : thème et taille du texte, gardés sur cet appareil.
+ * « Moi » (lot 39, refait au lot 40) : qui je suis, puis de grandes lignes vers une page chacune : mot de passe,
+ * affichage, appareils, aide. Une page = une chose à faire. Pour changer son nom, son numéro ou sa classe, on
+ * s'adresse à l'administration (décision d'Alseny).
  *
- * `Profil` est le contenu seul (testé sans coquille) ; `PageProfil` le pose dans la coquille avec la session.
+ * `Moi`, `FormulaireMotDePasse` et `ReglagesComplets` sont testés sans coquille ; les `Page…` les posent dedans.
  */
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { api, ErreurApi } from '../api/client'
 import type { Session, Utilisateur } from '../api/types'
-import { Cadre } from '../composants/communs'
+import { ChampMotDePasse, ReglesMotDePasse, reglesMotDePasse } from '../composants/ChampMotDePasse'
+import { Cadre, Retour } from '../composants/communs'
+import { HibouHumeur } from '../composants/Hibou'
+import { LigneAction } from './Tableaux'
 import { ChoixTheme } from '../composants/Themes'
-import { enregistrerPreferences, lirePreferences, TAILLES, type Preferences } from '../preferences'
+import { enregistrerPreferences, lirePreferences, type Preferences, type Taille } from '../preferences'
+import { surveillerRappels } from '../pwa'
 import { useSession } from '../session'
 import { telephoneLisible } from '../utilitaires'
 
@@ -23,23 +24,48 @@ function role(u: Utilisateur): string {
   return 'Élève'
 }
 
-function MotDePasse({ apres }: { apres?: (s: Session) => void }) {
+export function Moi({ utilisateur: u, deconnecter }: { utilisateur: Utilisateur; deconnecter: () => void }) {
+  const eleve = !u.est_admin && !u.enseigne
+  return (
+    <div className="moi">
+      <section className="moi-identite" aria-labelledby="titre-identite">
+        <span className="avatar grand" aria-hidden="true">{((u.prenom[0] ?? '') + (u.nom[0] ?? '')).toUpperCase()}</span>
+        <div>
+          <h2 id="titre-identite">{u.prenom} {u.nom}</h2>
+          <p>{u.classes_eleve.length > 0 ? u.classes_eleve.map((c) => c.nom).join(', ') : role(u)}</p>
+          <p className="discret">{telephoneLisible(u.telephone)}{!eleve && ` · ${role(u)}`}</p>
+        </div>
+      </section>
+      <LigneAction vers="/compte/mot-de-passe" icone="cle" titre="Mon mot de passe" detail="Le changer" />
+      <LigneAction vers="/compte/affichage" icone="affichage" titre="Affichage" detail="Clair ou sombre, taille du texte, hibou" />
+      <LigneAction vers="/compte/securite" icone="securite" titre="Mes appareils" detail={eleve ? 'Fermer mon compte ailleurs' : 'Double authentification, autres appareils'} />
+      {eleve && u.classes_eleve.length > 1 && <LigneAction vers="/choisir" icone="echanger" titre="Changer de classe" detail={`${u.classes_eleve.length} classes`} />}
+      <LigneAction vers="/guide" icone="guide" titre="Aide" detail="Comment ça marche" />
+      <button type="button" className="btn ghost btn-grand" onClick={deconnecter}>Me déconnecter</button>
+      <p className="discret">Ton nom, ton numéro ou ta classe à corriger ? Demande à l’administration de MathNexus.</p>
+    </div>
+  )
+}
+
+export function FormulaireMotDePasse({ apres }: { apres?: (s: Session) => void }) {
   const [erreur, setErreur] = useState('')
   const [fait, setFait] = useState(false)
   const [envoi, setEnvoi] = useState(false)
+  const [actuel, setActuel] = useState('')
+  const [nouveau, setNouveau] = useState('')
 
   async function envoyer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const formulaire = e.currentTarget
-    const f = new FormData(formulaire)
-    const [actuel, nouveau, encore] = ['actuel', 'nouveau', 'encore'].map((n) => String(f.get(n) ?? ''))
     setFait(false)
-    if (nouveau !== encore) { setErreur('Les deux nouveaux mots de passe ne sont pas les mêmes.'); return }
+    const manque = reglesMotDePasse(nouveau).filter((r) => !r.ok)
+    if (!actuel) { setErreur('Écris ton mot de passe actuel.'); return }
+    if (manque.length) { setErreur(`Il manque : ${manque.map((r) => r.texte.toLowerCase()).join(', ')}.`); return }
     setErreur('')
     setEnvoi(true)
     try {
       const s = await api.post<Session>('moi/mot-de-passe/', { actuel, nouveau })
-      formulaire.reset()
+      setActuel('')
+      setNouveau('')
       setFait(true)
       apres?.(s)
     } catch (err) {
@@ -50,80 +76,114 @@ function MotDePasse({ apres }: { apres?: (s: Session) => void }) {
   }
 
   return (
-    <form className="pile" onSubmit={(e) => void envoyer(e)} noValidate>
-      <label className="champ">Mot de passe actuel
-        <input type="password" name="actuel" autoComplete="current-password" required />
-      </label>
-      <label className="champ">Nouveau mot de passe
-        <input type="password" name="nouveau" autoComplete="new-password" minLength={8} required aria-describedby="aide-mdp" />
-      </label>
-      <label className="champ">Nouveau mot de passe, encore
-        <input type="password" name="encore" autoComplete="new-password" minLength={8} required />
-      </label>
-      <p id="aide-mdp" className="aide">8 caractères au moins. Une petite phrase se retient mieux qu’un mot compliqué.</p>
+    <form className="pile page-etroite" onSubmit={(e) => void envoyer(e)} noValidate>
+      <div className="champ">
+        <label htmlFor="mdp-actuel">Mot de passe actuel</label>
+        <ChampMotDePasse id="mdp-actuel" autoComplete="current-password" required value={actuel} onChange={(e) => setActuel(e.target.value)} />
+      </div>
+      <div className="champ">
+        <label htmlFor="mdp-nouveau">Nouveau mot de passe</label>
+        <ChampMotDePasse id="mdp-nouveau" autoComplete="new-password" required aria-describedby="regles-mdp" value={nouveau} onChange={(e) => setNouveau(e.target.value)} />
+        <ReglesMotDePasse mdp={nouveau} id="regles-mdp" />
+      </div>
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
-      {fait && <p className="succes" role="status">Mot de passe changé. Tes autres appareils ont été déconnectés.</p>}
-      <div><button type="submit" className="btn" disabled={envoi}>Changer mon mot de passe</button></div>
+      {fait && <p className="succes" role="status">C’est changé. Tes autres appareils ont été déconnectés.</p>}
+      <button type="submit" className="btn btn-grand" disabled={envoi}>{envoi ? 'Changement…' : 'Changer mon mot de passe'}</button>
     </form>
   )
 }
 
-function Apparence() {
-  const [prefs, setPrefs] = useState<Preferences>(lirePreferences)
-  const choisir = (p: Preferences) => { setPrefs(p); enregistrerPreferences(p) }
+const SIMPLES = [
+  { id: 'auto', nom: 'Auto', texte: 'Clair le jour, sombre la nuit, comme ton téléphone.' },
+  { id: 'clair', nom: 'Clair', texte: 'Fond clair, bien lisible en plein jour.' },
+  { id: 'sombre', nom: 'Sombre', texte: 'Fond sombre, plus doux pour les yeux le soir.' },
+]
+const TAILLES_SIMPLES: { id: Taille; nom: string }[] = [
+  { id: 'petit', nom: 'Petit' }, { id: 'normal', nom: 'Normal' }, { id: 'grand', nom: 'Grand' }, { id: 'tres-grand', nom: 'Très grand' },
+]
+
+function Notifications() {
+  const [etat, setEtat] = useState(typeof Notification === 'undefined' ? 'impossible' : Notification.permission)
+  if (etat === 'impossible') return null
   return (
-    <>
-      <ChoixTheme valeur={prefs.theme} choisir={(theme) => choisir({ ...prefs, theme })} />
-      <fieldset className="profil-taille">
-        <legend>Taille du texte</legend>
-        <div className="segments">
-          {TAILLES.map((t) => (
-            <button key={t.id} type="button" aria-pressed={prefs.taille === t.id} aria-label={`Taille ${t.nom}`} onClick={() => choisir({ ...prefs, taille: t.id })}>{t.nom}</button>
-          ))}
-        </div>
-      </fieldset>
-    </>
+    <section aria-labelledby="titre-rappels">
+      <h2 id="titre-rappels">Rappels</h2>
+      {etat === 'granted' && <p>Tu reçois un rappel pour tes devoirs quand MathNexus est ouvert.</p>}
+      {etat === 'denied' && <p>Les rappels sont bloqués dans les réglages de ton navigateur.</p>}
+      {etat === 'default' && (
+        <button type="button" className="btn ghost" onClick={() => void Notification.requestPermission().then((p) => { setEtat(p); if (p === 'granted') surveillerRappels() })}>
+          Recevoir un rappel pour mes devoirs
+        </button>
+      )}
+    </section>
   )
 }
 
-export function Profil({ utilisateur: u, apres }: { utilisateur: Utilisateur; apres?: (s: Session) => void }) {
+export function ReglagesComplets() {
+  const [prefs, setPrefs] = useState<Preferences>(lirePreferences)
+  const choisir = (p: Preferences) => { setPrefs(p); enregistrerPreferences(p) }
+  const simple = SIMPLES.find((t) => t.id === prefs.theme)
+  const [toutes, setToutes] = useState(!simple)
   return (
-    <div className="profil-page pile">
-      <section className="encart profil-identite" aria-labelledby="titre-identite">
-        <span className="avatar grand" aria-hidden="true">{((u.prenom[0] ?? '') + (u.nom[0] ?? '')).toUpperCase()}</span>
-        <div>
-          <h2 id="titre-identite">{u.prenom} {u.nom}</h2>
-          <dl className="profil-infos">
-            <div><dt>Téléphone</dt><dd>{telephoneLisible(u.telephone)}</dd></div>
-            <div><dt>Compte</dt><dd>{role(u)}</dd></div>
-            {u.classes_eleve.length > 0 && <div><dt>{u.classes_eleve.length > 1 ? 'Classes' : 'Classe'}</dt><dd>{u.classes_eleve.map((c) => c.nom).join(', ')}</dd></div>}
-          </dl>
-          <p className="aide">Pour changer ton nom, ton numéro de téléphone ou ta classe, demande à l’administration de MathNexus.</p>
+    <div className="reglages-page page-etroite">
+      <section aria-labelledby="titre-couleurs">
+        <h2 id="titre-couleurs">Couleurs</h2>
+        <div className="choix-simples" role="group" aria-label="Couleurs">
+          {SIMPLES.map((t) => (
+            <button key={t.id} type="button" aria-pressed={prefs.theme === t.id} onClick={() => choisir({ ...prefs, theme: t.id })}>
+              <span className={`pastille-theme ${t.id}`} aria-hidden="true" />{t.nom}
+            </button>
+          ))}
         </div>
+        {simple && <p className="discret">{simple.texte}</p>}
+        <button type="button" className="lien-bouton" aria-expanded={toutes} onClick={() => setToutes(!toutes)}>{toutes ? 'Moins de couleurs' : 'Plus de couleurs'}</button>
+        {toutes && <ChoixTheme valeur={prefs.theme} choisir={(theme) => choisir({ ...prefs, theme })} />}
       </section>
-
-      <section className="encart" aria-labelledby="titre-mdp">
-        <h2 id="titre-mdp">Mot de passe</h2>
-        <MotDePasse apres={apres} />
+      <section aria-labelledby="titre-taille">
+        <h2 id="titre-taille">Taille du texte</h2>
+        <div className="choix-simples" role="group" aria-label="Taille du texte">
+          {TAILLES_SIMPLES.map((t) => (
+            <button key={t.id} type="button" aria-pressed={prefs.taille === t.id} onClick={() => choisir({ ...prefs, taille: t.id })}>{t.nom}</button>
+          ))}
+        </div>
+        <p>Voici la taille de tes leçons.</p>
       </section>
-
-      <section className="encart" aria-labelledby="titre-apparence">
-        <h2 id="titre-apparence">Apparence</h2>
-        <p className="aide">Ton choix reste sur cet appareil.</p>
-        <Apparence />
+      <section aria-labelledby="titre-hibou">
+        <h2 id="titre-hibou">Le hibou</h2>
+        <button type="button" className="interrupteur" role="switch" aria-checked={prefs.hibou} onClick={() => choisir({ ...prefs, hibou: !prefs.hibou })}>
+          <HibouHumeur key={String(prefs.hibou)} humeur="attentif" taille="petit" />
+          <span>Il bouge et réagit à mes réponses</span>
+          <strong aria-hidden="true">{prefs.hibou ? 'Oui' : 'Non'}</strong>
+        </button>
       </section>
-
-      <p className="aide"><Link to="/compte/securite">Sécurité du compte</Link> : déconnecter tes autres appareils{u.est_admin || u.enseigne ? ', double authentification' : ''}.</p>
+      <Notifications />
+      <p className="discret">Tes choix restent sur cet appareil.</p>
     </div>
   )
 }
 
 export function PageProfil() {
-  const { session, definir } = useSession()
+  const { session, deconnecter } = useSession()
   if (!session) return null
+  const u = session.utilisateur
+  return <Cadre titre={u.est_admin || u.enseigne ? 'Mon profil' : 'Moi'}><Moi utilisateur={u} deconnecter={() => void deconnecter()} /></Cadre>
+}
+
+export function PageMotDePasse() {
+  const { definir } = useSession()
   return (
-    <Cadre titre="Mon profil">
-      <Profil utilisateur={session.utilisateur} apres={definir} />
+    <Cadre titre="Mon mot de passe">
+      <Retour vers="/compte/profil" libelle="Retour" />
+      <FormulaireMotDePasse apres={definir} />
+    </Cadre>
+  )
+}
+
+export function PageAffichage() {
+  return (
+    <Cadre titre="Affichage">
+      <Retour vers="/compte/profil" libelle="Retour" />
+      <ReglagesComplets />
     </Cadre>
   )
 }

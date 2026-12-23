@@ -1,41 +1,10 @@
-/** Lot 27 : séance du jour en premier écran, maîtrise par savoir-faire, couverture d'une version. */
-import { render, screen, waitFor } from '@testing-library/react'
+/** Lot 27 : maîtrise par savoir-faire, couverture d'une version. */
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api } from '../api/client'
-import { CarteDiagnostic, ListeMaitrise, SeanceDuJour, TableauCouverture, TableauMaitriseClasse, tempsDeSeance, type Seance } from '../pages/Maitrise'
+import { CarteDiagnostic, ListeMaitrise, TableauCouverture, TableauMaitriseClasse } from '../pages/Maitrise'
 
 afterEach(() => vi.restoreAllMocks())
-
-const SEANCE: Seance = {
-  devoirs: [{ id: 'd1', titre: 'Série 2', statut: 'en_retard' }],
-  etapes: [{ parcours: 'etude-de-fonction', parcours_titre: 'Étude de fonction', cle: 'domaine', titre: 'Le domaine', duree_min: 15, partie: 'Domaine', commencee: true }],
-  revisions: 2, exercices_a_revoir: 1,
-}
-
-describe('séance du jour', () => {
-  it('trois temps dans l’ordre : réviser, avancer, rendre', () => {
-    const t = tempsDeSeance(SEANCE, 'g1')
-    expect(t.map((x) => x.cle)).toEqual(['reviser', 'avancer', 'rendre'])
-    expect(t[0].texte).toBe('3 questions à revoir, environ 5 minutes')
-    expect(t[1].lien).toBe('/classe/g1/etude-de-fonction/domaine')
-    expect(t[2].texte).toBe('1 devoir à rendre, dont un en retard')
-  })
-  it('le bouton mène au premier temps qui a du travail', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({ ...SEANCE, revisions: 0, exercices_a_revoir: 0 })
-    render(<MemoryRouter><SeanceDuJour groupe="g1" /></MemoryRouter>)
-    const bouton = await screen.findByRole('link', { name: 'Commencer : avancer' })
-    expect(bouton.getAttribute('href')).toBe('/classe/g1/etude-de-fonction/domaine')
-    expect(screen.getByText('Rien à revoir aujourd’hui')).toBeTruthy()
-    expect(api.get).toHaveBeenCalledWith('groupes/g1/seance/')
-  })
-  it('journée vide : une phrase, pas de bouton', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({ devoirs: [], etapes: [], revisions: 0 })
-    render(<MemoryRouter><SeanceDuJour groupe="g1" /></MemoryRouter>)
-    await waitFor(() => expect(screen.getByText(/Rien de prévu aujourd’hui/)).toBeTruthy())
-    expect(screen.queryByRole('link')).toBeNull()
-  })
-})
 
 describe('maîtrise', () => {
   it('l’élève voit chaque savoir-faire avec son état en toutes lettres', () => {
@@ -70,10 +39,6 @@ describe('maîtrise', () => {
 })
 
 describe('lot 28 : rattrapage et diagnostic', () => {
-  it('la séance du jour dit « Rattraper » quand l’évaluation est sous le seuil', () => {
-    const t = tempsDeSeance({ ...SEANCE, etapes: [{ ...SEANCE.etapes[0], rattrapage: true }] }, 'g1')
-    expect(t[1].titre).toBe('Rattraper')
-  })
   it('après le test d’entrée : les points à reprendre et où les travailler', () => {
     render(<MemoryRouter><CarteDiagnostic groupe="g1" slug="etude" d={{ fait: true, a_reprendre: [
       { cle: 'trinome', titre: 'Étudier le signe d’un trinôme', etapes: [{ cle: 'rappel-trinome', titre: 'Rappel : le trinôme' }] }] }} /></MemoryRouter>)

@@ -10,7 +10,8 @@ import { jetonsDe, NOMS_JETONS, palette, PALETTES } from './themes'
 
 export type Theme = string
 export type Taille = 'petit' | 'normal' | 'grand' | 'tres-grand'
-export interface Preferences { theme: Theme; taille: Taille }
+/** Lot 40 : `hibou` : le hibou bouge et réagit aux réponses (sinon, son image fixe). */
+export interface Preferences { theme: Theme; taille: Taille; hibou: boolean }
 
 const CLE = 'mathnexus:affichage'
 export const THEMES: { id: Theme; nom: string }[] = [
@@ -20,7 +21,7 @@ export const THEMES: { id: Theme; nom: string }[] = [
 export const TAILLES: { id: Taille; nom: string }[] = [
   { id: 'petit', nom: 'A−' }, { id: 'normal', nom: 'A' }, { id: 'grand', nom: 'A+' }, { id: 'tres-grand', nom: 'A++' },
 ]
-const DEFAUT: Preferences = { theme: 'auto', taille: 'normal' }
+const DEFAUT: Preferences = { theme: 'auto', taille: 'normal', hibou: true }
 
 export function lirePreferences(): Preferences {
   try {
@@ -28,6 +29,7 @@ export function lirePreferences(): Preferences {
     return {
       theme: THEMES.some((t) => t.id === brut.theme) ? (brut.theme as Theme) : DEFAUT.theme,
       taille: TAILLES.some((t) => t.id === brut.taille) ? (brut.taille as Taille) : DEFAUT.taille,
+      hibou: brut.hibou !== false,
     }
   } catch {
     return { ...DEFAUT }

@@ -53,7 +53,7 @@ describe('client API', () => {
 
 describe('redirection', () => {
   it('traduit chaque destination de l’API en adresse', () => {
-    expect(routePour({ type: 'groupe', groupe: 'abc' })).toBe('/classe/abc')
+    expect(routePour({ type: 'groupe', groupe: 'abc' })).toBe('/classe/abc/tableau')
     expect(routePour({ type: 'attente' })).toBe('/attente')
     expect(routePour({ type: 'admin' })).toBe('/admin')
     expect(routePour({ type: 'prof' })).toBe('/prof')

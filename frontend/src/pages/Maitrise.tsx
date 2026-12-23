@@ -1,60 +1,11 @@
 /**
- * Lot 27 : la séance du jour en premier écran, « ce que je sais faire » par savoir-faire, les exercices à
+ * Lot 27 : « ce que je sais faire » par savoir-faire, les exercices à
  * refaire, et la carte d'une version pour l'admin. Chaque bloc charge ses données lui-même (useDonnees) :
  * on le pose dans une page sans rien lui passer d'autre que la classe et le parcours.
  */
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { useDonnees } from '../composants/communs'
-
-export interface Seance {
-  devoirs: { id: string; titre: string; statut: string }[]
-  etapes: { parcours: string; parcours_titre: string; cle: string; titre: string; duree_min: number | null; partie: string; commencee: boolean; rattrapage?: boolean }[]
-  revisions: number
-  exercices_a_revoir?: number
-}
-
-/** Les trois temps de la séance, dans l'ordre : réviser, avancer, rendre. Fonction pure, testée seule. */
-export function tempsDeSeance(s: Seance, groupe: string) {
-  const aRevoir = s.revisions + (s.exercices_a_revoir ?? 0)
-  const etape = s.etapes[0]
-  return [
-    { cle: 'reviser', titre: 'Réviser', actif: aRevoir > 0, lien: `/classe/${groupe}/carnet`,
-      texte: aRevoir > 0 ? `${aRevoir} question${aRevoir > 1 ? 's' : ''} à revoir, environ 5 minutes` : 'Rien à revoir aujourd’hui' },
-    { cle: 'avancer', titre: etape?.rattrapage ? 'Rattraper' : 'Avancer', actif: Boolean(etape), lien: etape ? `/classe/${groupe}/${etape.parcours}/${etape.cle}` : '',
-      texte: etape ? `${etape.titre}${etape.duree_min ? `, ${etape.duree_min} min` : ''} · ${etape.parcours_titre}` : 'Aucune étape ouverte pour l’instant' },
-    { cle: 'rendre', titre: 'Rendre', actif: s.devoirs.length > 0, lien: `/classe/${groupe}/tableau`,
-      texte: s.devoirs.length > 0 ? `${s.devoirs.length} devoir${s.devoirs.length > 1 ? 's' : ''} à rendre${s.devoirs.some((d) => d.statut === 'en_retard') ? ', dont un en retard' : ''}` : 'Aucun devoir en attente' },
-  ]
-}
-
-export function SeanceDuJour({ groupe }: { groupe: string }) {
-  const s = useDonnees(() => api.get<Seance>(`groupes/${groupe}/seance/`), [groupe])
-  if (!s.donnees) return null
-  const temps = tempsDeSeance(s.donnees, groupe)
-  const premier = temps.find((t) => t.actif)
-  return (
-    <section className="jour-seance" aria-labelledby="titre-seance">
-      <div className="jour-tete">
-        <h2 id="titre-seance">Ma séance du jour</h2>
-        {premier
-          ? <Link className="btn" to={premier.lien}>Commencer : {premier.titre.toLowerCase()}</Link>
-          : <p className="discret">Rien de prévu aujourd’hui. Choisis un chapitre ci-dessous.</p>}
-      </div>
-      <ol className="jour-temps">
-        {temps.map((t, i) => (
-          <li key={t.cle} className={t.actif ? '' : 'sans-travail'}>
-            <span className="jour-num" aria-hidden="true">{i + 1}</span>
-            <div>
-              {t.actif ? <Link to={t.lien}><strong>{t.titre}</strong></Link> : <strong>{t.titre}</strong>}
-              <div className="discret">{t.texte}</div>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
 
 export interface SavoirFaire { cle: string; titre: string; etat: 'pas_commence' | 'en_cours' | 'fragile' | 'acquis'; reponses: number; justes: number; exercices: number }
 const ETATS: Record<SavoirFaire['etat'], string> = { pas_commence: 'Pas commencé', en_cours: 'En cours', fragile: 'À retravailler', acquis: 'Acquis' }

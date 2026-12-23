@@ -301,10 +301,12 @@ export interface SeanceDuJour {
   }[]
   etapes: {
     parcours: string; parcours_titre: string; cle: string; titre: string; duree_min: number | null
-    partie: string; commencee: boolean
+    partie: string; commencee: boolean; rattrapage?: boolean
   }[]
   autres_parcours: number
   revisions: number
+  /** Lot 26 : exercices ratés à refaire aujourd'hui. */
+  exercices_a_revoir?: number
 }
 
 export interface EntreeCarnet {
