@@ -17,7 +17,7 @@ from rest_framework.views import APIView
 from organisations.acces import destination_apres_connexion, groupes_visibles
 from organisations.models import Groupe, Inscription
 
-from . import sessions, totp
+from . import limites, sessions, totp
 from .models import JournalAudit, SessionAppareil, Utilisateur
 from .permissions import EstAdmin
 from .telephone import normaliser_telephone
@@ -124,17 +124,25 @@ class Inscription_(APIView):
 @method_decorator(csrf_protect, name="post")
 class Connexion(APIView):
     permission_classes = [AllowAny]
-    throttle_scope = "connexion"
 
     def post(self, request):
         s = ConnexionSerializer(data=request.data)
-        if not s.is_valid():
+        lisible = s.is_valid()
+        essai = limites.Essai(request, s.validated_data["telephone"] if lisible else "")   # lot 41a
+        try:
+            essai.verifier()
+        except limites.TropDEssais as e:
+            return Response({"detail": str(e)}, status=status.HTTP_429_TOO_MANY_REQUESTS,
+                            headers={"Retry-After": str(e.secondes)})
+        if not lisible:
             return Response({"detail": "Identifiants incorrects."}, status=status.HTTP_400_BAD_REQUEST)
         utilisateur = authenticate(
             request, telephone=s.validated_data["telephone"], password=s.validated_data["mot_de_passe"]
         )
         if utilisateur is None:
+            essai.echec()
             return Response({"detail": "Identifiants incorrects."}, status=status.HTTP_400_BAD_REQUEST)
+        essai.reussite()
         if not utilisateur.peut_utiliser:
             return Response({"detail": "Ce compte est suspendu. Contacte ton prof."}, status=status.HTTP_403_FORBIDDEN)
         if totp.active(utilisateur):
@@ -347,5 +355,6 @@ class ReinitialiserMotDePasse(APIView):
             Session.objects.filter(session_key__in=list(cles)).delete()
             utilisateur.appareils.all().delete()
             utilisateur.demandes_mot_de_passe.filter(traitee_le__isnull=True).update(traitee_le=timezone.now())  # lot 25
+        limites.liberer(utilisateur)   # lot 41a : sinon l'élève attendrait la fin de sa pause
         JournalAudit.noter(request, "mot_de_passe_reinitialise", utilisateur.id)
         return Response({"telephone": utilisateur.telephone, "mot_de_passe_provisoire": mdp})

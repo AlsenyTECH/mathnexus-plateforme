@@ -1,6 +1,9 @@
 from django.contrib import admin
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.admin import UserAdmin
+from django.core.exceptions import ValidationError
 
+from . import limites
 from .models import JournalAudit, SessionAppareil, Utilisateur
 
 
@@ -32,3 +35,26 @@ class JournalAuditAdmin(admin.ModelAdmin):
 
 
 admin.site.register(SessionAppareil)
+
+
+class ConnexionGestion(AdminAuthenticationForm):
+    """Lot 41a : /gestion/login/ ne passe pas par l'API ; sans ceci, on y devinerait un mot de passe sans limite."""
+
+    def clean(self):
+        if not (self.cleaned_data.get("username") and self.cleaned_data.get("password")):
+            return super().clean()      # rien à vérifier : ni un échec, ni une réussite
+        essai = limites.Essai(self.request, self.cleaned_data["username"])
+        try:
+            essai.verifier()
+        except limites.TropDEssais as e:
+            raise ValidationError(str(e)) from None
+        try:
+            donnees = super().clean()
+        except ValidationError:
+            essai.echec()
+            raise
+        essai.reussite()
+        return donnees
+
+
+admin.site.login_form = ConnexionGestion

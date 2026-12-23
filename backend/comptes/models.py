@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from .adresse import adresse_client
 from .telephone import normaliser_telephone
 
 
@@ -131,7 +132,7 @@ class JournalAudit(models.Model):
     @classmethod
     def noter(cls, request, action, cible="", **details):
         acteur = request.user if request and request.user.is_authenticated else None
-        ip = request.META.get("REMOTE_ADDR") if request else None
+        ip = adresse_client(request) if request else None   # lot 41a : la personne, pas Caddy
         return cls.objects.create(acteur=acteur, action=action, cible=str(cible), details=details, adresse_ip=ip)
 
 
