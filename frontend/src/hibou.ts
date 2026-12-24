@@ -77,8 +77,10 @@ export function creerHibou(humeur: Humeur): HTMLElement {
     }
     rond.append(video)
     demarrerClip(video, () => {
-      video.remove()
-      image.src = `/hibou/humeur-${humeur}-anime.webp`
+      // Posée par-dessus l'image fixe, qui reste dessous si l'image animée ne se charge pas (réseau coupé).
+      const anime = image.cloneNode() as HTMLImageElement
+      anime.src = `/hibou/humeur-${humeur}-anime.webp`
+      video.replaceWith(anime)
     })
   }
   return rond

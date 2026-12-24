@@ -45,7 +45,9 @@ describe('lot 45 : le hibou démarre seul', () => {
     const rond = creerHibou('jubile')
     await attendre()
     expect(rond.querySelector('video')).toBeNull()
-    expect(rond.querySelector('img')!.getAttribute('src')).toBe('/hibou/humeur-jubile-anime.webp')
+    // L'image fixe reste dessous : le hibou ne disparaît pas si l'image animée ne se charge pas.
+    expect([...rond.querySelectorAll('img')].map((i) => i.getAttribute('src')))
+      .toEqual(['/hibou/humeur-jubile.jpg', '/hibou/humeur-jubile-anime.webp'])
   })
 
   it('les images animées existent et restent légères', () => {
