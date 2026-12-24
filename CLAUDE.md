@@ -164,7 +164,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 23/12/2026)
+## État (au 24/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -388,6 +388,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   la liste d'abord, les quatre étapes de publication repliées dessous ; mêmes filtres dans « Rattacher un parcours ».
   **Alseny est seul admin, sans autre prof** : « Espace prof » s'appelle « Mes classes », « Profs » n'est plus au menu (la page
   `/admin/profs`, ses routes et le modèle du lot 19 restent, pour plus tard).
+- [x] **Lot 45** (24/12, demandé par Alseny) : **le hibou bouge sans qu'on le touche**. `demarrerClip` (`hibou.ts`) lance la vidéo
+  dès l'affichage ; si le téléphone refuse (`NotAllowedError`, iPhone en mode économie d'énergie), une image animée
+  `<nom>-anime.webp` (640 × 360 au plus) la remplace : connexion, bandeaux, humeurs, fonds de matière, exercices. Un nouveau clip
+  a donc aussi besoin de son `-anime.webp`. « Réduire les animations » et le réglage du hibou gardent l'image fixe.
 - [ ] **Lot 41** (plan validé le 23/12, **pas codé**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
@@ -810,3 +814,12 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   changer de filtre dans « Rattacher » oublie le parcours choisi. Sécurité : aucune route, donnée ni dépendance ; le retour vers la
   liste n'accepte que des paramètres (`?…`). Vérifié : 295 tests Vitest (11 nouveaux, écrits avant), construction, essai dans Chrome
   sur une plateforme locale (360, 820, 1366, 1920 px, aucun débordement).
+- 2026-12-24 (lot 45) — Alseny : sur la connexion et dans les ronds, il faut toucher le hibou pour qu'il bouge. Cause
+  **probable, lue dans le code et non reproduite sur un iPhone** : la vidéo est déjà muette, `playsInline` et `autoPlay`, mais rien
+  ne prévoyait un refus de lecture, et iOS refuse en mode économie d'énergie (la vidéo attend alors un toucher). Écartés à la
+  lecture : format des MP4 (H.264, 4:2:0, sans son, en-tête au début), service worker (ne touche pas aux vidéos), CSP. Décisions :
+  image animée WebP plutôt qu'un GIF (plus lourd) ou qu'une lecture au premier toucher (c'est ce qu'il ne veut plus) ; seulement
+  après un refus, donc rien de plus à télécharger ailleurs ; une seule taille par clip (24 à 192 Ko pour le hibou, 510 Ko pour le
+  fond de Sciences physiques) ; une lecture seulement interrompue (`AbortError`) garde la vidéo ; l'image fixe reste dessous.
+  Vérifié par la CI (la session n'atteignait pas le registre npm). **Reste** : l'essai d'Alseny sur son iPhone. Aucune
+  route, aucune donnée, aucune dépendance.
