@@ -29,7 +29,7 @@ async function connecter(telephone, mdp, largeur) {
   const p = await contexte.newPage()
   p.on('pageerror', (e) => erreurs.push(e.message))
   await p.goto(BASE + '/connexion')
-  await p.getByLabel('Numéro de téléphone').fill(telephone)
+  await p.getByLabel('Téléphone ou identifiant').fill(telephone)
   await p.getByLabel('Mot de passe').fill(mdp)
   await p.getByRole('button', { name: /Se connecter/ }).click()
   await p.waitForURL((u) => !u.pathname.startsWith('/connexion'))

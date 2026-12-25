@@ -7,15 +7,16 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ErreurApi } from '../api/client'
 import type { Session } from '../api/types'
-import { identifiantPour, oublierNumero, retenirNumero } from '../identifiant'
+import { identifiantPour, oublierSaisie, retenirSaisie } from '../identifiant'
 import { messageMotDePasse } from '../pages/Eleves'
 import { Connexion, MotDePasse } from '../pages/Entree'
 import { FormulaireMotDePasse } from '../pages/Profil'
 import * as session from '../session'
 
-beforeEach(() => oublierNumero())
+beforeEach(() => oublierSaisie())
 afterEach(() => vi.restoreAllMocks())
 
+const NUMERO = { telephone: '+221771234567', identifiant: null }
 const COMPTE = {
   utilisateur: { id: 'u', prenom: 'Élève', nom: 'Essai', telephone: '+221771234567', email: '', statut: 'actif', est_admin: false,
     classes_eleve: [], enseigne: false, doit_changer_mot_de_passe: true, totp_active: false, totp_requis: false },
@@ -31,16 +32,16 @@ const champCompte = (c: HTMLElement) => c.querySelector<HTMLInputElement>('form 
 
 describe('le compte transmis au navigateur', () => {
   it('reprend le numéro comme il a été tapé (c’est sous cette forme que le navigateur l’a enregistré)', () => {
-    retenirNumero('77 123 45 67')
-    expect(identifiantPour('+221771234567')).toBe('77 123 45 67')
+    retenirSaisie('77 123 45 67')
+    expect(identifiantPour(NUMERO)).toBe('77 123 45 67')
   })
 
   it('sans numéro tapé, ou s’il est celui d’un autre compte, prend le numéro du compte', () => {
-    expect(identifiantPour('+221771234567')).toBe('+221771234567')
-    retenirNumero('78 000 00 00')
-    expect(identifiantPour('+221771234567')).toBe('+221771234567')
-    retenirNumero('67')
-    expect(identifiantPour('+221771234567')).toBe('+221771234567')
+    expect(identifiantPour(NUMERO)).toBe('+221771234567')
+    retenirSaisie('78 000 00 00')
+    expect(identifiantPour(NUMERO)).toBe('+221771234567')
+    retenirSaisie('67')
+    expect(identifiantPour(NUMERO)).toBe('+221771234567')
   })
 
   it('est dans le formulaire du premier mot de passe, avant les mots de passe, sans gêner l’élève', () => {
@@ -54,7 +55,7 @@ describe('le compte transmis au navigateur', () => {
   })
 
   it('est aussi dans « Mon mot de passe »', () => {
-    const { container } = render(<FormulaireMotDePasse telephone="+221771234567" />)
+    const { container } = render(<FormulaireMotDePasse compte={NUMERO} />)
     expect(champCompte(container)?.value).toBe('+221771234567')
   })
 
@@ -62,10 +63,10 @@ describe('le compte transmis au navigateur', () => {
     avecSession(null)
     vi.spyOn(api, 'post').mockResolvedValue(COMPTE as never)
     render(<MemoryRouter><Connexion /></MemoryRouter>)
-    fireEvent.change(screen.getByLabelText('Ton numéro de téléphone'), { target: { value: '77 123 45 67' } })
+    fireEvent.change(screen.getByLabelText('Téléphone ou identifiant'), { target: { value: '77 123 45 67' } })
     fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'provisoire1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Entrer' }))
-    await vi.waitFor(() => expect(identifiantPour('+221771234567')).toBe('77 123 45 67'))
+    await vi.waitFor(() => expect(identifiantPour(NUMERO)).toBe('77 123 45 67'))
   })
 })
 

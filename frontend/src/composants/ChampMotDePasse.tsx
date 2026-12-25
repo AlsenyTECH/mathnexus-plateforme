@@ -4,7 +4,7 @@
  * Ces règles aident à écrire ; le serveur reste seul juge (longueur, mots de passe trop courants).
  */
 import { useState, type InputHTMLAttributes } from 'react'
-import { identifiantPour } from '../identifiant'
+import { identifiantPour, type NomsDuCompte } from '../identifiant'
 
 export function reglesMotDePasse(mdp: string): { texte: string; ok: boolean }[] {
   return [
@@ -30,9 +30,9 @@ export function ReglesMotDePasse({ mdp, id }: { mdp: string; id: string }) {
  * (voir identifiant.ts). Caché à l'œil, au clavier et aux lecteurs d'écran ; `display:none` le cacherait aussi à
  * certains navigateurs.
  */
-export function CompteDuNavigateur({ telephone }: { telephone?: string }) {
-  if (!telephone) return null
-  return <input className="sr-only" type="text" name="username" autoComplete="username" value={identifiantPour(telephone)} readOnly tabIndex={-1} aria-hidden="true" />
+export function CompteDuNavigateur({ compte }: { compte?: NomsDuCompte }) {
+  if (!compte) return null
+  return <input className="sr-only" type="text" name="username" autoComplete="username" value={identifiantPour(compte)} readOnly tabIndex={-1} aria-hidden="true" />
 }
 
 export function ChampMotDePasse(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {

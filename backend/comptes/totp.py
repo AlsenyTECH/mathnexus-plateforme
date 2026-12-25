@@ -51,7 +51,7 @@ def nouveau_secret():
 
 
 def uri(utilisateur, secret):
-    return pyotp.TOTP(secret).provisioning_uri(name=utilisateur.telephone, issuer_name=EMETTEUR)
+    return pyotp.TOTP(secret).provisioning_uri(name=utilisateur.nom_de_connexion, issuer_name=EMETTEUR)
 
 
 def nouveaux_codes_secours():

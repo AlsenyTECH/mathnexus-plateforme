@@ -128,7 +128,7 @@ class Connexion(APIView):
     def post(self, request):
         s = ConnexionSerializer(data=request.data)
         lisible = s.is_valid()
-        essai = limites.Essai(request, s.validated_data["telephone"] if lisible else "")   # lot 41a
+        essai = limites.Essai(request, s.validated_data["saisie"] if lisible else "")   # lot 41a
         try:
             essai.verifier()
         except limites.TropDEssais as e:
@@ -137,7 +137,7 @@ class Connexion(APIView):
         if not lisible:
             return Response({"detail": "Identifiants incorrects."}, status=status.HTTP_400_BAD_REQUEST)
         utilisateur = authenticate(
-            request, telephone=s.validated_data["telephone"], password=s.validated_data["mot_de_passe"]
+            request, username=s.validated_data["saisie"], password=s.validated_data["mot_de_passe"]
         )
         if utilisateur is None:
             essai.echec()
@@ -361,4 +361,5 @@ class ReinitialiserMotDePasse(APIView):
             utilisateur.demandes_mot_de_passe.filter(traitee_le__isnull=True).update(traitee_le=timezone.now())  # lot 25
         limites.liberer(utilisateur)   # lot 41a : sinon l'élève attendrait la fin de sa pause
         JournalAudit.noter(request, "mot_de_passe_reinitialise", utilisateur.id)
-        return Response({"telephone": utilisateur.telephone, "mot_de_passe_provisoire": mdp})
+        return Response({"telephone": utilisateur.telephone, "identifiant": utilisateur.identifiant,
+                         "mot_de_passe_provisoire": mdp})

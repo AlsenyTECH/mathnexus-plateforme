@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from organisations.models import Groupe
 
+from .identifiant import lire_saisie
 from .models import Utilisateur
 from .telephone import normaliser_telephone
 
@@ -114,15 +115,21 @@ class InscriptionSerializer(serializers.Serializer):
 
 
 class ConnexionSerializer(serializers.Serializer):
-    telephone = serializers.CharField(max_length=30)
+    """`identifiant` : le numéro de téléphone ou l'identifiant (lot 41b), rendu dans `saisie`.
+
+    `telephone` est l'ancien nom du champ : une application restée en cache sur un téléphone l'envoie encore.
+    """
+
+    identifiant = serializers.CharField(max_length=60, required=False)
+    telephone = serializers.CharField(max_length=60, required=False)
     mot_de_passe = serializers.CharField(write_only=True, trim_whitespace=False)
 
-    def validate_telephone(self, valeur):
-        try:
-            return normaliser_telephone(valeur)
-        except DjangoValidationError:
+    def validate(self, donnees):
+        donnees["saisie"] = donnees.get("identifiant") or donnees.get("telephone")
+        if lire_saisie(donnees["saisie"]) is None:
             # Même message qu'un mauvais mot de passe : on ne révèle pas si le compte existe.
             raise serializers.ValidationError("Identifiants incorrects.")
+        return donnees
 
 
 class ChangementMotDePasseSerializer(serializers.Serializer):
@@ -149,7 +156,7 @@ class MoiSerializer(serializers.ModelSerializer):
     class Meta:
         model = Utilisateur
         fields = [
-            "id", "prenom", "nom", "telephone", "email", "statut", "doit_changer_mot_de_passe", "est_admin",
+            "id", "prenom", "nom", "telephone", "identifiant", "email", "statut", "doit_changer_mot_de_passe", "est_admin",
             "classes_eleve", "enseigne", "totp_active", "totp_requis",
         ]
         read_only_fields = fields

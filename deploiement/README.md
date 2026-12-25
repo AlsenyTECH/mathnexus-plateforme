@@ -511,7 +511,7 @@ Essai gratuit de 14 jours sans carte : l'ouvrir quand la première vidéo est pr
 2. Déconnecte-toi puis reconnecte-toi : après le mot de passe, l'écran « Code de vérification » apparaît.
 3. Quand c'est bon (et que chaque prof l'a activée), mets `TOTP_OBLIGATOIRE=1` dans `.env`, puis
    `docker compose up -d api`. Un prof sans double authentification est alors envoyé sur la page Sécurité.
-4. Téléphone et codes perdus : `docker compose exec api python manage.py reinitialiser_totp <téléphone>`.
+4. Téléphone et codes perdus : `docker compose exec api python manage.py reinitialiser_totp <téléphone ou identifiant>`.
 
 ## Au quotidien
 
