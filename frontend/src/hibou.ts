@@ -43,6 +43,16 @@ export function hibouAnime(): boolean {
 }
 
 /**
+ * Lot 45 : lance le clip tout de suite, sans attendre que l'élève le touche.
+ * Certains téléphones refusent (iPhone en mode économie d'énergie : la vidéo reste figée avec un bouton lecture).
+ * `siRefus` est alors appelé, pour montrer l'image animée (`-anime.webp`), qui n'a pas besoin d'être lancée.
+ */
+export function demarrerClip(video: HTMLVideoElement, siRefus: () => void): void {
+  video.muted = true
+  video.play()?.catch((e: unknown) => { if ((e as DOMException | undefined)?.name === 'NotAllowedError') siRefus() })
+}
+
+/**
  * Le hibou dans un rond, avec son humeur, pour le code sans React (les exercices du lecteur).
  * L'image fixe d'abord ; le clip par-dessus s'il est permis. Décoratif : le verdict est écrit à côté.
  */
@@ -66,6 +76,12 @@ export function creerHibou(humeur: Humeur): HTMLElement {
       video.append(source)
     }
     rond.append(video)
+    demarrerClip(video, () => {
+      // Posée par-dessus l'image fixe, qui reste dessous si l'image animée ne se charge pas (réseau coupé).
+      const anime = image.cloneNode() as HTMLImageElement
+      anime.src = `/hibou/humeur-${humeur}-anime.webp`
+      video.replaceWith(anime)
+    })
   }
   return rond
 }
