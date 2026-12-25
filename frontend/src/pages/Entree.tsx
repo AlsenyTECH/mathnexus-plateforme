@@ -4,7 +4,8 @@ import { api, ErreurApi } from '../api/client'
 import type { Groupe, Session } from '../api/types'
 import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { CadreNexus } from '../composants/Nexus'
-import { ChampMotDePasse, ReglesMotDePasse } from '../composants/ChampMotDePasse'
+import { ChampMotDePasse, CompteDuNavigateur, ReglesMotDePasse } from '../composants/ChampMotDePasse'
+import { retenirNumero } from '../identifiant'
 import { routePour, useSession } from '../session'
 
 function Champ({
@@ -61,6 +62,7 @@ export function Connexion() {
     e.preventDefault()
     void lancer(async () => {
       const s = await api.post<Session | { totp: true }>('auth/connexion/', { telephone, mot_de_passe: motDePasse })
+      retenirNumero(telephone)
       if ('totp' in s) { setEtapeCode(true); return }   // lot 5 : le code de l'application d'authentification
       definir(s)
       naviguer(routePour(s.destination), { replace: true })
@@ -116,6 +118,9 @@ export function Connexion() {
             value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
         </Champ>
         <MessageErreur erreur={erreur} />
+        {erreur instanceof ErreurApi && erreur.statut === 400 && (
+          <p className="discret">Si tu as déjà choisi ton mot de passe, le provisoire ne marche plus : efface le champ et écris le tien.</p>
+        )}
         <button className="btn btn-grand" type="submit" disabled={envoi}>
           {envoi ? 'Un instant…' : 'Entrer'}
         </button>
@@ -265,7 +270,7 @@ export function Attente() {
 }
 
 export function MotDePasse() {
-  const { definir } = useSession()
+  const { session, definir } = useSession()
   const naviguer = useNavigate()
   const [actuel, setActuel] = useState('')
   const [nouveau, setNouveau] = useState('')
@@ -280,8 +285,9 @@ export function MotDePasse() {
           naviguer(routePour(s.destination), { replace: true })
         })
       }}>
+        <CompteDuNavigateur telephone={session?.utilisateur.telephone} />
         <h1>Choisis ton mot de passe</h1>
-        <p className="lead">Remplace le mot de passe provisoire par un mot de passe que toi seul connais.</p>
+        <p className="lead">Choisis un mot de passe que toi seul connais, et retiens-le : ensuite, le provisoire ne marchera plus.</p>
         <Champ id="actuel" label="Mot de passe actuel" erreur={champs.actuel}>
           <ChampMotDePasse id="actuel" autoComplete="current-password" value={actuel} onChange={(e) => setActuel(e.target.value)} />
         </Champ>

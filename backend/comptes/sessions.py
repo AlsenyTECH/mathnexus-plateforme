@@ -2,8 +2,9 @@
 
 Avant ce lot, Django gardait la valeur par défaut : une session de 14 jours, sans condition, pour tout le monde.
 
-- Admin et profs (les comptes de `totp.est_concerne`) : session fermée après 30 min sans activité, et 12 h au plus
-  après la connexion (ASVS 3.3.2, niveau 2). Ils gèrent des données d'élèves mineurs.
+- Admin et profs (les comptes de `totp.est_concerne`) : session fermée après 2 h sans activité (30 min jusqu'au 25/12/2026,
+  allongé à la demande d'Alseny), et 12 h au plus après la connexion. ASVS 3.3.2 (niveau 2) conseille 30 min : écart
+  accepté, noté dans docs/securite/REVUE_ASVS_N2.md. Ils gèrent des données d'élèves mineurs.
 - Élèves : 7 jours sans activité, 30 jours au plus. Sur leur propre téléphone, retaper le mot de passe à chaque
   séance les découragerait ; un téléphone perdu ou prêté se règle par « Déconnecter mes autres appareils ».
 

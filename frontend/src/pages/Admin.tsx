@@ -295,7 +295,7 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
         }}>Importer {lignes.length || ''} élève{lignes.length > 1 ? 's' : ''}</button>
         {resultats && (
           <div className="encart">
-            <p><strong>Note ces mots de passe maintenant : ils ne seront plus affichés.</strong></p>
+            <p><strong>Note ces mots de passe maintenant : ils ne seront plus affichés.</strong> Chacun est valable 7 jours et ne sert qu’à la première connexion : dès que l’élève a choisi le sien, le provisoire ne marche plus.</p>
             <ul className="liste-simple">
               {resultats.map((r) => (
                 <li key={r.telephone}>
