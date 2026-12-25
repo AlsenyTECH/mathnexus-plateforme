@@ -186,7 +186,7 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 # Lot 24 (comptes/sessions.py) : durée des sessions selon le rôle, en secondes. Le cookie suit l'inactivité permise ;
 # SESSION_COOKIE_AGE n'est qu'un plafond de secours (la durée maximale la plus longue).
-SESSION_INACTIVITE_PRIVILEGIE = int(os.environ.get("SESSION_INACTIVITE_PRIVILEGIE", str(2 * 3600)))
+SESSION_INACTIVITE_PRIVILEGIE = int(os.environ.get("SESSION_INACTIVITE_PRIVILEGIE", str(30 * 60)))
 SESSION_DUREE_MAX_PRIVILEGIE = int(os.environ.get("SESSION_DUREE_MAX_PRIVILEGIE", str(12 * 3600)))
 SESSION_INACTIVITE_ELEVE = int(os.environ.get("SESSION_INACTIVITE_ELEVE", str(7 * 24 * 3600)))
 SESSION_DUREE_MAX_ELEVE = int(os.environ.get("SESSION_DUREE_MAX_ELEVE", str(30 * 24 * 3600)))

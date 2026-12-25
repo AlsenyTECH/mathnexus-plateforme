@@ -124,7 +124,7 @@ export function AutresAppareils() {
       <h2 id="titre-appareils">Fermer mon compte ailleurs</h2>
       <p className="discret">
         Ton compte peut rester ouvert sur deux appareils. Un téléphone perdu ou prêté ? Ferme ton compte partout ailleurs
-        qu’ici. Sans activité, MathNexus te déconnecte de lui-même : après 2 heures pour les profs et l’admin, après
+        qu’ici. Sans activité, MathNexus te déconnecte de lui-même : après 30 minutes pour les profs et l’admin, après
         7 jours pour les élèves.
       </p>
       <button type="button" className="btn ghost" disabled={envoi} onClick={async () => {
