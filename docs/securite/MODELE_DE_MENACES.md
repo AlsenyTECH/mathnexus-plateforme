@@ -36,7 +36,7 @@ Hors champ V1 : attaquant qui contrôle l'hébergeur ou le poste d'Alseny.
 
 | # | Menace | Contre-mesure en place | Preuve |
 | --- | --- | --- | --- |
-| S1 | Usurpation d'un compte élève par mot de passe deviné | Argon2id, 5 connexions/min par adresse, message identique compte inconnu/mot de passe faux | `comptes/tests` |
+| S1 | Usurpation d'un compte élève par mot de passe deviné | Argon2id, 5 essais/min par compte et 60/min par adresse, pause de 15 min après 10 échecs, `/gestion/login/` compris (lot 41a) ; réponse identique compte inconnu/mot de passe faux | `comptes/tests` |
 | S2 | Usurpation d'un compte admin ou prof | **Double authentification TOTP** (lot 5), anti-rejeu, codes de secours hachés à usage unique, `TOTP_OBLIGATOIRE=1` | `test_totp.py` |
 | S3 | Contournement du TOTP par l'admin Django (`/gestion/login/`) | Middleware : session sans code → déconnectée | `test_la_connexion_par_l_admin_django_ne_contourne_pas_le_totp` |
 | S4 | Partage d'un compte | 2 appareils au plus, les plus anciens déconnectés | `test_au_plus_deux_appareils_par_compte` |

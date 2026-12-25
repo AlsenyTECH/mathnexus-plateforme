@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "comptes.sessions.Middleware",  # lot 24 : durée des sessions selon le rôle
     "comptes.totp.Middleware",  # lot 5 : double authentification
+    "comptes.provisoire.Middleware",  # lot 41a : mot de passe provisoire à changer d'abord
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -136,9 +137,11 @@ REST_FRAMEWORK = {
     # Sessions par cookie HttpOnly ; DRF impose le jeton CSRF aux requêtes authentifiées.
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["comptes.permissions.EstConnecteEtActif"],
+    # Lot 41a : combien de mandataires de confiance devant Django ? Caddy en production, personne en local.
+    # Sert à lire la vraie adresse (comptes/adresse.py). À augmenter si un CDN est mis un jour devant Caddy.
+    "NUM_PROXIES": 0 if DEBUG else 1,
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
-        "connexion": os.environ.get("LIMITE_CONNEXION", "5/min"),
         "totp": os.environ.get("LIMITE_TOTP", "10/min"),
         "inscription": os.environ.get("LIMITE_INSCRIPTION", "10/hour"),
         "mot_de_passe_oublie": os.environ.get("LIMITE_MOT_DE_PASSE_OUBLIE", "5/hour"),  # lot 25
@@ -148,6 +151,15 @@ REST_FRAMEWORK = {
     },
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
+
+# --- Limites de connexion (lot 41a, comptes/limites.py) ------------------------------------------------
+# L'ancien réglage LIMITE_CONNEXION (5/min par adresse, encore dans le .env du serveur) n'est plus lu : il bloquait
+# une classe entière sur le même Wi-Fi.
+CONNEXION_PAR_COMPTE = int(os.environ.get("CONNEXION_PAR_COMPTE", "5"))      # essais par minute
+CONNEXION_PAR_ADRESSE = int(os.environ.get("CONNEXION_PAR_ADRESSE", "60"))   # essais par minute
+CONNEXION_ECHECS_MAX = int(os.environ.get("CONNEXION_ECHECS_MAX", "10"))     # échecs avant la pause
+CONNEXION_PAUSE = int(os.environ.get("CONNEXION_PAUSE", "900"))              # secondes
+MOT_DE_PASSE_PROVISOIRE_JOURS = 7      # comptes/provisoire.py ; le message à l'élève le dit aussi
 
 # --- Vidéos Bunny Stream (lot 7) : désactivées tant que les trois réglages ne sont pas mis -------------
 # Bibliothèque (Stream → la bibliothèque → API : « Video Library ID » et « API Key ») ; clé de jeton :

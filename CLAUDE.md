@@ -388,19 +388,25 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   la liste d'abord, les quatre étapes de publication repliées dessous ; mêmes filtres dans « Rattacher un parcours ».
   **Alseny est seul admin, sans autre prof** : « Espace prof » s'appelle « Mes classes », « Profs » n'est plus au menu (la page
   `/admin/profs`, ses routes et le modèle du lot 19 restent, pour plus tard).
+- [x] **Lot 41a** (23/12) : **connexion plus sûre**. `comptes/adresse.py` : la vraie adresse de la personne (dernière valeur de
+  `X-Forwarded-For`, `NUM_PROXIES` = 1 en production, 0 en local), pour le journal et toutes les limites. `comptes/limites.py`
+  (`Essai` : `verifier`, `echec`, `reussite` ; `liberer`) : 5 essais/min par compte, 60/min par adresse, pause de 15 min après 10
+  échecs, pour l'API **et** `/gestion/login/` (`ConnexionGestion`, `comptes/admin.py`) ; compteurs atomiques dans Redis ; réglages
+  `CONNEXION_*` (`LIMITE_CONNEXION` n'est plus lu). `comptes/provisoire.py` : mot de passe provisoire valable 7 jours
+  (`mot_de_passe_provisoire_le`, migration `0005`, **toujours** par `donner_mot_de_passe_provisoire` ou avec sa date), middleware
+  qui ferme tout sauf une courte liste (403 `mot_de_passe_a_changer`) ; `Protege` renvoie vers `/mot-de-passe`. CI :
+  `deploiement/tests/essai_pile_connexion.py` sur la vraie pile.
 - [x] **Lot 45** (24/12, demandé par Alseny) : **le hibou bouge sans qu'on le touche**. `demarrerClip` (`hibou.ts`) lance la vidéo
   dès l'affichage ; si le téléphone refuse (`NotAllowedError`, iPhone en mode économie d'énergie), une image animée
   `<nom>-anime.webp` (640 × 360 au plus) la remplace : connexion, bandeaux, humeurs, fonds de matière, exercices. Un nouveau clip
   a donc aussi besoin de son `-anime.webp`. « Réduire les animations » et le réglage du hibou gardent l'image fixe.
-- [ ] **Lot 41** (plan validé le 23/12, **pas codé**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
+- [ ] **Lot 41** (plan validé le 23/12, **41a fait, reste 41b à 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
   double authentification active exigée pour créer ces comptes ou redonner un mot de passe. Étapes : **41a** connexion (5 essais/min
   par compte et 60/min par adresse, pause de 15 min après 10 échecs ; mot de passe provisoire valable 7 jours et changement imposé
   par le **serveur** ; vraie adresse IP au journal) → **41b** modèle et migration → **41c** routes admin → **41d** écrans, fiches à
-  imprimer, `/conditions` → **41e** modèle de menaces et revue ASVS. Constats à l'origine de 41a : 5 connexions/min par adresse
-  bloquent une classe sur le même Wi-Fi ; `doit_changer_mot_de_passe` n'est imposé que par l'écran ; `JournalAudit` note
-  `REMOTE_ADDR`, donc l'adresse de Caddy ; l'import de listes ne demande pas le parent, l'élève passe pour majeur.
+  imprimer, `/conditions` → **41e** modèle de menaces et revue ASVS. Reste constaté : l'import de listes ne demande pas le parent, l'élève passe pour majeur.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -814,6 +820,20 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   changer de filtre dans « Rattacher » oublie le parcours choisi. Sécurité : aucune route, donnée ni dépendance ; le retour vers la
   liste n'accepte que des paramètres (`?…`). Vérifié : 295 tests Vitest (11 nouveaux, écrits avant), construction, essai dans Chrome
   sur une plateforme locale (360, 820, 1366, 1920 px, aucun débordement).
+- 2026-12-23 (lot 41a) — Tests écrits avant, rouges puis verts. Trouvé en lisant le code : `/gestion/login/` n'avait **aucune** limite
+  (l'API en avait une, l'admin Django non) ; le `.env` du serveur, écrit par `05_env.sh`, contient `LIMITE_CONNEXION=5/min`, qui aurait
+  gardé la classe bloquée si le nom avait été réutilisé : nouveaux noms, rien à changer sur le serveur ; avec la double
+  authentification obligatoire, un compte à mot de passe provisoire était coincé (chaque écran renvoyait à l'autre) : le mot de passe
+  d'abord. Décisions : la **dernière** valeur de `X-Forwarded-For` (celle que Caddy ajoute), le reste vient du client ; compteurs par
+  `incr` plutôt que la limite de DRF (lire puis réécrire laisse passer des essais simultanés) ; compteur accroché au **compte** et non
+  au numéro tapé (prêt pour l'identifiant du 41b : deux façons d'entrer, un seul compteur) ; un numéro sans compte suit les mêmes
+  règles ; pendant la pause, même le bon mot de passe est refusé ; un nouveau mot de passe provisoire lève la pause ; le journal note
+  la pause d'un compte, jamais un numéro inconnu ; un **middleware** plutôt qu'une permission par vue (un test parcourt les vraies
+  routes : une route ajoutée demain est fermée d'office) ; les comptes qui attendaient déjà de changer ont 7 jours à partir de la mise
+  en ligne. **Risque accepté** : qui connaît un numéro peut mettre ce compte en pause en se trompant exprès (les sessions déjà
+  ouvertes continuent) ; à écrire au modèle de menaces (41e). Restent par adresse et peuvent gêner une classe : inscription (10/h) et
+  « Mot de passe oublié ? » (5/h). Vérifié : suite serveur sur SQLite et PostgreSQL, 299 tests Vitest (4 nouveaux), construction, essai
+  avec Caddy, gunicorn (3 workers) et Redis réels. Pour 41d : dire « valable 7 jours » dans le message WhatsApp et sur la fiche.
 - 2026-12-24 (lot 45) — Alseny : sur la connexion et dans les ronds, il faut toucher le hibou pour qu'il bouge. Cause
   **probable, lue dans le code et non reproduite sur un iPhone** : la vidéo est déjà muette, `playsInline` et `autoPlay`, mais rien
   ne prévoyait un refus de lecture, et iOS refuse en mode économie d'énergie (la vidéo attend alors un toucher). Écartés à la
