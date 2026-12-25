@@ -82,7 +82,7 @@ Commandes de gestion : `initialiser_plateforme` (lancée par `demarrer.sh` à ch
 `preparer_demo`, `paquet_exemple`, `verifier_fichiers` (lecture seule : chaque photo et sujet
 retrouve son fichier ; lancée par l'essai de restauration), `bilan_base [--comptes]`, `exporter_base`,
 `importer_base --remplacer` (copie d'une base, lot 1f ; resserviront pour un changement de serveur),
-`reinitialiser_totp <téléphone>` (lot 5, téléphone perdu), `preparer_essai_v1 [--effacer]` (comptes d'essai de `e2e/v1.mjs`, utilisée par `deploiement/serveur/bascule.sh essai-v1`).
+`reinitialiser_totp <téléphone ou identifiant>` (lot 5, téléphone perdu), `preparer_essai_v1 [--effacer]` (comptes d'essai de `e2e/v1.mjs`, utilisée par `deploiement/serveur/bascule.sh essai-v1`).
 
 ## Organisation
 
@@ -90,7 +90,7 @@ retrouve son fichier ; lancée par l'essai de restauration), `bilan_base [--comp
 backend/
   config/          réglages (tout par variables d'environnement, voir .env.example), URL (toutes sous /api/,
                    admin Django sous /gestion/)
-  comptes/         Utilisateur (téléphone normalisé +221…), appareils, journal d'audit, inscription, connexion, validation
+  comptes/         Utilisateur (téléphone normalisé +221… ou identifiant, lot 41b), appareils, journal d'audit, inscription, connexion, validation
   organisations/   Organisation, AnneeScolaire, Groupe, Inscription ; acces.py = le périmètre de chaque compte
   contenus/        Parcours, versions, parties, étapes, rattachements ; acces.py = ouverture et niveau d'accès
                    paquet.py + FORMAT_PAQUET.md = LE CONTRAT avec le moteur ; exemple.py = parcours d'essai (format 2)
@@ -403,7 +403,12 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
 - [x] **Reconnexion** (25/12, demandé par Alseny) : `identifiant.ts` et `CompteDuNavigateur` (`ChampMotDePasse.tsx`) donnent au
   navigateur le compte qui change de mot de passe ; tout nouveau formulaire de mot de passe doit le contenir. Textes : le
   provisoire ne marchera plus.
-- [ ] **Lot 41** (plan validé le 23/12, **41a fait, reste 41b à 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
+- [x] **Lot 41b** (25/12) : **identifiant de connexion**. `Utilisateur.identifiant` (unique) et `telephone` facultatifs, NULL quand ils
+  manquent, **jamais `""`** ; contrainte `telephone_ou_identifiant` (migration `0006`, aucune ligne modifiée). `comptes/identifiant.py` :
+  `nouvel_identifiant(prenom)` et `lire_saisie(saisie)`, le **seul** endroit qui lit ce qu'on tape pour entrer (API, `/gestion/`,
+  limites, `get_by_natural_key`). `nom_de_connexion` : le numéro, sinon l'identifiant. Front : un champ « Téléphone ou identifiant » ;
+  `identifiant.ts` et `CompteDuNavigateur` prennent le **compte** (`compte=`), plus un numéro.
+- [ ] **Lot 41** (plan validé le 23/12, **41a et 41b faits, reste 41c à 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
   double authentification active exigée pour créer ces comptes ou redonner un mot de passe. Étapes : **41a** connexion (5 essais/min
@@ -853,3 +858,15 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   compte à côté de l'ancien), gardé en mémoire seulement ; rappel sous une connexion refusée, le même pour tous (il ne révèle pas
   si le compte existe). Durée des sessions : 2 h sans activité pour l'admin et les profs essayées dans la PR, puis
   Alseny a choisi de rester à la référence (ASVS 3.3.2) : **30 min**, rien ne change. Tests écrits avant.
+- 2026-12-25 (lot 41b) — Tests écrits avant, rouges puis verts. Trouvé en lisant le code : `exporter_base` désigne un compte par sa clé
+  naturelle, qui était le téléphone ; un compte sans numéro aurait perdu ses liens dans une copie de la base → `natural_key` redéfinie.
+  Décisions : `isnull` écrit dans la contrainte (en SQL, une contrainte dont le résultat est NULL est acceptée) ; 4 caractères sans voyelle ni
+  signe ambigu (27⁴ ≈ 531 000 par prénom ; l'identifiant n'est pas un secret) ; premier prénom seulement ; saisie tolérante (majuscules,
+  accents, espace, tiret oublié), sans risque de confusion : un identifiant commence par une lettre, un numéro n'en a aucune ; un seul
+  compteur d'essais par compte, quelle que soit la façon d'entrer ; l'API accepte encore `telephone` (application en cache) ; clavier
+  complet à la connexion (le clavier des numéros n'a pas de lettres). Vérifié : 626 tests serveur (SQLite et PostgreSQL 16), 323 tests
+  Vitest, construction, essai dans Chrome à 360 px (provisoire → nouveau mot de passe). Aucune dépendance.
+  **Pour 41c** : aucune route ne crée encore ces comptes ; `_eleve`, la recherche et `_Modification` (`vues_eleves.py`), `suivi/vues.py` ne
+  connaissent que le téléphone ; `nouvel_identifiant` puis `create_user` : deux créations simultanées peuvent tirer le même (la base
+  refuse, à réessayer) ; un mot de passe égal à l'identifiant ou au numéro n'est pas refusé (`UserAttributeSimilarityValidator` ne regarde
+  que les champs standards de Django). **Pour 41d** : types `EleveAdmin` et suivi, `messageMotDePasse`, « Mot de passe oublié ? », `Guide`.

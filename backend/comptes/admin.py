@@ -10,16 +10,17 @@ from .models import JournalAudit, SessionAppareil, Utilisateur
 @admin.register(Utilisateur)
 class UtilisateurAdmin(UserAdmin):
     ordering = ["nom", "prenom"]
-    list_display = ["prenom", "nom", "telephone", "statut", "date_joined"]
+    list_display = ["prenom", "nom", "telephone", "identifiant", "statut", "date_joined"]
     list_filter = ["statut", "is_staff"]
-    search_fields = ["prenom", "nom", "telephone", "email"]
+    search_fields = ["prenom", "nom", "telephone", "identifiant", "email"]
     fieldsets = [
-        (None, {"fields": ["telephone", "password"]}),
+        (None, {"fields": ["telephone", "identifiant", "password"]}),
         ("Identité", {"fields": ["prenom", "nom", "email", "etablissement_frequente", "niveau_declare", "telephone_parent"]}),
         ("Compte", {"fields": ["statut", "doit_changer_mot_de_passe", "cgu_acceptees_le", "dernier_groupe"]}),
         ("Droits", {"fields": ["is_active", "is_staff", "is_superuser", "groups", "user_permissions"]}),
     ]
-    add_fieldsets = [(None, {"classes": ["wide"], "fields": ["telephone", "prenom", "nom", "password1", "password2"]})]
+    add_fieldsets = [(None, {"classes": ["wide"],
+                             "fields": ["telephone", "identifiant", "prenom", "nom", "password1", "password2"]})]
 
 
 @admin.register(JournalAudit)

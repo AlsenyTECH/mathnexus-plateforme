@@ -15,7 +15,7 @@ disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 
 | Fait | Détail |
 | --- | --- |
-| Comptes | Connexion par téléphone (normalisé au format international), Argon2id, statuts en attente / actif / suspendu / archivé |
+| Comptes | Connexion par téléphone (normalisé au format international) ou par identifiant (`awa-k7m4`, élève sans téléphone, lot 41b), Argon2id, statuts en attente / actif / suspendu / archivé |
 | Inscription | Formulaire public, code de classe, validation automatique pour un établissement sous contrat, téléphone parent obligatoire pour un mineur, acceptation des conditions datée |
 | Validation | File des comptes en attente, validation avec choix de la classe, refus (suppression du compte), suspension et réactivation |
 | Import | Liste de classe en une fois, mot de passe provisoire montré une seule fois, changement obligatoire à la première connexion, tout ou rien |
@@ -108,7 +108,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | --- | --- | --- |
 | `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe` ; un code `PROF-…` d'invitation crée un prof actif, lot 19) |
 | `GET auth/session/` | public | Qui est connecté (200 même sans session) ; `expiree: true` une fois après une session fermée pour inactivité ou durée (lot 24) |
-| `POST auth/connexion/` | public | Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification. 429 et `Retry-After` : 5 essais/min par compte, 60/min par adresse, 15 min de pause après 10 échecs (mêmes règles sur `/gestion/login/`). 403 : compte suspendu, ou mot de passe provisoire de plus de 7 jours |
+| `POST auth/connexion/` | public | `{identifiant, mot_de_passe}`, où `identifiant` est le numéro ou l'identifiant (`telephone`, ancien nom du champ, reste accepté). Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification. 429 et `Retry-After` : 5 essais/min par compte, 60/min par adresse, 15 min de pause après 10 échecs (mêmes règles sur `/gestion/login/`). 403 : compte suspendu, ou mot de passe provisoire de plus de 7 jours |
 | `POST auth/totp/` | public (après le mot de passe) | `{code}` : code TOTP ou code de secours ; ouvre la session (10/min, 5 essais) |
 | `POST auth/deconnexion/` | connecté | Fermer la session |
 | `GET moi/totp/` | connecté | `{active, concerne, obligatoire, codes_secours_restants}` |

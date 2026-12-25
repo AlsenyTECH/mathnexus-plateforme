@@ -12,7 +12,7 @@ function ouvrir(adresse: string, u: Partial<Session['utilisateur']>) {
   vi.spyOn(session, 'useSession').mockReturnValue({
     chargement: false, expiree: false, rafraichir: vi.fn(), definir: vi.fn(), deconnecter: vi.fn(async () => {}),
     session: {
-      utilisateur: { id: 'u', prenom: 'Élève', nom: 'Essai', telephone: '', email: '', statut: 'actif', est_admin: false,
+      utilisateur: { id: 'u', prenom: 'Élève', nom: 'Essai', telephone: '', identifiant: null, email: '', statut: 'actif', est_admin: false,
         classes_eleve: [], enseigne: false, doit_changer_mot_de_passe: false, totp_active: false, totp_requis: false, ...u },
       destination: { type: 'changer_mot_de_passe' },
     },

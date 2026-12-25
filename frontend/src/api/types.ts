@@ -15,7 +15,9 @@ export interface Utilisateur {
   id: string
   prenom: string
   nom: string
-  telephone: string
+  /** Lot 41b : au moins l'un des deux ; un élève sans téléphone se connecte avec son identifiant (« awa-k7m4 »). */
+  telephone: string | null
+  identifiant: string | null
   email: string
   statut: 'en_attente' | 'actif' | 'suspendu' | 'archive'
   doit_changer_mot_de_passe: boolean

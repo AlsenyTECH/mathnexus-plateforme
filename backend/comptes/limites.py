@@ -6,7 +6,7 @@
 - **Pause** : après 10 échecs sur un compte, 15 minutes sans aucun essai, même avec le bon mot de passe (sinon la
   réponse dirait qu'on l'a trouvé). Une connexion réussie ou un nouveau mot de passe provisoire remet à zéro.
 
-Un numéro sans compte suit exactement les mêmes règles : la réponse ne dit jamais s'il est inscrit.
+Un numéro ou un identifiant sans compte suit exactement les mêmes règles : la réponse ne dit jamais s'il existe.
 
 Les compteurs vivent dans le cache (Redis en production), partagé par les trois workers gunicorn. `incr` y est une
 seule opération : deux essais envoyés en même temps comptent bien pour deux (la limite de DRF lit puis réécrit une
@@ -17,11 +17,10 @@ import time
 
 from django.conf import settings
 from django.core.cache import cache
-from django.core.exceptions import ValidationError
 
 from .adresse import adresse_client
+from .identifiant import lire_saisie
 from .models import JournalAudit, Utilisateur
-from .telephone import normaliser_telephone
 
 MINUTE = 60
 
@@ -48,12 +47,10 @@ class Essai:
 
     def __init__(self, request, saisie):
         self.request = request
-        try:
-            telephone = normaliser_telephone(str(saisie))
-        except ValidationError:
-            telephone = None      # ne peut être le numéro d'aucun compte : seule la limite par adresse compte
-        self.compte = Utilisateur.objects.filter(telephone=telephone).first() if telephone else None
-        self.cle = _cle(self.compte.pk if self.compte else telephone) if telephone else None
+        lu = lire_saisie(saisie)      # None : ne peut être le nom d'aucun compte, seule la limite par adresse compte
+        self.compte = Utilisateur.objects.filter(**{lu[0]: lu[1]}).first() if lu else None
+        # La clé est le compte, pas la saisie : téléphone et identifiant partagent le même compteur.
+        self.cle = _cle(self.compte.pk if self.compte else lu[1]) if lu else None
 
     def verifier(self):
         if _compter(f"connexion:adresse:{adresse_client(self.request)}", MINUTE) > settings.CONNEXION_PAR_ADRESSE:
