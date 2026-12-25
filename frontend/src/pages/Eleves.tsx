@@ -23,7 +23,7 @@ const STATUTS: Record<EleveAdmin['statut'], string> = {
 export function messageMotDePasse(e: Pick<EleveAdmin, 'prenom' | 'telephone'>, mdp: string): string {
   return `Bonjour ${e.prenom}, voici ton mot de passe provisoire MathNexus : ${mdp}\n`
     + `Connecte-toi sur https://app.mathnexus.net/connexion avec ton numéro (${e.telephone}). `
-    + 'Tu choisiras ensuite ton nouveau mot de passe.'
+    + 'Il est valable 7 jours. Tu choisiras ensuite ton propre mot de passe : retiens-le, le provisoire ne marchera plus.'
 }
 
 /** Ce qu'on tape pour confirmer une suppression : majuscules et espaces en trop ne comptent pas (comme le serveur). */

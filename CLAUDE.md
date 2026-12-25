@@ -164,7 +164,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 24/12/2026)
+## État (au 25/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -400,6 +400,9 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   dès l'affichage ; si le téléphone refuse (`NotAllowedError`, iPhone en mode économie d'énergie), une image animée
   `<nom>-anime.webp` (640 × 360 au plus) la remplace : connexion, bandeaux, humeurs, fonds de matière, exercices. Un nouveau clip
   a donc aussi besoin de son `-anime.webp`. « Réduire les animations » et le réglage du hibou gardent l'image fixe.
+- [x] **Reconnexion** (25/12, demandé par Alseny) : `identifiant.ts` et `CompteDuNavigateur` (`ChampMotDePasse.tsx`) donnent au
+  navigateur le compte qui change de mot de passe ; tout nouveau formulaire de mot de passe doit le contenir. Textes : le
+  provisoire ne marchera plus.
 - [ ] **Lot 41** (plan validé le 23/12, **41a fait, reste 41b à 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
@@ -843,3 +846,10 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   fond de Sciences physiques) ; une lecture seulement interrompue (`AbortError`) garde la vidéo ; l'image fixe reste dessous.
   Vérifié par la CI (la session n'atteignait pas le registre npm). **Reste** : l'essai d'Alseny sur son iPhone. Aucune
   route, aucune donnée, aucune dépendance.
+- 2026-12-25 (reconnexion) — Alseny : des comptes de la classe ECG1 se connectent une fois, puis « identifiants incorrects ». Le
+  serveur est juste (reproduit le 23/12) ; cause **probable, non confirmée sur un vrai compte** : le provisoire est remplacé à la
+  première connexion, et le navigateur le repropose, car aucun des deux formulaires de changement ne contenait l'identifiant.
+  Décisions : champ `username` caché mais présent ; numéro écrit **comme il a été tapé** (sinon le navigateur crée un second
+  compte à côté de l'ancien), gardé en mémoire seulement ; rappel sous une connexion refusée, le même pour tous (il ne révèle pas
+  si le compte existe). Durée des sessions : 2 h sans activité pour l'admin et les profs essayées dans la PR, puis
+  Alseny a choisi de rester à la référence (ASVS 3.3.2) : **30 min**, rien ne change. Tests écrits avant.

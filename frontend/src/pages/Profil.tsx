@@ -8,7 +8,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, ErreurApi } from '../api/client'
 import type { Session, Utilisateur } from '../api/types'
-import { ChampMotDePasse, ReglesMotDePasse, reglesMotDePasse } from '../composants/ChampMotDePasse'
+import { ChampMotDePasse, CompteDuNavigateur, ReglesMotDePasse, reglesMotDePasse } from '../composants/ChampMotDePasse'
 import { Cadre, Retour } from '../composants/communs'
 import { HibouHumeur } from '../composants/Hibou'
 import { LigneAction } from './Tableaux'
@@ -47,7 +47,7 @@ export function Moi({ utilisateur: u, deconnecter }: { utilisateur: Utilisateur;
   )
 }
 
-export function FormulaireMotDePasse({ apres }: { apres?: (s: Session) => void }) {
+export function FormulaireMotDePasse({ telephone, apres }: { telephone?: string; apres?: (s: Session) => void }) {
   const [erreur, setErreur] = useState('')
   const [fait, setFait] = useState(false)
   const [envoi, setEnvoi] = useState(false)
@@ -77,6 +77,7 @@ export function FormulaireMotDePasse({ apres }: { apres?: (s: Session) => void }
 
   return (
     <form className="pile page-etroite" onSubmit={(e) => void envoyer(e)} noValidate>
+      <CompteDuNavigateur telephone={telephone} />
       <div className="champ">
         <label htmlFor="mdp-actuel">Mot de passe actuel</label>
         <ChampMotDePasse id="mdp-actuel" autoComplete="current-password" required value={actuel} onChange={(e) => setActuel(e.target.value)} />
@@ -170,11 +171,11 @@ export function PageProfil() {
 }
 
 export function PageMotDePasse() {
-  const { definir } = useSession()
+  const { session, definir } = useSession()
   return (
     <Cadre titre="Mon mot de passe">
       <Retour vers="/compte/profil" libelle="Retour" />
-      <FormulaireMotDePasse apres={definir} />
+      <FormulaireMotDePasse telephone={session?.utilisateur.telephone} apres={definir} />
     </Cadre>
   )
 }
