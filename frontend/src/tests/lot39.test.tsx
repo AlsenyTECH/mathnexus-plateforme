@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { appliquerPreferences, lirePreferences, THEMES } from '../preferences'
 import { contraste, jetonsDe, NOMS_JETONS, PALETTES } from '../themes'
 
-/** Lot 39 : la galerie de thèmes (la page « Moi » est testée dans lot40.test.tsx). */
+/** Lots 39 et 46 : les quatre thèmes (la page « Moi » est testée dans lot40.test.tsx). */
 afterEach(() => { localStorage.clear(); document.documentElement.removeAttribute('style') })
 
 // Chaque texte contre le fond où il est posé (WCAG AA : 4,5:1 ; le texte courant vise 7:1).
@@ -15,14 +15,11 @@ const PAIRES: [string, string, number][] = [
   ['etape-texte-0', 'surface', 4.5], ['etape-texte-1', 'surface', 4.5], ['etape-texte-2', 'surface', 4.5], ['etape-texte-3', 'surface', 4.5],
 ]
 
-describe('lot 39 : galerie de thèmes', () => {
-  it('au moins dix thèmes, presque tous sombres, dont un vrai noir', () => {
-    expect(PALETTES.length).toBeGreaterThanOrEqual(10)
-    expect(PALETTES.filter((p) => p.base === 'sombre').length).toBeGreaterThanOrEqual(10)
-    expect(PALETTES.find((p) => p.id === 'noir')!.fiche.fond).toBe('#000000')
-    expect(new Set(PALETTES.map((p) => p.id)).size).toBe(PALETTES.length)
-    // Le menu propose Auto, Jour, Nuit du Sahel, puis chaque thème de la galerie.
+describe('lots 39 et 46 : les quatre thèmes', () => {
+  it('quatre thèmes, pas un de plus : Auto, Jour, Nuit du Sahel et un vrai noir', () => {
+    expect(THEMES.map((t) => t.nom)).toEqual(['Auto', 'Jour', 'Nuit du Sahel', 'Noir'])
     expect(THEMES.map((t) => t.id)).toEqual(['auto', 'clair', 'sombre', ...PALETTES.map((p) => p.id)])
+    expect(PALETTES.find((p) => p.id === 'noir')!.fiche.fond).toBe('#000000')
   })
 
   for (const p of PALETTES) {
@@ -40,21 +37,28 @@ describe('lot 39 : galerie de thèmes', () => {
 
   it('choisir un thème pose sa base et ses couleurs ; revenir à « Jour » les retire toutes', () => {
     const racine = document.documentElement
-    appliquerPreferences({ theme: 'moka', taille: 'normal', hibou: true })
+    appliquerPreferences({ theme: 'noir', taille: 'normal', hibou: true })
     expect(racine.dataset.theme).toBe('dark')
-    expect(racine.dataset.palette).toBe('moka')
-    expect(racine.style.getPropertyValue('--paper')).toBe('#181825')
-    appliquerPreferences({ theme: 'aube', taille: 'normal', hibou: true })
-    expect(racine.dataset.theme).toBe('light')
+    expect(racine.dataset.palette).toBe('noir')
+    expect(racine.style.getPropertyValue('--paper')).toBe('#000000')
     appliquerPreferences({ theme: 'clair', taille: 'normal', hibou: true })
+    expect(racine.dataset.theme).toBe('light')
     expect(racine.dataset.palette).toBeUndefined()
     for (const n of NOMS_JETONS) expect(racine.style.getPropertyValue(`--${n}`), n).toBe('')
   })
 
   it('un thème enregistré revient à la visite suivante ; un nom inconnu retombe sur « Auto »', () => {
-    localStorage.setItem('mathnexus:affichage', JSON.stringify({ theme: 'tokyo', taille: 'grand' }))
-    expect(lirePreferences()).toEqual({ theme: 'tokyo', taille: 'grand', hibou: true })
+    localStorage.setItem('mathnexus:affichage', JSON.stringify({ theme: 'noir', taille: 'grand' }))
+    expect(lirePreferences()).toEqual({ theme: 'noir', taille: 'grand', hibou: true })
     localStorage.setItem('mathnexus:affichage', JSON.stringify({ theme: 'inconnu', taille: 'normal' }))
     expect(lirePreferences().theme).toBe('auto')
+  })
+  it('un thème retiré garde son esprit : sombre → Nuit du Sahel, clair → Jour, sans toucher au reste', () => {
+    for (const ancien of ['moka', 'tokyo', 'rose', 'dracula', 'nord', 'foret', 'braise', 'vague', 'ocean', 'atome']) {
+      localStorage.setItem('mathnexus:affichage', JSON.stringify({ theme: ancien, taille: 'grand', hibou: false }))
+      expect(lirePreferences(), ancien).toEqual({ theme: 'sombre', taille: 'grand', hibou: false })
+    }
+    localStorage.setItem('mathnexus:affichage', JSON.stringify({ theme: 'aube', taille: 'petit' }))
+    expect(lirePreferences()).toEqual({ theme: 'clair', taille: 'petit', hibou: true })
   })
 })
