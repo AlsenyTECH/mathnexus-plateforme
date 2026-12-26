@@ -203,7 +203,8 @@ Demandée par Alseny, hors feuille de route. Maquette validée : « MathNexus �
 
 - [x] **Lot 39** (21 décembre, demandé par Alseny) — « Mon profil » (changer son mot de passe ; le reste passe par
   l'admin), galerie de 14 thèmes (dont Noir et 11 thèmes sombres tirés de palettes libres : Catppuccin, Tokyo Night,
-  Rosé Pine, Dracula, Nord…), panneau du hibou fermé au clic ailleurs.
+  Rosé Pine, Dracula, Nord…), panneau du hibou fermé au clic ailleurs. **Réduite à quatre thèmes le 26 décembre** (lot 46) :
+  Auto, Jour, Nuit du Sahel, Noir.
 
 ## Simplicité sur téléphone (demandé par Alseny le 22 décembre 2026)
 

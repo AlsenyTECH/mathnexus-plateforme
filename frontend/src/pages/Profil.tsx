@@ -12,7 +12,6 @@ import { ChampMotDePasse, CompteDuNavigateur, ReglesMotDePasse, reglesMotDePasse
 import { Cadre, Retour } from '../composants/communs'
 import { HibouHumeur } from '../composants/Hibou'
 import { LigneAction } from './Tableaux'
-import { ChoixTheme } from '../composants/Themes'
 import { enregistrerPreferences, lirePreferences, type Preferences, type Taille } from '../preferences'
 import { surveillerRappels } from '../pwa'
 import { useSession } from '../session'
@@ -99,6 +98,7 @@ const SIMPLES = [
   { id: 'auto', nom: 'Auto', texte: 'Clair le jour, sombre la nuit, comme ton téléphone.' },
   { id: 'clair', nom: 'Clair', texte: 'Fond clair, bien lisible en plein jour.' },
   { id: 'sombre', nom: 'Sombre', texte: 'Fond sombre, plus doux pour les yeux le soir.' },
+  { id: 'noir', nom: 'Noir', texte: 'Fond tout noir, pour les écrans OLED.' },
 ]
 const TAILLES_SIMPLES: { id: Taille; nom: string }[] = [
   { id: 'petit', nom: 'Petit' }, { id: 'normal', nom: 'Normal' }, { id: 'grand', nom: 'Grand' }, { id: 'tres-grand', nom: 'Très grand' },
@@ -125,7 +125,6 @@ export function ReglagesComplets() {
   const [prefs, setPrefs] = useState<Preferences>(lirePreferences)
   const choisir = (p: Preferences) => { setPrefs(p); enregistrerPreferences(p) }
   const simple = SIMPLES.find((t) => t.id === prefs.theme)
-  const [toutes, setToutes] = useState(!simple)
   return (
     <div className="reglages-page page-etroite">
       <section aria-labelledby="titre-couleurs">
@@ -138,8 +137,6 @@ export function ReglagesComplets() {
           ))}
         </div>
         {simple && <p className="discret">{simple.texte}</p>}
-        <button type="button" className="lien-bouton" aria-expanded={toutes} onClick={() => setToutes(!toutes)}>{toutes ? 'Moins de couleurs' : 'Plus de couleurs'}</button>
-        {toutes && <ChoixTheme valeur={prefs.theme} choisir={(theme) => choisir({ ...prefs, theme })} />}
       </section>
       <section aria-labelledby="titre-taille">
         <h2 id="titre-taille">Taille du texte</h2>

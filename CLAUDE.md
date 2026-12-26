@@ -164,7 +164,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 25/12/2026)
+## État (au 26/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -362,7 +362,7 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   barre latérale et sur la carte du compte) : compte en lecture seule (« pour changer autre chose, demande à
   l'administration »), changement du mot de passe par la route de la V1 `moi/mot-de-passe/` (ancien mot de passe vérifié,
   8 caractères au moins, autres appareils déconnectés, journal), désormais limitée à 10 essais par heure
-  (`LIMITE_CHANGER_MOT_DE_PASSE`) ; **galerie de thèmes** (`themes.ts` : 12 thèmes, dont Noir, et 11 sombres tirés de
+  (`LIMITE_CHANGER_MOT_DE_PASSE`) ; **galerie de thèmes** (réduite à quatre par le lot 46 ; `themes.ts` : 12 thèmes, dont Noir, et 11 sombres tirés de
   palettes libres MIT : Catppuccin, Tokyo Night, Rosé Pine, Dracula, Nord, Everforest, Gruvbox, Kanagawa, Solarized,
   One Dark ; plus Aube, clair et doux) : `jetonsDe` en tire toutes les variables CSS, `preferences.ts` les pose sur la
   page avec `data-theme` (base) et `data-palette` ; vignettes `composants/Themes.tsx` dans le profil et le menu Affichage ;
@@ -371,7 +371,7 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   **accueil unique** `/classe/:g/tableau` (`accueil.ts` choisit UNE chose à faire, « Ensuite », matières), statistiques dans
   « Mes progrès » (`/classe/:g/progres`) ; menu de l'élève : Accueil, Cours, Réviser, Moi (ni « Plus » ni « Affichage » ; les
   comptes à plusieurs espaces gardent le menu complet) ; « Moi » (`pages/Profil.tsx`) : mot de passe, affichage (Auto, Clair,
-  Sombre, les 14 autres thèmes à la demande, taille, hibou), appareils ; `ChampMotDePasse` (« Afficher », règles cochées en
+  Sombre, puis Noir depuis le lot 46, taille, hibou), appareils ; `ChampMotDePasse` (« Afficher », règles cochées en
   direct) ; page publique `/conditions` ; devoir en trois gestes ; page chapitre sans onglets ; connexion : logo et nom avant le
   hibou ; **humeurs du hibou** (`hibou.ts` : attentif, jubile, encourage, dort ; réglage pour l'arrêter) à la place du hibou du
   coin ; zéro sans barre (`outils/zero_sans_barre.py`) ; vocabulaire élève : « leçon », « terminée ». Serveur : toutes les erreurs
@@ -408,6 +408,9 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   `nouvel_identifiant(prenom)` et `lire_saisie(saisie)`, le **seul** endroit qui lit ce qu'on tape pour entrer (API, `/gestion/`,
   limites, `get_by_natural_key`). `nom_de_connexion` : le numéro, sinon l'identifiant. Front : un champ « Téléphone ou identifiant » ;
   `identifiant.ts` et `CompteDuNavigateur` prennent le **compte** (`compte=`), plus un numéro.
+- [x] **Lot 46** (26/12, demandé par Alseny : « il y en a en trop ») : **quatre thèmes** seulement, Auto, Jour, Nuit du Sahel, Noir ;
+  les 11 autres du lot 39 sont retirés. `THEMES_RETIRES` (`themes.ts`) : un appareil réglé sur un thème retiré passe à Nuit du Sahel
+  (ou à Jour s'il avait Aube). « Moi › Affichage » : les quatre d'un coup, plus de « Plus de couleurs ».
 - [ ] **Lot 41** (plan validé le 23/12, **41a et 41b faits, reste 41c à 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
@@ -870,3 +873,8 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   connaissent que le téléphone ; `nouvel_identifiant` puis `create_user` : deux créations simultanées peuvent tirer le même (la base
   refuse, à réessayer) ; un mot de passe égal à l'identifiant ou au numéro n'est pas refusé (`UserAttributeSimilarityValidator` ne regarde
   que les champs standards de Django). **Pour 41d** : types `EleveAdmin` et suivi, `messageMotDePasse`, « Mot de passe oublié ? », `Guide`.
+- 2026-12-26 (lot 46) — Capture d'Alseny : trop de thèmes, les ajouts pas jolis, il garde les quatre premiers. Décisions : le choix
+  enregistré d'un thème retiré est **traduit** à la lecture plutôt que remis sur Auto (sinon un élève en sombre se retrouvait en clair
+  sur un téléphone en mode clair) ; le mécanisme des fiches (`jetonsDe`) reste, « Noir » s'en sert. Corrigé au passage : titres du
+  menu Affichage blancs sur blanc sur la page de connexion. Tests écrits avant ; captures à 360 et 1280 px. Aucune route, aucune
+  donnée du serveur, aucune dépendance.

@@ -3,10 +3,10 @@
  * Le thème « auto » suit le système (prefers-color-scheme) : rien n'est posé sur la page. Le stockage du
  * navigateur peut être refusé (navigation privée, réglages) : on retombe alors sur les valeurs par défaut,
  * sans jamais faire planter l'application.
- * Lot 39 : en plus de Jour et Nuit du Sahel, la galerie de themes.ts. Un thème de la galerie pose sa base
+ * Lot 39 : en plus de Jour et Nuit du Sahel, les thèmes de themes.ts (« Noir » seul depuis le lot 46). Un tel thème pose sa base
  * (data-theme, pour tout ce qui distingue déjà le clair du sombre) et ses couleurs (variables CSS sur la page).
  */
-import { jetonsDe, NOMS_JETONS, palette, PALETTES } from './themes'
+import { jetonsDe, NOMS_JETONS, palette, PALETTES, THEMES_RETIRES } from './themes'
 
 export type Theme = string
 export type Taille = 'petit' | 'normal' | 'grand' | 'tres-grand'
@@ -26,8 +26,9 @@ const DEFAUT: Preferences = { theme: 'auto', taille: 'normal', hibou: true }
 export function lirePreferences(): Preferences {
   try {
     const brut = JSON.parse(localStorage.getItem(CLE) ?? '{}') as Partial<Preferences>
+    const theme = THEMES_RETIRES[brut.theme ?? ''] ?? brut.theme
     return {
-      theme: THEMES.some((t) => t.id === brut.theme) ? (brut.theme as Theme) : DEFAUT.theme,
+      theme: THEMES.some((t) => t.id === theme) ? (theme as Theme) : DEFAUT.theme,
       taille: TAILLES.some((t) => t.id === brut.taille) ? (brut.taille as Taille) : DEFAUT.taille,
       hibou: brut.hibou !== false,
     }
@@ -40,7 +41,7 @@ export function appliquerPreferences(p: Preferences, racine: HTMLElement = docum
   const pal = palette(p.theme)
   if (p.theme === 'auto') racine.removeAttribute('data-theme')
   else racine.dataset.theme = p.theme === 'sombre' || pal?.base === 'sombre' ? 'dark' : 'light'
-  // Les couleurs d'un thème de la galerie passent devant celles des feuilles de style (style posé sur la page).
+  // Les couleurs d'un thème de themes.ts passent devant celles des feuilles de style (style posé sur la page).
   for (const n of NOMS_JETONS) racine.style.removeProperty(`--${n}`)
   if (pal) {
     racine.dataset.palette = pal.id

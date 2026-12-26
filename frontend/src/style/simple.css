@@ -1,5 +1,5 @@
 /* ==================== lots 40 et 42 : simple au téléphone ====================
-   Chargé en dernier. Mêmes jetons que le reste (theme.css, themes.ts) : jour, nuit et les thèmes de la galerie suivent.
+   Chargé en dernier. Mêmes jetons que le reste (theme.css, themes.ts) : jour, nuit et le thème Noir suivent.
    Règles : une seule chose importante par écran, cibles d'au moins 52 px, texte d'au moins 16 px pour l'élève. */
 
 .btn-grand{min-height:56px;padding:12px 22px;font-size:1.12rem;font-weight:700;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
@@ -116,13 +116,12 @@ summary{list-style:none}
 .reglages-page section{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .reglages-page h2{margin:0;font-size:1.2rem}
 .reglages-page p{margin:0}
-.reglages-page .themes-galerie{align-self:stretch}
-.choix-simples{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;align-self:stretch}
+.choix-simples{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:10px;align-self:stretch}
 .choix-simples button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:58px;padding:10px;border:2px solid var(--line-fort);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .choix-simples button[aria-pressed="true"]{border-color:var(--pen);background:var(--pen-bg);box-shadow:inset 0 0 0 1px var(--pen)}
-.choix-simples:not(:has(.pastille-theme)){grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}
 .pastille-theme{width:36px;height:36px;border-radius:50%;border:1px solid var(--line-fort);background:#fff}
 .pastille-theme.sombre{background:#141a2b}
+.pastille-theme.noir{background:#000}
 .pastille-theme.auto{background:linear-gradient(135deg,#fff 50%,#141a2b 50%)}
 .interrupteur{display:flex;align-items:center;gap:14px;align-self:stretch;min-height:76px;padding:10px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .interrupteur > span:not(.hibou-humeur){flex:1}

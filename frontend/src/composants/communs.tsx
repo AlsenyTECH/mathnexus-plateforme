@@ -156,8 +156,7 @@ export function ReglagesAffichage() {
         <div className="reglages-panneau" id="reglages-affichage">
           <fieldset>
             <legend>Thème</legend>
-            {/* Lot 39 : quinze thèmes en vignettes ; le détail de chacun est dans « Mon profil ». */}
-            <ChoixTheme compact valeur={prefs.theme} choisir={(theme) => choisir({ ...prefs, theme })} />
+            <ChoixTheme valeur={prefs.theme} choisir={(theme) => choisir({ ...prefs, theme })} />
             <Link className="reglages-plus" to="/compte/affichage">Tous les réglages</Link>
           </fieldset>
           <fieldset>

@@ -147,15 +147,15 @@ describe('« Moi »', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Changer mon mot de passe' }))
     expect((await screen.findByRole('alert')).textContent).toContain('incorrect')
   })
-  it('affichage : trois couleurs d’abord, toutes les autres à la demande', () => {
+  it('affichage : les quatre thèmes d’un coup, rien à déplier', () => {
     render(<ReglagesComplets />)
     const couleurs = screen.getByRole('group', { name: 'Couleurs' })
-    expect(within(couleurs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Auto', 'Clair', 'Sombre'])
+    expect(within(couleurs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Auto', 'Clair', 'Sombre', 'Noir'])
     fireEvent.click(within(couleurs).getByRole('button', { name: 'Sombre' }))
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(document.querySelector('.themes-galerie')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Plus de couleurs' }))
-    expect(document.querySelector('.themes-galerie')).toBeTruthy()
+    fireEvent.click(within(couleurs).getByRole('button', { name: 'Noir' }))
+    expect(document.documentElement.dataset.palette).toBe('noir')
+    expect(screen.queryByRole('button', { name: /couleurs/ })).toBeNull()
   })
 })
 
