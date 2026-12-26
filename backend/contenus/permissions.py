@@ -9,14 +9,24 @@ from comptes.permissions import EstAdmin
 PREFIXE = "Cle-Deploiement "
 
 
+def empreintes_acceptees():
+    """Empreintes SHA-256 des clés acceptées : une par dépôt de parcours, séparées par des virgules dans le réglage."""
+    brut = getattr(settings, "CLE_DEPLOIEMENT_SHA256", "") or ""
+    return [e.strip().lower() for e in brut.split(",") if e.strip()]
+
+
 def cle_de_deploiement_valide(request):
     """Le moteur de parcours (GitHub Actions) s'authentifie par une clé dont seule l'empreinte est stockée."""
-    attendu = getattr(settings, "CLE_DEPLOIEMENT_SHA256", "")
+    attendues = empreintes_acceptees()
     entete = request.META.get("HTTP_AUTHORIZATION", "")
-    if not attendu or not entete.startswith(PREFIXE):
+    if not attendues or not entete.startswith(PREFIXE):
         return False
-    recu = hashlib.sha256(entete[len(PREFIXE):].strip().encode()).hexdigest()
-    return hmac.compare_digest(recu, attendu.lower())
+    cle = entete[len(PREFIXE):].strip()
+    if not cle:
+        return False
+    recu = hashlib.sha256(cle.encode()).hexdigest()
+    # chaque empreinte est comparée (pas d'arrêt au premier écart), en temps constant
+    return any([hmac.compare_digest(recu, attendue) for attendue in attendues])
 
 
 class EstAdminOuCleDeploiement(BasePermission):

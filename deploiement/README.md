@@ -513,6 +513,23 @@ Essai gratuit de 14 jours sans carte : l'ouvrir quand la première vidéo est pr
    `docker compose up -d api`. Un prof sans double authentification est alors envoyé sur la page Sécurité.
 4. Téléphone et codes perdus : `docker compose exec api python manage.py reinitialiser_totp <téléphone ou identifiant>`.
 
+## 14. Envoi automatique des parcours (une clé par dépôt)
+
+Chaque dépôt de parcours (tâche « Plateforme ») envoie ses paquets en brouillon avec sa clé, rangée dans son secret
+GitHub `MATHNEXUS_CLE_DEPLOIEMENT`. Le serveur ne garde que les empreintes, séparées par des virgules dans
+`CLE_DEPLOIEMENT_SHA256` du `.env` : ajouter une clé n'invalide pas les autres.
+
+Pour brancher un nouveau dépôt, sur le serveur, depuis le dossier du dépôt de la plateforme :
+
+```bash
+bash deploiement/serveur/ajouter_cle_parcours.sh
+```
+
+Le script ajoute l'empreinte, redémarre l'API et affiche la clé **une seule fois** : la coller dans le dépôt du parcours,
+Settings › Secrets and variables › Actions › New repository secret, nom `MATHNEXUS_CLE_DEPLOIEMENT`. Puis, dans l'onglet
+Actions du dépôt, « Plateforme » › « Run workflow ». Retirer un dépôt : effacer son empreinte de la ligne (`nano .env`),
+puis `docker compose up -d api`.
+
 ## Au quotidien
 
 ```bash

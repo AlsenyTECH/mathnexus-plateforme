@@ -870,3 +870,8 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   connaissent que le téléphone ; `nouvel_identifiant` puis `create_user` : deux créations simultanées peuvent tirer le même (la base
   refuse, à réessayer) ; un mot de passe égal à l'identifiant ou au numéro n'est pas refusé (`UserAttributeSimilarityValidator` ne regarde
   que les champs standards de Django). **Pour 41d** : types `EleveAdmin` et suivi, `messageMotDePasse`, « Mot de passe oublié ? », `Guide`.
+- 2026-12-26 (clés de déploiement) — Alseny ne retrouvait plus la clé du moteur (GitHub ne relit pas un secret) et ne voulait pas
+  en changer dans les autres dépôts pour brancher la prépa. `CLE_DEPLOIEMENT_SHA256` accepte plusieurs empreintes séparées par
+  des virgules (`contenus/permissions.py`, chaque empreinte comparée en temps constant, clé vide refusée) ; script
+  `deploiement/serveur/ajouter_cle_parcours.sh` (clé tirée au hasard, affichée une fois, empreinte ajoutée au `.env`, API
+  redémarrée). Tests écrits avant (rouge, puis vert). Aucune route, aucune dépendance.

@@ -209,7 +209,8 @@ if not DEBUG:
 # Nombre d'appareils connectés en même temps par compte (partage de comptes).
 MAX_SESSIONS_PAR_COMPTE = int(os.environ.get("MAX_SESSIONS_PAR_COMPTE", "2"))
 
-# Empreinte SHA-256 de la clé du moteur de parcours (jamais la clé elle-même).
+# Empreintes SHA-256 des clés du moteur de parcours (jamais les clés elles-mêmes), une par dépôt de parcours,
+# séparées par des virgules : en ajouter une n'invalide pas les autres (contenus/permissions.py).
 # Générer : python3 -c "import secrets,hashlib; k=secrets.token_urlsafe(40); print(k); print(hashlib.sha256(k.encode()).hexdigest())"
 CLE_DEPLOIEMENT_SHA256 = os.environ.get("CLE_DEPLOIEMENT_SHA256", "")
 

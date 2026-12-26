@@ -225,6 +225,23 @@ def test_import_par_cle_de_deploiement(client_api, settings):
     assert JournalAudit.objects.get(action="paquet_importe").details["source"] == "cle_deploiement"
 
 
+def test_plusieurs_cles_de_deploiement(client_api, settings):
+    """Une empreinte par dépôt, séparées par des virgules : chacune ouvre l'import, une clé absente reste refusée."""
+    cles = ["cle-du-depot-terminale", "cle-du-depot-prepa"]
+    empreintes = [hashlib.sha256(c.encode()).hexdigest() for c in cles]
+    settings.CLE_DEPLOIEMENT_SHA256 = f" {empreintes[0]} , {empreintes[1].upper()},"
+    url = "/api/admin/contenus/import/"
+    for k, cle in enumerate(cles):
+        p = paquet() if k == 0 else paquet(fichiers=dict(FICHIERS, **{"etapes/calcul.html": "<p>Autre texte.</p>"}))
+        r = client_api.post(url, {"paquet": SimpleUploadedFile("p.zip", p)}, format="multipart",
+                            HTTP_AUTHORIZATION=f"Cle-Deploiement {cle}")
+        assert r.status_code == 201, cle
+    for mauvaise in ["cle-inconnue", ""]:
+        r = client_api.post(url, {"paquet": SimpleUploadedFile("p.zip", paquet())}, format="multipart",
+                            HTTP_AUTHORIZATION=f"Cle-Deploiement {mauvaise}")
+        assert r.status_code == 403, mauvaise
+
+
 def test_cle_de_deploiement_inactive_si_non_configuree(client_api, settings):
     settings.CLE_DEPLOIEMENT_SHA256 = ""
     r = client_api.post("/api/admin/contenus/import/", {"paquet": SimpleUploadedFile("p.zip", paquet())},

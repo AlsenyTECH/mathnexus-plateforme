@@ -140,7 +140,8 @@ les fragments ; les formules restent en TeX.
 
 - Par l'admin connecté : `POST /api/admin/contenus/import/` (champ `paquet`).
 - Par le moteur (GitHub Actions) : même route, en-tête `Authorization: Cle-Deploiement <clé>`.
-  La plateforme ne garde que l'empreinte SHA-256 de la clé (`CLE_DEPLOIEMENT_SHA256`).
+  La plateforme ne garde que l'empreinte SHA-256 de la clé (`CLE_DEPLOIEMENT_SHA256`). Plusieurs clés (une par
+  dépôt de parcours) : leurs empreintes séparées par des virgules ; en ajouter une n'invalide pas les autres.
 
 Chaque import crée une nouvelle **version en brouillon**. L'admin la prévisualise, puis la publie :
 la version publiée précédente est archivée. Un paquet identique au dernier importé est refusé.

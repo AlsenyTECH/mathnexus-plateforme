@@ -13,7 +13,7 @@ serveur (600) ou dans les secrets GitHub. Détails des commandes : `deploiement/
 | 5 | UptimeRobot : moniteur Keyword sur `/api/sante/`, mot-clé `"etat":"ok"` | moniteur « Up » ; supprimer les moniteurs créés automatiquement | fait (à affiner) |
 | 6 | Remplacer l'applicationKey B2 | sauvegarde de la nuit réussie dans `verifier_serveur.sh` | fait |
 | 7 | Double authentification (section 13), puis `TOTP_OBLIGATOIRE=1` | écran « Code de vérification » à la connexion | reporté |
-| 8 | Envoi automatique des parcours : empreinte `CLE_DEPLOIEMENT_SHA256` dans `.env`, secret `MATHNEXUS_CLE_DEPLOIEMENT` dans les 4 dépôts de parcours | tâche « Plateforme » : « Nouvelle version en brouillon » | à faire |
+| 8 | Envoi automatique des parcours : empreinte `CLE_DEPLOIEMENT_SHA256` dans `.env`, secret `MATHNEXUS_CLE_DEPLOIEMENT` dans les 4 dépôts de parcours (une clé par dépôt possible : `ajouter_cle_parcours.sh`, `deploiement/README.md` section 14) | tâche « Plateforme » : « Nouvelle version en brouillon » | à faire |
 | 9 | Historique de la prépa : réactiver Supabase, exporter le CSV, `importer_historique_prepa` à blanc puis `--appliquer` (section 10) | même nombre de lignes à blanc et appliqué | à faire |
 | 10 | Pilote : compte de l'élève prépa, code de la Terminale S2 par WhatsApp, fiche `/guide` | élèves inscrits dans leur classe | à faire |
 | 11 | PR Dependabot #20 à #29 | à relire dans une conversation dev-app (plusieurs sont majeures) : ne pas fusionner seul | à faire |
