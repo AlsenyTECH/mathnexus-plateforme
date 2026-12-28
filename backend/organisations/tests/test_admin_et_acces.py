@@ -254,7 +254,7 @@ def test_initialiser_plateforme_est_idempotent(db, monkeypatch):
     assert VersionParcours.objects.count() == len(paquets)  # rien n'est réimporté
     # Les classes du pilote : créées une seule fois, l'admin élève de sa classe de master
     assert Groupe.objects.count() == 3
-    m1 = Groupe.objects.get(nom="M1 MCS — Alseny")
+    m1 = Groupe.objects.get(nom="Recherche MCS Alseny DIALLO")
     assert Inscription.objects.get(groupe=m1).role == "eleve" and not m1.inscriptions_ouvertes
     assert all(c.isascii() for c in Groupe.objects.get(nom="Parcours prépa").code_inscription)
 
@@ -313,6 +313,32 @@ def test_preparer_pilote_renomme_l_ancienne_classe_prepa_sur_place(db, monkeypat
     assert Groupe.objects.count() == 3
     journal = JournalAudit.objects.filter(action="classe_renommee")
     assert journal.count() == 1 and "ancienne" not in str(journal.get().details)
+
+
+def test_preparer_pilote_renomme_la_classe_du_master_sur_place(db, monkeypatch):
+    """« M1 MCS — Alseny » devient « Recherche MCS Alseny DIALLO » : même code, même inscription, pas de doublon."""
+    from django.core.management import call_command
+
+    from comptes.models import Utilisateur
+    from organisations.models import AnneeScolaire, Organisation
+
+    monkeypatch.setenv("ADMIN_TELEPHONE", "77 100 00 00")
+    monkeypatch.setenv("ADMIN_MOT_DE_PASSE_PROVISOIRE", "Provisoire-tres-long-2026")
+    call_command("initialiser_plateforme")
+    ancienne = Groupe.objects.create(
+        organisation=Organisation.objects.get(), annee=AnneeScolaire.objects.get(en_cours=True),
+        nom="M1 MCS — Alseny", cycle="universite", inscriptions_ouvertes=False,
+    )
+    admin = Utilisateur.objects.get(is_superuser=True)
+    Inscription.objects.create(utilisateur=admin, groupe=ancienne).valider(par=admin)
+    code = ancienne.code_inscription
+    for _ in range(2):
+        call_command("preparer_pilote")
+    classe = Groupe.objects.get(nom="Recherche MCS Alseny DIALLO")
+    assert classe.pk == ancienne.pk and classe.code_inscription == code and not classe.inscriptions_ouvertes
+    assert Inscription.objects.filter(groupe=classe, utilisateur=admin).count() == 1
+    assert Groupe.objects.count() == 3
+    assert JournalAudit.objects.filter(action="classe_renommee", cible=str(classe.pk)).count() == 1
 
 
 def test_annee_scolaire_commence_en_octobre():

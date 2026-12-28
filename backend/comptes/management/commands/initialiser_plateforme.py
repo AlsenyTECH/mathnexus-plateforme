@@ -24,7 +24,7 @@ from contenus.paquet import PaquetInvalide
 from organisations.models import AnneeScolaire, Groupe, Organisation
 
 DOSSIER_PAQUETS = Path(__file__).resolve().parents[3] / "contenus_initiaux"
-SLUG_ESSAI, CLASSE_ESSAI = "demo-format-4", "M1 MCS — Alseny"
+SLUG_ESSAI, CLASSE_ESSAI = "demo-format-4", "Recherche MCS Alseny DIALLO"
 
 
 def annee_en_cours(aujourd_hui=None):

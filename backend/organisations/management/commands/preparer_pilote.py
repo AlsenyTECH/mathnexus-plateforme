@@ -3,7 +3,8 @@
 - « Parcours prépa » : les parcours de prépa (l'ancienne « Prépa ECG1 — … » est renommée sur place :
   même code d'inscription, mêmes élèves) ;
 - « Terminale S2 » : maths (complexes, étude de fonction) et physique (P1, P2) ;
-- « M1 MCS — Alseny » : classe privée où l'admin travaille comme élève (ses parcours du master).
+- « Recherche MCS Alseny DIALLO » : classe privée où l'admin travaille comme élève (ses parcours du
+  master ; l'ancienne « M1 MCS — Alseny » est renommée sur place).
 
 Seules les classes absentes sont créées ; un parcours n'est rattaché que s'il existe et ne l'est
 pas déjà. Les élèves rejoignent une classe avec son code d'inscription (visible dans « Classes »).
@@ -25,7 +26,7 @@ CLASSES = [
         "parcours": ["nombres-complexes", "etude-de-fonction", "physique-p1-cinematique", "physique-p2-dynamique"],
     },
     {
-        "nom": "M1 MCS — Alseny", "cycle": "universite", "privee": True,
+        "nom": "Recherche MCS Alseny DIALLO", "cycle": "universite", "privee": True, "ancien_prefixe": "M1 MCS — Alseny",
         "parcours": [
             "complexite-algorithmes", "mcs-fondements-niveau-0", "mcs-fondements-niveau-1", "mcs-fondements-niveau-2",
             "mcs-fondements-niveau-3", "mcs-fondements-niveau-4", "reseaux-securite-s2",
@@ -35,7 +36,7 @@ CLASSES = [
 
 
 class Command(BaseCommand):
-    help = "Crée les classes du pilote (Parcours prépa, Terminale S2, M1 MCS) et y rattache les parcours, sans rien écraser."
+    help = "Crée les classes du pilote (Parcours prépa, Terminale S2, Recherche MCS) et y rattache les parcours, sans rien écraser."
 
     @transaction.atomic
     def handle(self, **_):
