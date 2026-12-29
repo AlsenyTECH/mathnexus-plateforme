@@ -17,7 +17,7 @@ def test_le_fichier_precharge_est_bien_l_exemple():
 
 
 def test_rattache_une_seule_fois_a_la_classe_privee(organisation, annee, terminale):
-    prive = Groupe.objects.create(organisation=organisation, annee=annee, nom="M1 MCS — Alseny", cycle="universite")
+    prive = Groupe.objects.create(organisation=organisation, annee=annee, nom="Recherche MCS Alseny DIALLO", cycle="universite")
     call_command("initialiser_plateforme")
     parcours = Parcours.objects.get(slug="demo-format-4")
     assert parcours.version_publiee().exercices.count() == 4

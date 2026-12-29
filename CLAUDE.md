@@ -176,7 +176,7 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   temps par question) ; devoirs (texte, photos, correction, « À corriger »), séance du jour, évaluations
   chronométrées, carnet d'erreurs (1, 3, 7 jours), suivi et bilan parent, correction rapide, WhatsApp, mot de passe
   provisoire. 14 parcours préchargés (`contenus_initiaux/`) ; `preparer_pilote` crée « Parcours prépa »,
-  « Terminale S2 », « M1 MCS — Alseny ».
+  « Terminale S2 », « Recherche MCS Alseny DIALLO ».
 - **Lot 0** : ménage (les 7 branches fusionnées restent à supprimer par Alseny sur GitHub).
 - **Lots 1a–1f** : Contabo Cloud VPS 4 (≈ 10,3 $/mois avec le domaine `mathnexus.net` chez OVH) ; compose de
   production (Redis AOF, Caddy, seuls 80/443) ; photos et sujets dans le volume privé `fichiers` (`devoirs/stockage.py`,
@@ -314,7 +314,7 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   Plafond par prof et par jour (`IA_PAR_JOUR`), journal d'audit, aucune donnée d'identité envoyée.
 - [x] **Essai du format 4 en ligne** (16/12) : `contenus_initiaux/demo-format-4.zip` (identique à
   `paquet_exemple --format4`, vérifié par test) est importé et publié au démarrage, et rattaché **une seule fois** à la
-  classe « M1 MCS — Alseny ». Moteur v0.7.0 : contrat recopié, exercices, graphiques et savoir-faire dans le paquet.
+  classe « Recherche MCS Alseny DIALLO ». Moteur v0.7.0 : contrat recopié, exercices, graphiques et savoir-faire dans le paquet.
 - [x] **Lots 31 à 34** (21/12, **refonte visuelle** demandée par Alseny ; maquette « MathNexus — refonte visuelle,
   3 directions » dans le projet Claude, direction retenue : B « Papier et ciel » le jour, A « Nuit du Sahel » le soir).
   **31** : jetons de `style/theme.css` (jour : fond blanc cassé, encre, sarcelle `#0f5e63` ; soir : bleu nuit, ambre
@@ -873,6 +873,10 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   connaissent que le téléphone ; `nouvel_identifiant` puis `create_user` : deux créations simultanées peuvent tirer le même (la base
   refuse, à réessayer) ; un mot de passe égal à l'identifiant ou au numéro n'est pas refusé (`UserAttributeSimilarityValidator` ne regarde
   que les champs standards de Django). **Pour 41d** : types `EleveAdmin` et suivi, `messageMotDePasse`, « Mot de passe oublié ? », `Guide`.
+- 2026-12-28 (nom de la classe du master) — Demandé par Alseny : « M1 MCS — Alseny » devient « Recherche MCS Alseny DIALLO ».
+  Renommée sur place par `preparer_pilote` au déploiement (`ancien_prefixe`, comme la classe prépa) : même code d'inscription, mêmes
+  parcours, même progression. Changer le nom seulement en base aurait fait recréer l'ancienne classe au déploiement suivant.
+  Test écrit avant. Aucune route, aucune migration, aucune dépendance.
 - 2026-12-29 (lot 36, fin) — Tâche planifiée du 21/12 : solde vidIQ de 160 crédits, donc les trois clips manquants faits
   (3 × 30 crédits, 768p ; l'outil proposait par défaut un brouillon 480p à 15 crédits, écarté : il aurait fallu l'agrandir pour
   le bandeau de 1280 px). Mêmes consignes que le satellite : sujet à droite, gauche sombre et calme pour le texte, sans texte

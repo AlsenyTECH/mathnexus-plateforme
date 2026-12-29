@@ -260,7 +260,7 @@ Un projet par public, pas par chapitre. Chacun écrit dans son dépôt de parcou
 | Cours · Terminale S2 | Classe pilote (maths, et physique si tu la gardes ici) | `mathnexus-terminale` | `cours-classe` |
 | Cours · Parcours prépa | Élève du parcours prépa | `parcours-algebre-lineaire` (algèbre linéaire, limites, suites et fonctions) | `cours-classe` |
 | Cours · Collège | Sixième et Troisième | Un dépôt par niveau, à créer quand le contenu existe | `cours-classe` |
-| Master · MCS | Toi (classe privée M1 MCS) | `parcours-complexite`, `fondements-maths-mcs`, `reseaux-securite` | `etudes-master` |
+| Master · MCS | Toi (classe privée « Recherche MCS Alseny DIALLO ») | `parcours-complexite`, `fondements-maths-mcs`, `reseaux-securite` | `etudes-master` |
 
 Dans chaque projet de contenu, mets **le guide d'écriture du format** (`mathnexus-moteur/GUIDE_FORMAT.md`) et le
 référentiel du niveau, rien d'autre.
