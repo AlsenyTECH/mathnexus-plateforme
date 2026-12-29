@@ -165,6 +165,7 @@ api = [
     path("admin/videos/<uuid:pk>/", vv.DetailVideoAdmin.as_view()),
     path("admin/videos/<uuid:pk>/envoyee/", vv.VideoEnvoyee.as_view()),
     path("admin/contenus/parcours/", ct.ParcoursAdmin.as_view()),
+    path("admin/contenus/parcours/<slug:slug>/", ct.UnParcoursAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/", ct.VersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/etapes/<slug:cle>/", ct.EtapeVersionAdmin.as_view()),
     path("admin/contenus/versions/<uuid:pk>/couverture/", ct.CouvertureVersion.as_view()),

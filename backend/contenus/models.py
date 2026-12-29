@@ -200,6 +200,34 @@ class Rattachement(models.Model):
         return set(self.ouvertures.values_list("cle_etape", flat=True))
 
 
+class Retrait(models.Model):
+    """Lot 46 : ce que l'admin a retiré, pour que rien ne le ramène tout seul.
+
+    - sans groupe : le parcours a été supprimé ; ni les paquets préchargés (`initialiser_plateforme`) ni l'envoi
+      automatique du moteur ne le recréent. L'importer à la main efface ce retrait.
+    - avec un groupe : le parcours a été détaché de cette classe ; `preparer_pilote` ne l'y remet pas. Le rattacher
+      efface ce retrait.
+
+    Le parcours est désigné par son slug : la ligne doit survivre à sa suppression.
+    """
+
+    slug = models.SlugField(max_length=60)
+    groupe = models.ForeignKey(
+        "organisations.Groupe", null=True, blank=True, on_delete=models.CASCADE, related_name="retraits"
+    )
+    retire_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["slug", "groupe"], name="retrait_unique_par_classe"),
+            # En SQL, deux NULL sont différents : il faut une contrainte à part pour les suppressions.
+            models.UniqueConstraint(fields=["slug"], condition=Q(groupe__isnull=True), name="suppression_unique"),
+        ]
+
+    def __str__(self):
+        return f"{self.slug} retiré de {self.groupe or 'la plateforme'}"
+
+
 class EtapeOuverte(models.Model):
     """En ouverture progressive : une étape que le prof a ouverte pour son groupe."""
 

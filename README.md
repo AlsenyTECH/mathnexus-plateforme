@@ -155,6 +155,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST tentatives/<id>/terminer/` | l'auteur | `{temps}` ; renvoie la correction |
 | `POST admin/contenus/import/` | admin, clé de déploiement | Importer un paquet (champ `paquet`) |
 | `GET admin/contenus/parcours/` | admin | Catalogue et versions |
+| `GET/DELETE admin/contenus/parcours/<slug>/` | admin | Lot 46 : ce que la suppression effacerait (`perdu`, `classes`, `titre_exige`) ; supprimer définitivement (`{confirmation: titre}` exigé s'il y a quelque chose à perdre) |
 | `GET admin/contenus/versions/<id>/`, `.../etapes/<cle>/` | admin | Aperçu d'une version, brouillon compris |
 | `GET/POST admin/videos/` | admin | Vidéos Bunny ; POST `{titre, parcours?}` → `envoi` (signature TUS à durée limitée) ; 503 si Bunny n'est pas configuré |
 | `POST admin/videos/<id>/envoyee/`, `DELETE admin/videos/<id>/` | admin | Envoi fini (encodage suivi par Celery) ; supprimer (chez Bunny aussi) |

@@ -1,3 +1,4 @@
+import { ParcoursDeLaClasse, SuppressionParcours } from './GestionParcours'
 import { CouvertureVersion } from './Maitrise'
 import type { EtatExercice, Figures } from '../lecteur/exercice'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -226,7 +227,7 @@ export function Classes() {
                 {ouverte === g.id ? 'Fermer' : 'Gérer'}
               </button>
             </div>
-            {ouverte === g.id && <GestionClasse groupe={g} catalogue={catalogue.donnees ?? []} />}
+            {ouverte === g.id && <GestionClasse groupe={g} catalogue={catalogue.donnees ?? []} recharger={catalogue.recharger} />}
             {ouverte === g.id && <DupliquerClasse groupe={g} annees={ref.donnees?.annees ?? []} fini={groupes.recharger} />}
           </li>
         ))}
@@ -263,7 +264,7 @@ export function DupliquerClasse({ groupe, annees, fini }: { groupe: GroupeAdmin;
   )
 }
 
-function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: ParcoursCatalogue[] }) {
+function GestionClasse({ groupe, catalogue, recharger }: { groupe: GroupeAdmin; catalogue: ParcoursCatalogue[]; recharger: () => void }) {
   const [liste, setListe] = useState('')
   const [resultats, setResultats] = useState<{ telephone: string; etat: string; mot_de_passe_provisoire?: string }[] | null>(null)
   const [parcours, setParcours] = useState('')
@@ -306,6 +307,7 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
           </div>
         )}
       </section>
+      <ParcoursDeLaClasse groupe={groupe} catalogue={catalogue} change={() => { setMessage('Parcours détaché.'); recharger() }} />
       <section>
         <h3>Rattacher un parcours</h3>
         {/* Changer de filtre oublie le choix : sinon « Rattacher » porterait sur un parcours qui n'est plus affiché. */}
@@ -331,12 +333,14 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
             try {
               await api.post(`admin/groupes/${groupe.id}/parcours/`, { parcours, ouverture })
               setMessage('Parcours rattaché.')
+              setParcours('')
+              recharger()   // lot 46 : il apparaît tout de suite dans « Parcours de cette classe »
             } catch (e) {
               setErreur(e as Error)
             }
           }}>Rattacher</button>
         </div>
-        {message && <p className="done-note">{message}</p>}
+        {message && <p className="done-note" role="status">{message}</p>}
       </section>
       <MessageErreur erreur={erreur} />
     </div>
@@ -408,7 +412,8 @@ function ImportManuel({ fini }: { fini: () => void }) {
 }
 
 /** Lot 24 : une ligne de la liste des parcours (titre, classes, frise de publication, bouton). */
-export function LigneParcours({ p, filtres = '' }: { p: ParcoursCatalogue; filtres?: string }) {
+export function LigneParcours({ p, filtres = '', supprime }: { p: ParcoursCatalogue; filtres?: string; supprime?: () => void }) {
+  const [suppression, setSuppression] = useState(false)
   const e = etatPublication(p.versions)
   const derniere = e.aRelire ?? e.publiee
   return (
@@ -432,6 +437,10 @@ export function LigneParcours({ p, filtres = '' }: { p: ParcoursCatalogue; filtr
           {e.aRelire ? (e.etape === 2 ? 'Continuer la relecture' : 'Relire') : 'Voir'}<span className="sr-only"> : {p.titre}</span>
         </Link>
       )}
+      {supprime && !suppression && (
+        <button type="button" className="btn petit danger" onClick={() => setSuppression(true)}>Supprimer<span className="sr-only"> : {p.titre}</span></button>
+      )}
+      {supprime && suppression && <SuppressionParcours slug={p.slug} fini={supprime} annuler={() => setSuppression(false)} />}
     </li>
   )
 }
@@ -524,7 +533,7 @@ export function VueContenus({ catalogue, recharger }: { catalogue: ParcoursCatal
             {matieres.map(([matiere, liste]) => (
               <div key={matiere}>
                 <h3 className="groupe-discipline">{matiere}</h3>
-                <ul>{liste.map((p) => <LigneParcours key={p.slug} p={p} filtres={dansLAdresse && `?${dansLAdresse}`} />)}</ul>
+                <ul>{liste.map((p) => <LigneParcours key={p.slug} p={p} filtres={dansLAdresse && `?${dansLAdresse}`} supprime={recharger} />)}</ul>
               </div>
             ))}
           </details>

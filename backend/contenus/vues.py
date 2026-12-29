@@ -14,11 +14,12 @@ from organisations.models import Groupe
 from progression.models import Progression
 
 from .acces import est_prof_ou_admin, etat_etape, rattachements_lisibles
-from .importation import PaquetDejaImporte, importer_paquet
+from .importation import PaquetDejaImporte, ParcoursSupprime, importer_paquet
 from .catalogue import couverture
-from .models import Etape, EtapeOuverte, Parcours, Rattachement, VersionParcours
+from .models import Etape, EtapeOuverte, Parcours, Rattachement, Retrait, VersionParcours
 from .paquet import PaquetInvalide
-from .permissions import EstAdminOuCleDeploiement
+from .permissions import EstAdminOuCleDeploiement, cle_de_deploiement_valide
+from .suppression import ce_qui_sera_perdu, supprimer_parcours
 
 def figures_etape(etape):
     """Format 4 : les graphiques et constructions d'une étape, par clé. Rien de secret : ce sont des dessins."""
@@ -68,11 +69,13 @@ class ImporterPaquet(APIView):
         if fichier is None:
             return Response({"paquet": "Fichier « paquet » manquant."}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            version = importer_paquet(fichier.read(), par=request.user)
+            version = importer_paquet(fichier.read(), par=request.user, automatique=cle_de_deploiement_valide(request))
         except PaquetInvalide as e:
             return Response({"detail": "Paquet refusé.", "problemes": e.problemes}, status=status.HTTP_400_BAD_REQUEST)
         except PaquetDejaImporte as e:
             return Response({"detail": str(e), "version": _resume_version(e.version)}, status=status.HTTP_409_CONFLICT)
+        except ParcoursSupprime as e:  # lot 46 ; 409 : le moteur affiche le message et sa tâche reste verte
+            return Response({"detail": str(e)}, status=status.HTTP_409_CONFLICT)
         JournalAudit.noter(
             request, "paquet_importe", version.id, parcours=version.parcours.slug, numero=version.numero,
             source="admin" if request.user.is_authenticated else "cle_deploiement",
@@ -93,6 +96,41 @@ class ParcoursAdmin(APIView):
             }
             for p in Parcours.objects.select_related("matiere").prefetch_related("versions", "rattachements")
         ])
+
+
+class UnParcoursAdmin(APIView):
+    """Lot 46. GET : ce que la suppression effacerait. DELETE : supprimer définitivement.
+
+    Dès qu'il y a quelque chose à perdre, le titre retapé est exigé (body {"confirmation": titre}), vérifié ici :
+    le bouton grisé du navigateur n'est qu'un confort.
+    """
+
+    permission_classes = [EstAdmin]
+
+    def get(self, request, slug):
+        parcours = get_object_or_404(Parcours, slug=slug)
+        perdu = ce_qui_sera_perdu(parcours)
+        return Response({
+            "slug": parcours.slug, "titre": parcours.titre, "perdu": perdu, "titre_exige": any(perdu.values()),
+            "classes": list(parcours.rattachements.order_by("groupe__nom").values_list("groupe__nom", flat=True)),
+        })
+
+    def delete(self, request, slug):
+        with transaction.atomic():
+            parcours = get_object_or_404(Parcours.objects.select_for_update(), slug=slug)
+            perdu = ce_qui_sera_perdu(parcours)
+            donne = request.data.get("confirmation", "") if isinstance(request.data, dict) else ""
+            if any(perdu.values()) and _normal(donne) != _normal(parcours.titre):
+                return Response({"confirmation": [f"Tape exactement « {parcours.titre} » pour confirmer."]},
+                                status=status.HTTP_400_BAD_REQUEST)
+            ident = parcours.id
+            supprimer_parcours(parcours)
+            JournalAudit.noter(request, "parcours_supprime", ident, parcours=slug, perdu=perdu)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _normal(texte):
+    return " ".join(str(texte).split()).casefold()
 
 
 class VersionAdmin(APIView):
@@ -220,6 +258,7 @@ class RattacherParcours(APIView):
             groupe=groupe, parcours=parcours,
             defaults={"ordre": int(request.data.get("ordre", 0)), "ouverture": ouverture},
         )
+        Retrait.objects.filter(slug=parcours.slug, groupe=groupe).delete()
         JournalAudit.noter(request, "parcours_rattache", groupe.id, parcours=parcours.slug, ouverture=ouverture)
         return Response(
             {"id": str(r.id), "parcours": parcours.slug, "ordre": r.ordre, "ouverture": r.ouverture},
@@ -234,7 +273,9 @@ class DetacherParcours(APIView):
 
     def delete(self, request, pk, slug):
         r = get_object_or_404(Rattachement, groupe_id=pk, parcours__slug=slug)
-        r.delete()
+        with transaction.atomic():
+            r.delete()
+            Retrait.objects.get_or_create(slug=slug, groupe_id=pk)  # lot 46 : ne revient pas au déploiement suivant
         JournalAudit.noter(request, "parcours_detache", pk, parcours=slug)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
