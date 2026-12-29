@@ -186,6 +186,15 @@ export interface ParcoursCatalogue {
   groupes: string[]
 }
 
+/** Lot 46 : ce que la suppression d'un parcours effacerait (des nombres). */
+export interface BilanSuppression {
+  slug: string
+  titre: string
+  classes: string[]
+  perdu: { eleves: number; etapes: number; tests: number; exercices: number; devoirs: number; copies: number; pdf: number }
+  titre_exige: boolean
+}
+
 // --- Devoirs ---------------------------------------------------------------------------
 
 export type TypeDevoir = 'etape' | 'evaluation' | 'libre' | 'serie'

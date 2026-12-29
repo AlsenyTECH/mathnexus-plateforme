@@ -220,6 +220,8 @@ Règle : le logo MathNexus passe toujours avant le hibou, qui est l'assistant de
   de la 6e au master, filtres gardés au retour ; « Espace prof » devient « Mes classes », page « Profs » retirée du menu.
 - [x] **Lot 45** (24 décembre, demandé par Alseny) — le hibou bouge sans qu'on le touche : une image animée remplace la vidéo quand
   le téléphone refuse de la lancer (iPhone en mode économie d'énergie). Reste : l'essai sur son iPhone.
+- [x] **Lot 46** (29 décembre, demandé par Alseny) — supprimer un parcours (ce qui sera perdu est affiché, titre à retaper) et le
+  détacher d'une classe (travail gardé) ; ni l'un ni l'autre ne revient au déploiement suivant.
 - [ ] **Lot 41** (plan de sécurité validé le 23 décembre ; **41a** : connexion plus sûre ; **41b codé** : identifiant de connexion sans téléphone ; reste 41c à 41e) — comptes d'élèves sans téléphone, créés par l'admin seul.
 - [ ] **Essai** avec quelques élèves de 6e, 3e et Terminale avant toute nouvelle fonction.
 

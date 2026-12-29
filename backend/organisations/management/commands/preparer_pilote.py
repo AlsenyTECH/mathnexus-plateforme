@@ -7,13 +7,13 @@
   master ; l'ancienne « M1 MCS — Alseny » est renommée sur place).
 
 Seules les classes absentes sont créées ; un parcours n'est rattaché que s'il existe et ne l'est
-pas déjà. Les élèves rejoignent une classe avec son code d'inscription (visible dans « Classes »).
+pas déjà, et si l'admin ne l'a pas détaché (lot 46). Les élèves rejoignent une classe avec son code d'inscription (visible dans « Classes »).
 """
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from comptes.models import JournalAudit, Utilisateur
-from contenus.models import Parcours, Rattachement
+from contenus.models import Parcours, Rattachement, Retrait
 from organisations.models import AnneeScolaire, Groupe, Inscription, Organisation
 
 CLASSES = [
@@ -60,7 +60,10 @@ class Command(BaseCommand):
             )
             if cree:
                 self.stdout.write(f"Classe « {groupe.nom} » créée (code {groupe.code_inscription}).")
+            detaches = set(Retrait.objects.filter(groupe=groupe).values_list("slug", flat=True))
             for ordre, slug in enumerate(modele["parcours"]):
+                if slug in detaches:
+                    continue
                 parcours = Parcours.objects.filter(slug=slug).first()
                 if parcours and not Rattachement.objects.filter(groupe=groupe, parcours=parcours).exists():
                     Rattachement.objects.create(groupe=groupe, parcours=parcours, ordre=ordre)

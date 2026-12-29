@@ -253,3 +253,10 @@ summary{list-style:none}
   .lbody summary{min-height:44px;display:flex;align-items:center}
 }
 @media (min-width: 761px){.catalogue .lien-du-jour{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:center}.catalogue .lien-du-jour-dessin{height:140px}}
+/* Lot 46 : supprimer un parcours (panneau sous sa ligne), détacher d'une classe */
+.suppression-parcours{flex:1 0 100%;box-sizing:border-box;min-width:0}
+.suppression-parcours p{margin:0}
+.parcours-classe{list-style:none;margin:0;padding:0}
+.parcours-classe li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.parcours-classe .btn{flex:none;width:auto}
+@media (pointer: coarse){.parcours-classe .btn,.liste-parcours-admin .btn.danger{min-height:44px}}

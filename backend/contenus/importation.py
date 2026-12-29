@@ -5,7 +5,7 @@ from evaluations.importation import enregistrer_evaluations
 
 from exercices.importation import enregistrer_exercices
 
-from .models import Etape, Figure, Matiere, Parcours, Partie, SavoirFaire, VersionParcours
+from .models import Etape, Figure, Matiere, Parcours, Partie, Retrait, SavoirFaire, VersionParcours
 from .paquet import lire_paquet
 
 
@@ -15,14 +15,27 @@ class PaquetDejaImporte(Exception):
         super().__init__(f"Ce paquet est identique à la version {version.numero}.")
 
 
+class ParcoursSupprime(Exception):
+    """Lot 46 : l'admin a supprimé ce parcours ; un envoi automatique ne le recrée pas."""
+
+    def __init__(self, titre):
+        super().__init__(f"« {titre} » a été supprimé par l'administration : envoi automatique ignoré. "
+                         "Pour le remettre, importer le paquet à la main (Parcours › Avancé).")
+
+
 @transaction.atomic
-def importer_paquet(donnees: bytes, par=None) -> VersionParcours:
+def importer_paquet(donnees: bytes, par=None, automatique=False) -> VersionParcours:
     """Valide le paquet puis crée une nouvelle version en brouillon.
 
-    Lève PaquetInvalide (problèmes de contenu) ou PaquetDejaImporte.
+    Lève PaquetInvalide (problèmes de contenu) ou PaquetDejaImporte ; et ParcoursSupprime si l'import est
+    automatique (moteur, paquets préchargés) alors que l'admin a supprimé ce parcours.
     Rien n'est écrit si le paquet est refusé.
     """
     lu = lire_paquet(donnees)
+    supprime = Retrait.objects.filter(slug=lu.slug, groupe=None)
+    if automatique and supprime.exists():
+        raise ParcoursSupprime(lu.titre)
+    supprime.delete()  # importé à la main : l'admin le veut de nouveau
     matiere, _ = Matiere.objects.get_or_create(nom=lu.matiere)
     parcours, cree = Parcours.objects.select_for_update().get_or_create(
         slug=lu.slug,

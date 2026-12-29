@@ -164,7 +164,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 25/12/2026)
+## État (au 29/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -411,6 +411,11 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   `nouvel_identifiant(prenom)` et `lire_saisie(saisie)`, le **seul** endroit qui lit ce qu'on tape pour entrer (API, `/gestion/`,
   limites, `get_by_natural_key`). `nom_de_connexion` : le numéro, sinon l'identifiant. Front : un champ « Téléphone ou identifiant » ;
   `identifiant.ts` et `CompteDuNavigateur` prennent le **compte** (`compte=`), plus un numéro.
+- [x] **Lot 46** (29/12, demandé par Alseny) : **supprimer un parcours, le détacher d'une classe**. Page Parcours › « Supprimer »
+  (`pages/GestionParcours.tsx`, `GET/DELETE admin/contenus/parcours/<slug>/`, `contenus/suppression.py`) : le serveur dit ce qui serait
+  perdu et exige le titre retapé dès qu'il y a quelque chose à perdre. Classes › Gérer › « Parcours de cette classe » › « Détacher » (la
+  route existait, sans écran) : le travail est gardé. `contenus.Retrait` (migration `0006`) retient ce que l'admin a retiré :
+  `initialiser_plateforme`, l'envoi du moteur (409) et `preparer_pilote` ne le ramènent pas ; importer à la main ou rattacher l'efface.
 - [ ] **Lot 41** (plan validé le 23/12, **41a et 41b faits, reste 41c à 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
@@ -885,3 +890,13 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   `algorithm`, `programm` / `math` (« Informatique » ne contient pas « math »). Vérifié : 2 tests Vitest de plus, suite
   complète (325), `tsc -b`, construction, captures des trois chapitres de « M1 MCS » sur ordinateur et téléphone (vidéo jouée,
   petits fichiers sur téléphone, aucune erreur dans la console). Aucune route, aucune donnée, aucune dépendance.
+- 2026-12-29 (lot 46) — Demande d'Alseny : supprimer ses parcours inutilisés (P1, P2) et pouvoir corriger un rattachement fait par
+  erreur. Choix en QCM : avec du travail d'élèves, montrer la perte puis faire retaper le titre (plutôt que refuser). Trouvé en lisant le
+  code : P1 et P2 sont préchargés **et** rattachés d'office à « Terminale S2 » ; chaque déploiement les aurait fait revenir, supprimés ou
+  détachés. Décisions : une table `Retrait` (slug, classe ou vide) plutôt que lire le journal d'audit (un journal ne commande rien) ; le
+  slug et non une clé étrangère, car la ligne survit au parcours ; 409 à l'envoi automatique, que le moteur affiche déjà sans échouer ; la
+  suppression retient aussi les classes du parcours, sinon un import à la main le remettrait dans l'une d'elles ; les tentatives sont
+  effacées exprès avant le parcours (`PROTECT`) ; les essais d'un prof ne comptent pas comme du travail ; les vidéos restent. Sécurité :
+  admin seul (testé sans compte, élève, prof), titre vérifié par le serveur, journal `parcours_supprime` avec des nombres seulement.
+  Limite : supprimer depuis `/gestion/` ne crée pas de `Retrait`. Tests écrits avant (8 serveur, 6 Vitest) ; essai dans Chrome
+  (suppression, détachement, puis les deux commandes du déploiement relancées : rien ne revient). Aucune dépendance.

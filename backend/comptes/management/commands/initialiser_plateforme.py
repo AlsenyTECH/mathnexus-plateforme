@@ -6,7 +6,7 @@
 - tant que cet admin n'a jamais choisi son mot de passe, lui redonne le mot de passe provisoire actuel
   (pour s'en sortir si on l'a oublié, ou s'il a plus de 7 jours : changer la variable, puis redéployer) ;
 - importe les paquets de contenus_initiaux/ qui n'ont jamais été reçus (même si le parcours a eu d'autres
-  versions depuis), et publie un parcours qui n'a pas encore de version publiée.
+  versions depuis) et que l'admin n'a pas supprimés (lot 46), et publie un parcours qui n'a pas encore de version publiée.
 """
 import datetime
 import hashlib
@@ -18,7 +18,7 @@ from django.db import transaction
 
 from comptes.models import Utilisateur
 from comptes.telephone import normaliser_telephone
-from contenus.importation import PaquetDejaImporte, importer_paquet
+from contenus.importation import PaquetDejaImporte, ParcoursSupprime, importer_paquet
 from contenus.models import Rattachement, VersionParcours
 from contenus.paquet import PaquetInvalide
 from organisations.models import AnneeScolaire, Groupe, Organisation
@@ -75,8 +75,8 @@ class Command(BaseCommand):
             if VersionParcours.objects.filter(parcours__slug=chemin.stem, empreinte=hashlib.sha256(donnees).hexdigest()).exists():
                 continue
             try:
-                version = importer_paquet(donnees)
-            except PaquetDejaImporte:
+                version = importer_paquet(donnees, automatique=True)
+            except (PaquetDejaImporte, ParcoursSupprime):
                 continue
             except PaquetInvalide as e:
                 self.stderr.write(f"{chemin.name} refusé : {'; '.join(e.problemes)}")

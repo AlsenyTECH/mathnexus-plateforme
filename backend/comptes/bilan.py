@@ -23,7 +23,7 @@ MODELES = [
     "comptes.utilisateur", "comptes.journalaudit", "comptes.sessionappareil",
     "organisations.organisation", "organisations.anneescolaire", "organisations.groupe", "organisations.inscription",
     "contenus.matiere", "contenus.parcours", "contenus.versionparcours", "contenus.partie", "contenus.etape",
-    "contenus.rattachement", "contenus.etapeouverte",
+    "contenus.rattachement", "contenus.etapeouverte", "contenus.retrait",
     "progression.progression",
     "evaluations.evaluation", "evaluations.question", "evaluations.tentative", "evaluations.reponse",
     "evaluations.entreecarnet",
