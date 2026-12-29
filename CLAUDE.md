@@ -343,12 +343,15 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   lecteur (`side-raccourcis` : les liens du menu, accueil, cours, carnet) ; le premier lien de chaque fil d'Ariane (`.fil`,
   9 pages) est un bouton de 44 px, en CSS seulement. Non relu : la correction d'une copie
   (aucune copie rendue dans la base d'essai).
-- [~] **Lot 36** (21/12, choix d'Alseny : de vraies vidéos par matière) : `fonds.ts` (`FONDS_VIDEO`, `fondVideo(matiere)` :
+- [x] **Lot 36** (21/12, choix d'Alseny : de vraies vidéos par matière) : `fonds.ts` (`FONDS_VIDEO`, `fondVideo(matiere)` :
   une ligne par clip, reconnu par des morceaux du nom de la matière), `composants/FondMatiere.tsx` (la vidéo si la matière
   en a une, sinon le dessin), `ClipAdapte` (deux tailles, partagé avec le hibou), `public/fonds/<nom>{,-petit}.{webm,mp4,jpg}`,
   service worker v5. Bandeaux concernés : « Mes cours » d'une matière, chapitre, classe du prof. **Fait : Sciences
-  physiques** (satellite en orbite, boucle aller-retour de 10 s, 280 Ko en WebM, 116 Ko sur téléphone). **Reste** :
-  Mathématiques, Informatique, Réseaux et sécurité, à générer sur vidIQ à partir du 28/12 (30 crédits le clip).
+  physiques** (satellite en orbite, boucle aller-retour de 10 s, 280 Ko en WebM, 116 Ko sur téléphone) ; **le 29/12** (vidIQ,
+  MiniMax H3 768p, 90 crédits) : **Mathématiques** (figures dorées : triangle, parabole, cercle et tangente), **Informatique**
+  (puce et circuits), **Réseaux et sécurité** (réseau de nœuds et cadenas), chacun avec son `-anime.webp` (lot 45).
+  Recette rejouable : rogner 1344 × 768 en 16:9, 5 s aller puis retour, VP9 et H.264 en deux passes (220/290 kbit/s, 88/95
+  sur téléphone), WebP animé 640 × 360 réglé pour rester sous ~550 Ko.
 - [x] **Lot 37** (21/12, demandé par Alseny) : relecture d'une version avec « Voir les corrigés » / « Voir comme un élève »
   (`lecteur/apercuEleve.ts`) : en mode élève, les tests se passent avec le composant partagé, corrigés dans le navigateur à
   partir de la route d'aperçu (admin seulement) ; aucune tentative, rien d'enregistré. Les exercices du format 4 restent en
@@ -874,3 +877,11 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   Renommée sur place par `preparer_pilote` au déploiement (`ancien_prefixe`, comme la classe prépa) : même code d'inscription, mêmes
   parcours, même progression. Changer le nom seulement en base aurait fait recréer l'ancienne classe au déploiement suivant.
   Test écrit avant. Aucune route, aucune migration, aucune dépendance.
+- 2026-12-29 (lot 36, fin) — Tâche planifiée du 21/12 : solde vidIQ de 160 crédits, donc les trois clips manquants faits
+  (3 × 30 crédits, 768p ; l'outil proposait par défaut un brouillon 480p à 15 crédits, écarté : il aurait fallu l'agrandir pour
+  le bandeau de 1280 px). Mêmes consignes que le satellite : sujet à droite, gauche sombre et calme pour le texte, sans texte
+  ni son. Décisions : clips rognés de 1344 × 768 à 16:9 (6 px en haut et en bas) ; image animée à 8–12 images/s selon le
+  clip pour rester sous la limite du test (600 Ko) ; mots de la table : `reseau`, `securite`, `crypto` / `informatique`,
+  `algorithm`, `programm` / `math` (« Informatique » ne contient pas « math »). Vérifié : 2 tests Vitest de plus, suite
+  complète (325), `tsc -b`, construction, captures des trois chapitres de « M1 MCS » sur ordinateur et téléphone (vidéo jouée,
+  petits fichiers sur téléphone, aucune erreur dans la console). Aucune route, aucune donnée, aucune dépendance.
