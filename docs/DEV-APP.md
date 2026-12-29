@@ -197,9 +197,9 @@ Demandée par Alseny, hors feuille de route. Maquette validée : « MathNexus �
   dérive** sur tous les bandeaux ; la constellation des sciences reste la scène de l'inscription. Puis relecture des pages prof et admin aux 4 tailles,
   jour et soir (contrastes et débordements corrigés), et un vrai bouton de retour dans le lecteur, le devoir et le carnet.
   Reste : remettre à jour `e2e/v1.mjs` ; d'autres clips du hibou (bravo, réflexion).
-- [~] **Lot 36** (21 décembre, choix d'Alseny) — de vraies vidéos en fond des bandeaux, une par matière ; une matière sans
-  vidéo garde son dessin animé. Fait : Sciences physiques (satellite en orbite, 2 890 crédits ElevenLabs). Reste :
-  Mathématiques, Informatique, Réseaux et sécurité, sur vidIQ à partir du 28 décembre (30 crédits le clip).
+- [x] **Lot 36** (21 et 29 décembre, choix d'Alseny) — de vraies vidéos en fond des bandeaux, une par matière ; une matière
+  sans vidéo garde son dessin animé. Sciences physiques (satellite en orbite, 2 890 crédits ElevenLabs), puis le 29/12
+  Mathématiques, Informatique, Réseaux et sécurité (vidIQ, 90 crédits).
 
 - [x] **Lot 39** (21 décembre, demandé par Alseny) — « Mon profil » (changer son mot de passe ; le reste passe par
   l'admin), galerie de 14 thèmes (dont Noir et 11 thèmes sombres tirés de palettes libres : Catppuccin, Tokyo Night,
