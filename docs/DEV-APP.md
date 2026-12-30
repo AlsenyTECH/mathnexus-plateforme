@@ -222,6 +222,8 @@ Règle : le logo MathNexus passe toujours avant le hibou, qui est l'assistant de
   le téléphone refuse de la lancer (iPhone en mode économie d'énergie). Reste : l'essai sur son iPhone.
 - [x] **Lot 46** (29 décembre, demandé par Alseny) — supprimer un parcours (ce qui sera perdu est affiché, titre à retaper) et le
   détacher d'une classe (travail gardé) ; ni l'un ni l'autre ne revient au déploiement suivant.
+- [x] **Lot 47** (30 décembre, demandé par Alseny) — suivi de tous les élèves, toutes classes, et journal de chacun jour par jour ;
+  résumé sur les accueils ; filtres par classe, parcours et période.
 - [ ] **Lot 41** (plan de sécurité validé le 23 décembre ; **41a** : connexion plus sûre ; **41b codé** : identifiant de connexion sans téléphone ; reste 41c à 41e) — comptes d'élèves sans téléphone, créés par l'admin seul.
 - [ ] **Essai** avec quelques élèves de 6e, 3e et Terminale avant toute nouvelle fonction.
 

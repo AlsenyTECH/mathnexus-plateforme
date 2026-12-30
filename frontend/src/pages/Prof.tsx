@@ -11,6 +11,7 @@ import { Decor } from '../composants/Decor'
 import { assombrir, Illustration, IllustrationParcours } from '../illustrations'
 import { apparenceMatiere } from '../matieres'
 import { SuiviParcours } from './SuiviParcours'
+import { ResumeSuivi } from './SuiviEleves'
 import { useSession } from '../session'
 import { Cadre, Chargement, MessageErreur, Onglets, useDonnees, Vide } from '../composants/communs'
 import { ACorriger, DevoirsDeLaClasse } from './Devoirs'
@@ -45,6 +46,7 @@ export function MesClasses() {
       {a.chargement && <Chargement lignes={1} />}
       <MessageErreur erreur={a.erreur ?? g.erreur} onReessayer={() => { a.recharger(); g.recharger() }} />
       {d && <VueAujourdhui a={d} resoudre={(id) => void api.patch(`questions-eleves/${id}/`, { resolue: true }).then(a.recharger)} />}
+      <ResumeSuivi base="/prof/suivi" />
       <ACorriger />
       <section className="section-accueil" aria-labelledby="titre-classes">
         <div className="section-tete"><h2 id="titre-classes">Mes classes</h2></div>

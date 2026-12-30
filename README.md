@@ -202,6 +202,8 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET groupes/<id>/parcours/<slug>/evaluations-chapitre/` | classe | Évaluations du parcours, tentatives et meilleur résultat du compte |
 | `GET tableau-eleve/?groupe=<id>` | élève de la classe | Tableau de bord : indicateurs, travail, notes, chapitres, points faibles |
 | `GET groupes/<id>/tableau-prof/` | prof de la classe, admin | Tableau de bord prof : copies, résultats, questions ratées, élèves à suivre |
+| `GET suivi-eleves/?groupe=&parcours=&jours=` | prof, admin | Lot 47 : tous les élèves de ses classes (activité, avancement, travail de la période, moyenne, tendance), ceux qui décrochent en premier |
+| `GET suivi-eleves/<id>/?parcours=&jours=` | prof de l'élève, admin | Lot 47 : le journal d'un élève (leçons, tests, exercices, devoirs, questions) et la courbe de ses notes |
 | `GET aujourdhui/` | prof, admin | Vue « Aujourd'hui » : copies par classe, questions d'élèves, élèves décrochés |
 | `GET/POST/PATCH groupes/<id>/direct/` | classe (GET ; présence de l'élève avec `?etape=`), prof (POST `{parcours, cle_etape}`, PATCH `{cle_etape?, mode?, terminer?}`) | Séance en direct (interrogation toutes les 2 à 3 s) |
 | `POST groupes/<id>/direct/questions/` | prof | Question éclair `{enonce, choix[2..6], bonne?}` |

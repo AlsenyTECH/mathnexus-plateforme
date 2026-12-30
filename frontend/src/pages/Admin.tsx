@@ -1,4 +1,5 @@
 import { ParcoursDeLaClasse, SuppressionParcours } from './GestionParcours'
+import { ResumeSuivi } from './SuiviEleves'
 import { CouvertureVersion } from './Maitrise'
 import type { EtatExercice, Figures } from '../lecteur/exercice'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -89,7 +90,7 @@ const NOMS_TACHES: Record<string, string> = { preparer_nuit: 'Carnets d’erreur
 export function VueAccueilAdmin({ t }: { t: TableauAdmin }) {
   const indicateurs = [
     { nom: 'Comptes en attente', valeur: t.comptes_en_attente, note: t.comptes_en_attente ? 'à valider ci-dessous' : 'rien à valider', alerte: t.comptes_en_attente > 0 },
-    { nom: 'Élèves actifs (7 j)', valeur: `${t.eleves_actifs_7j} / ${t.eleves}`, note: 'connectés cette semaine' },
+    { nom: 'Nouvelles connexions (7 j)', valeur: `${t.eleves_actifs_7j} / ${t.eleves}`, note: 'élèves ayant retapé leur mot de passe' },
     // Lot 25 : « Mot de passe oublié ? » ; le lien de la carte mène aux demandes, dans la page Élèves.
     ...(t.demandes_mot_de_passe ? [{ nom: 'Mots de passe oubliés', valeur: t.demandes_mot_de_passe, note: 'à traiter dans Élèves', alerte: true, lien: '/admin/eleves?demande=1' }] : []),
     { nom: 'Parcours publiés', valeur: t.parcours_publies, note: t.versions_a_relire ? `${t.versions_a_relire} version${t.versions_a_relire > 1 ? 's' : ''} à relire` : 'rien à relire', alerte: t.versions_a_relire > 0,
@@ -136,6 +137,7 @@ export function AccueilAdmin() {
       {t.chargement && <Chargement lignes={1} />}
       <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />
       {t.donnees && <VueAccueilAdmin t={t.donnees} />}
+      <ResumeSuivi base="/admin/suivi" />
       <div className="accueil-haut">
         <ListeComptesEnAttente change={t.recharger} />
         <section className="carte" aria-labelledby="titre-serveur">

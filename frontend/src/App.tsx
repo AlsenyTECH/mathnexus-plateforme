@@ -1,3 +1,4 @@
+import { PageJournalEleve, PageSuiviEleves } from './pages/SuiviEleves'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Cadre, Chargement, Protege } from './composants/communs'
@@ -91,6 +92,10 @@ export function Itineraires() {
       <Route path="/classe/:groupe/:slug" element={<Protege><PageChapitre /></Protege>} />
       <Route path="/classe/:groupe/:slug/:cle" element={<Protege><LecteurEtape /></Protege>} />
       <Route path="/prof" element={<Protege><MesClasses /></Protege>} />
+      <Route path="/prof/suivi" element={<Protege><PageSuiviEleves /></Protege>} />
+      <Route path="/prof/suivi/:eleve" element={<Protege><PageJournalEleve /></Protege>} />
+      <Route path="/admin/suivi" element={<Protege role="admin"><PageSuiviEleves /></Protege>} />
+      <Route path="/admin/suivi/:eleve" element={<Protege role="admin"><PageJournalEleve /></Protege>} />
       <Route path="/prof/banque" element={<Protege><PageBanque /></Protege>} />
       <Route path="/prof/bibliotheque" element={<Protege><PageBibliotheque /></Protege>} />
       <Route path="/prof/:groupe" element={<Protege><ClasseProf /></Protege>} />

@@ -164,7 +164,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 29/12/2026)
+## État (au 30/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -416,6 +416,11 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   perdu et exige le titre retapé dès qu'il y a quelque chose à perdre. Classes › Gérer › « Parcours de cette classe » › « Détacher » (la
   route existait, sans écran) : le travail est gardé. `contenus.Retrait` (migration `0006`) retient ce que l'admin a retiré :
   `initialiser_plateforme`, l'envoi du moteur (409) et `preparer_pilote` ne le ramènent pas ; importer à la main ou rattacher l'efface.
+- [x] **Lot 47** (30/12, demandé par Alseny) : **suivi de tous les élèves**. `suivi/eleves.py` (`suivi-eleves/`, `suivi-eleves/<id>/`),
+  `pages/SuiviEleves.tsx` sous `/prof/suivi` **et** `/admin/suivi` (menu « Suivi »), résumé sur les deux accueils. Une carte par élève, ceux
+  qui décrochent en premier (activité, travail de la période, moyenne, tendance, avancement) ; journal jour par jour (leçons, tests,
+  exercices, devoirs, notes, « Je ne comprends pas ») avec la courbe des notes ; filtres classe, parcours, période dans l'adresse. Rien
+  de stocké. Le temps passé sur une leçon n'est pas mesuré ; une leçon rouverte plusieurs fois ne montre que sa dernière ouverture.
 - [ ] **Lot 41** (plan validé le 23/12, **41a et 41b faits, reste 41c à 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
@@ -900,3 +905,14 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   admin seul (testé sans compte, élève, prof), titre vérifié par le serveur, journal `parcours_supprime` avec des nombres seulement.
   Limite : supprimer depuis `/gestion/` ne crée pas de `Retrait`. Tests écrits avant (8 serveur, 6 Vitest) ; essai dans Chrome
   (suppression, détachement, puis les deux commandes du déploiement relancées : rien ne revient). Aucune dépendance.
+- 2026-12-30 (lot 47) — Alseny : ses élèves utilisent l'application, il veut voir leur évolution et tout ce qu'ils font. Existait déjà : le
+  suivi d'un parcours (lot 38), le tableau de classe, la fiche élève ; manquait une vue sur toutes les classes et l'histoire au-delà de 24 h.
+  Décisions : lectures par lots (un test borne le nombre de requêtes, quel que soit le nombre d'élèves), relue chaque minute ; un prof ne voit
+  que le travail de ses matières (règle du lot 19) ; l'admin élève de sa classe privée n'apparaît pas dans son propre suivi ; tendance = les
+  3 dernières notes contre les 3 d'avant (2 contre 2 entre 4 et 5 notes), rien en dessous, 1 point d'écart ; un test repassé compte une fois ;
+  les exercices d'une leçon et d'un jour font une ligne ; mêmes pages sous deux adresses pour garder le bon menu. Trouvé en regardant les
+  écrans : `depuis()` comptait des tranches de 24 h (« aujourd'hui » pour hier soir) → jours du calendrier, partout ; la tuile de l'accueil
+  admin ne compte que les connexions (sessions de 30 jours) → renommée ; le tableau caché des courbes élargissait la page de 192 px sur
+  téléphone. Sécurité : lecture seule, 404 hors périmètre (testé : élève, prof d'une autre classe, d'une autre matière), filtres
+  validés, textes affichés par React (pas de HTML). Tests écrits avant (10 serveur, 6 Vitest) ; essai dans Chrome (1366 et 360 px).
+  Aucune migration, aucune dépendance.

@@ -28,6 +28,7 @@ const TRACES: Record<Icone | 'devoir' | 'progres' | 'suivant' | 'precedent' | 'a
   profil: 'M20 21v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   aujourdhui: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
   bibliotheque: 'M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z',
+  suivi: 'M3 12h4l3-8 4 16 3-8h4',
   devoir: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
   progres: 'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
   suivant: 'm9 5 7 7-7 7',
