@@ -428,6 +428,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   `PATCH telephone: null` retire un numéro perdu (identifiant tiré, appareils déconnectés). `avec_nouvel_identifiant` : la **seule** façon
   d'enregistrer un identifiant neuf. `comptes/validateurs.py` : mot de passe égal au numéro ou à l'identifiant refusé.
   Tests : `connecter_avec_code` (`conftest.py`) pour un compte à double authentification.
+- [x] **Lot 49** (30/12, demandé par Alseny) : **« Mes études » enregistre**. `contenus.acces.travail_enregistre` : dans une classe où le compte est
+  élève validé, ses leçons, exercices et tests sont gardés, **même s'il est admin**. `contenus.vues.garde_trace(request, groupe, parcours)` est le
+  **seul** endroit à appeler avant d'enregistrer (elle ajoute : rien en « vue élève », `?vue=eleve`, envoyé aussi par les exercices et les
+  tests). `est_prof_ou_admin` ne décide plus que de ce qu'on peut **lire ou gérer**. `groupes_comme_eleve` est dans `organisations/acces.py`.
 - [ ] **Lot 41** (plan validé le 23/12, **41a à 41c faits, reste 41d et 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
@@ -944,3 +948,9 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   numéro absent dans `Eleves.tsx` et `Suivi.tsx` (champ `required`, liens WhatsApp, `messageMotDePasse`), 403 `totp_requis` → lien vers
   Sécurité, `auth/mot-de-passe-oublie/` qui ne lit encore qu'un numéro, `/conditions` (`cgu_acceptees_le` reste vide pour ces comptes),
   `Guide`. **Pour 41e** : l'accord est déclaré par l'admin, pas prouvé.
+- 2026-12-30 (lot 49) — Alseny : dans « Mes études », l'application lui répond « Essai du prof : rien n'est enregistré » ; il devrait créer un second
+  compte. Cause : un admin est « prof » de toutes les classes (`groupes_enseignes`), donc aussi de celle où il est élève ; le navigateur faisait
+  déjà la différence, pas le serveur. Décisions : séparer deux questions, « que peut-il voir ? » (inchangé : l'admin lit et ouvre tout, même dans
+  sa classe) et « son travail compte-t-il ? » ; l'inscription d'élève **validée** décide, vérifiée par le serveur, sans réglage dans
+  l'adresse ; un essai resté ouvert n'est ni repris ni montré comme un résultat. Ce qui a été fait avant n'a pas été gardé et ne peut pas être
+  retrouvé. Tests écrits avant (`progression/tests/test_mes_etudes.py`). Aucune route, aucune migration, aucune dépendance.

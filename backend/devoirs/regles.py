@@ -10,23 +10,11 @@ from django.db.models import Q
 from django.utils import timezone
 
 from evaluations.models import Tentative
-from organisations.acces import groupes_enseignes
-from organisations.models import Groupe, Inscription
+from organisations.acces import groupes_comme_eleve, groupes_enseignes
+from organisations.models import Inscription
 from progression.models import Progression
 
 from .models import Devoir
-
-
-def groupes_comme_eleve(utilisateur):
-    """Les classes où le compte est inscrit comme élève (l'admin aussi, s'il s'est inscrit dans une classe)."""
-    if not utilisateur.is_authenticated or not utilisateur.peut_utiliser:
-        return Groupe.objects.none()
-    return Groupe.objects.filter(
-        archive=False,
-        inscriptions__utilisateur=utilisateur,
-        inscriptions__role=Inscription.Role.ELEVE,
-        inscriptions__statut=Inscription.Statut.VALIDEE,
-    ).distinct()
 
 
 def devoirs_de_l_eleve(utilisateur):

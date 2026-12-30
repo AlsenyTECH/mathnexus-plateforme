@@ -13,7 +13,7 @@ from organisations.acces import groupes_enseignes, groupes_visibles
 from organisations.models import Groupe
 from progression.models import Progression
 
-from .acces import est_prof_ou_admin, etat_etape, rattachements_lisibles
+from .acces import est_prof_ou_admin, etat_etape, rattachements_lisibles, travail_enregistre
 from .importation import PaquetDejaImporte, ParcoursSupprime, importer_paquet
 from .catalogue import couverture
 from .models import Etape, EtapeOuverte, Parcours, Rattachement, Retrait, VersionParcours
@@ -297,6 +297,14 @@ def vue_privilegiee(request, groupe, parcours=None):
     return est_prof_ou_admin(request.user, groupe, parcours) and request.query_params.get("vue") != "eleve"
 
 
+def garde_trace(request, groupe, parcours):
+    """Lot 49 : faut-il enregistrer ce que fait le compte ? La règle est travail_enregistre ; en « vue élève », un
+    admin ou un prof n'enregistre rien (l'écran le promet). Un élève, lui, ne peut pas cacher son travail ainsi."""
+    if request.query_params.get("vue") == "eleve" and est_prof_ou_admin(request.user, groupe, parcours):
+        return False
+    return travail_enregistre(request.user, groupe, parcours)
+
+
 def rattrapages_de(utilisateur, parcours):
     """(clés des évaluations échouées, clés des étapes déjà ouvertes) : ce qui décide d'afficher un rattrapage."""
     from evaluations.savoirs import evaluations_echouees
@@ -383,7 +391,6 @@ class LireEtape(APIView):
     def get(self, request, pk, slug, cle):
         groupe, rattachement, version = _contexte(request, pk, slug)
         etape = get_object_or_404(version.etapes.select_related("partie"), cle=cle)
-        est_prof = est_prof_ou_admin(request.user, groupe, rattachement.parcours)
         privilegie = vue_privilegiee(request, groupe, rattachement.parcours)
         _, accessible, raison = etat_etape(request.user, groupe, rattachement, etape, privilegie=privilegie)
         if not accessible:
@@ -394,7 +401,7 @@ class LireEtape(APIView):
             return Response({"detail": messages[raison], "raison": raison}, status=status.HTTP_403_FORBIDDEN)
 
         validee = False
-        if not est_prof:  # le prof, même « comme un élève », n'enregistre aucune progression
+        if garde_trace(request, groupe, rattachement.parcours):
             prog, _ = Progression.objects.get_or_create(
                 utilisateur=request.user, parcours=rattachement.parcours, cle_etape=etape.cle
             )

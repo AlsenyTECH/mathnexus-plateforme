@@ -6,7 +6,7 @@
  * Tout le HTML venu du paquet passe par `nettoyer` (DOMPurify) avant d'entrer dans la page.
  */
 import { api, ErreurApi } from '../api/client'
-import type { ContexteParcours } from './composants'
+import { suffixeEssai, type ContexteParcours } from './composants'
 import { monterGraphique, type DonneesGraphique } from './graphique'
 import { monterConstruction, type DonneesConstruction } from './construction'
 import { nettoyer } from './nettoyage'
@@ -308,7 +308,7 @@ export function monterFormat4(
       if (!x) { hote.textContent = ''; continue }
       const base = contexte ? `groupes/${contexte.groupe}/parcours/${contexte.slug}/exercices/${x.cle}` : ''
       demontages.push(afficherExercice(hote, x, figures, rendre, avecActions ? {
-        envoyer: (corps) => api.post<EtatExercice>(`${base}/reponse/`, corps),
+        envoyer: (corps) => api.post<EtatExercice>(`${base}/reponse/${contexte ? suffixeEssai(contexte) : ''}`, corps),
         indice: (numero) => api.post<{ indice: string; reste: number }>(`${base}/indice/`, { numero }),
         evaluer: (niveau) => api.post<EtatExercice>(`${base}/auto-evaluation/`, { niveau }),
       } : null))

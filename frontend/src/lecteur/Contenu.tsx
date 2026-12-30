@@ -44,6 +44,7 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
   // l'effet remonterait alors les composants (chronomètre compris) à chaque rendu.
   const groupe = contexte?.groupe
   const slug = contexte?.slug
+  const vueEleve = contexte?.vueEleve === true
 
   useEffect(() => {
     const racine = ref.current
@@ -53,7 +54,7 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
     const demonterEvaluations = monterEvaluations(racine, prefixeNotes, rendreFormules)
     monterAutocorrections(racine, rendreFormules)
     const demonterSequences = monterSequences(racine)
-    const ctx = groupe && slug ? { groupe, slug } : null
+    const ctx = groupe && slug ? { groupe, slug, vueEleve } : null
     const demonterComposants = apercuVersion ? monterApercus(racine, apercuVersion, rendreFormules, apercuEleve) : monterComposants(racine, ctx, rendreFormules)
     const demonterFormat4 = monterFormat4(racine, { contexte: ctx, cleEtape, figures, apercu: apercuVersion ? apercuExercices ?? [] : undefined }, rendreFormules)
     const demonterLiens = ctx && clesEtapes
@@ -69,7 +70,7 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
     }
   // figures et apercuExercices arrivent avec le HTML de l'étape (même réponse du serveur) : `propre` suffit à relancer.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [propre, prefixeNotes, groupe, slug, clesEtapes, apercuVersion, apercuEleve, naviguer, cleEtape])
+  }, [propre, prefixeNotes, groupe, slug, vueEleve, clesEtapes, apercuVersion, apercuEleve, naviguer, cleEtape])
 
   return <div ref={ref} className="lbody" dangerouslySetInnerHTML={{ __html: propre }} />
 }

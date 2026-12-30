@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from contenus.acces import est_prof_ou_admin, etat_etape
-from contenus.vues import _contexte
+from contenus.vues import _contexte, garde_trace
 from evaluations.tentatives import evaluations_a_passer
 from organisations.acces import groupes_enseignes
 from organisations.models import Inscription
@@ -20,9 +20,9 @@ class ValiderEtape(APIView):
     def post(self, request, pk, slug, cle):
         groupe, rattachement, version = _contexte(request, pk, slug)
         etape = get_object_or_404(version.etapes, cle=cle)
-        if est_prof_ou_admin(request.user, groupe, rattachement.parcours):
+        if not garde_trace(request, groupe, rattachement.parcours):
             return Response({"validee": False, "detail": "Seule la progression des élèves est enregistrée."})
-        _, accessible, raison = etat_etape(request.user, groupe, rattachement, etape, privilegie=False)
+        _, accessible, raison = etat_etape(request.user, groupe, rattachement, etape)
         if not accessible:
             return Response({"raison": raison}, status=status.HTTP_403_FORBIDDEN)
         prog, _ = Progression.objects.get_or_create(
