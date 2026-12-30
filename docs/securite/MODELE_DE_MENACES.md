@@ -51,6 +51,10 @@ Hors champ V1 : attaquant qui contrôle l'hébergeur ou le poste d'Alseny.
 | I4 | Données personnelles dans les journaux d'erreurs | Sentry `send_default_pii=False` + nettoyage ; erreurs du navigateur sans corps | `systeme/tests` |
 | I5 | Fuite d'une sauvegarde | Chiffrée par age avant l'envoi ; clé privée hors serveur | `deploiement/tests` |
 | I6 | Données personnelles dans le cache du service worker | `/api/` et `/gestion/` jamais en cache | `finitions.test.ts` |
+| I7 | Questions d'élèves lues par un autre (texte, photos, voix de mineurs) | L'élève : les siennes, tant qu'il est dans la classe ; le prof : ses classes et ses matières ; 404 sinon ; fichiers privés, type lu dans les octets ; vocaux effacés six mois après la fin de la question, un an au plus | `seances/tests/test_conversations.py` |
+| I8 | Données d'un élève envoyées au fournisseur d'IA (hibou, lot 51) | Éteint par défaut ; accord noté par élève ; ni nom, ni numéro, ni classe, ni identifiant ; l'écran demande de ne pas les écrire. **Reste** : ce que l'élève écrit ou photographie lui-même | `ia/tests/test_hibou.py` |
+| T4 | Faux contexte ou consigne glissée dans une question (« ignore tes règles ») | Le navigateur n'envoie qu'un numéro de repère, le passage vient du serveur ; le hibou n'a aucun outil ni accès à la base, sa réponse est affichée comme du texte. **Reste** : il peut être détourné ou se tromper ; le prof relit et signale | tests des deux fichiers |
+| D3 | Coût de l'IA ou file bloquée | Plafonds par élève et par jour, et par mois ; réponse dans Celery ; abandon au bout de 3 min | `test_plafonds`, `test_trop_tard_et_deux_fois` |
 | D1 | Saturation (connexions, « Je ne comprends pas », erreurs client) | Limites par route (DRF), tailles de fichiers plafonnées, 507 disque plein | tests de limites |
 | D2 | Panne du serveur pendant un cours | Santé vue d'Internet (UptimeRobot), retour automatique au déploiement | `deployer.yml` |
 | E1 | Élève qui appelle une route de prof | Permissions côté serveur, jamais côté interface seule | tests 403/404 |

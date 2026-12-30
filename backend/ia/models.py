@@ -40,3 +40,33 @@ class PropositionIA(models.Model):
         ordering = ["-cree_le"]
         verbose_name = "proposition de correction (IA)"
         verbose_name_plural = "propositions de correction (IA)"
+
+
+class AccordHibou(models.Model):
+    """Lot 51 : l'accord (des parents, pour un mineur) pour que l'élève pose ses questions à une IA. À part de AccordIA :
+    accepter que le prof se fasse aider pour corriger n'est pas accepter que son enfant parle à une IA."""
+
+    eleve = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="accord_hibou")
+    donne_le = models.DateTimeField(auto_now_add=True)
+    note_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        verbose_name = "accord pour les questions au hibou (IA)"
+        verbose_name_plural = "accords pour les questions au hibou (IA)"
+
+
+class AppelHibou(models.Model):
+    """Un appel au fournisseur : sert aux plafonds et au suivi du coût. Aucun texte ici."""
+
+    eleve = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    question = models.UUIDField()
+    modele = models.CharField(max_length=80)
+    cree_le = models.DateTimeField(auto_now_add=True, db_index=True)
+    repondu_le = models.DateTimeField(null=True, blank=True)
+    jetons_entree = models.PositiveIntegerField(default=0)
+    jetons_sortie = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-cree_le"]
+        verbose_name = "appel au hibou (IA)"
+        verbose_name_plural = "appels au hibou (IA)"

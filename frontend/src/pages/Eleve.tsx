@@ -4,13 +4,14 @@ import { api, ErreurApi } from '../api/client'
 import type { EtapeLue, Groupe, RessourceDoc, ResumeParcours, Sommaire } from '../api/types'
 import { BarreAvancement, Cadre, Chargement, MessageErreur, Retour, useDonnees } from '../composants/communs'
 import { Contenu } from '../lecteur/Contenu'
-import { Marque } from '../composants/Coquille'
+import { Marque, Pictogramme } from '../composants/Coquille'
 import { HibouHumeur } from '../composants/Hibou'
 import { estEspaceEtudes, liensPour } from '../navigation'
 import { useSession } from '../session'
 import { numeroterEtapes } from '../utilitaires'
 import { BandeauVueEleve, cibleClavier, useVue } from '../vueEleve'
-import { JeNeComprendsPas } from './Direct'
+import { allerAuRepere, repereVisible } from '../lecteur/reperes'
+import { PanneauQuestion } from './Questions'
 import { Catalogue } from './Catalogue'
 import { LienDuJour } from './Tableaux'
 
@@ -144,6 +145,8 @@ export function LecteurEtape() {
   const arrivee = useRef(0)
   const moi = session?.utilisateur
   const peutProjeter = Boolean(moi && (moi.est_admin || moi.enseigne))
+  // Lot 50 : le panneau est « ouvert pour » une leçon et un endroit (le repère) ; changer de leçon le referme.
+  const [questionPour, setQuestionPour] = useState<{ cle: string; repere: number } | null>(null)
   const e = etape.donnees?.cle === cle ? etape.donnees : undefined   // pas l'ancienne leçon pendant qu'on charge la suivante
   const s = sommaire.donnees
 
@@ -155,6 +158,13 @@ export function LecteurEtape() {
     const id = window.setTimeout(() => versLeTest(test), 300)   // le temps que les formules et les figures prennent leur place
     return () => window.clearTimeout(id)
   }, [test, pret])
+
+  const repere = Number(params.get('repere'))
+  useEffect(() => {
+    if (!repere || !pret) return
+    const id = window.setTimeout(() => allerAuRepere(repere), 300)
+    return () => window.clearTimeout(id)
+  }, [repere, pret])
 
   // Mode présentation (lot 11) : plein écran, grande police, flèches pour changer de leçon, Échap pour sortir.
   useEffect(() => {
@@ -180,6 +190,9 @@ export function LecteurEtape() {
     naviguer(`/classe/${groupe}/${slug}/${cle}${vue.eleve ? '?vue=eleve' : ''}`)
   }
 
+  // Un prof qui relit ne pose pas de question ; dans « Mes études », il est élève. Le serveur applique la même règle.
+  const peutDemander = Boolean(moi && !vue.eleve && !vue.projeter && (!peutProjeter || estEspaceEtudes(moi, groupe)))
+  const demander = (n: number) => setQuestionPour({ cle, repere: n })
   const raccourcis = liensPour(moi && estEspaceEtudes(moi, groupe) ? 'etudes' : 'eleve', `/classe/${groupe}`)
   const erreurEtape = etape.erreur instanceof ErreurApi ? etape.erreur : null
   const chapitre = `/classe/${groupe}/${slug}${q}`
@@ -212,7 +225,7 @@ export function LecteurEtape() {
   }
 
   return (
-    <div className={`app lecteur${vue.projeter ? ' presentation' : ''}`}>
+    <div className={`app lecteur${vue.projeter ? ' presentation' : ''}${peutDemander ? ' avec-question' : ''}${questionPour?.cle === cle && e && !fin && peutDemander ? ' panneau-ouvert' : ''}`}>
       {vue.eleve && <BandeauVueEleve retour={`/prof/${groupe}/${slug}`} />}
       <header className="lecteur-haut">
         <Retour compact vers={chapitre} libelle="Retour au chapitre" />
@@ -253,8 +266,8 @@ export function LecteurEtape() {
               </header>
               <Contenu html={e.html} prefixeNotes={`note:${moi?.id}:${slug}`} contexte={{ groupe, slug, vueEleve: vue.eleve }}
                 cleEtape={e.cle} figures={e.figures}
+                surQuestion={peutDemander ? demander : undefined}
                 etapes={s?.parties.flatMap((p) => p.etapes.map((x) => x.cle))} />
-              {!vue.eleve && !vue.projeter && !peutProjeter && <JeNeComprendsPas groupe={groupe} slug={slug} cle={cle} />}
               <MessageErreur erreur={erreur} />
             </section>
             {fin && <FinDeLecon fin={fin} suivante={suivante} accueil={`/classe/${groupe}/tableau`} auTest={auTest} />}
@@ -269,6 +282,9 @@ export function LecteurEtape() {
           </>
         )}
       </main>
+      {e && !fin && peutDemander && (questionPour?.cle === cle
+        ? <PanneauQuestion groupe={groupe} slug={slug} cle={cle} titre={e.titre} repere={questionPour.repere} fermer={() => setQuestionPour(null)} />
+        : <button type="button" className="bouton-question" onClick={() => demander(repereVisible())}><Pictogramme nom="question" /> Une question ?</button>)}
     </div>
   )
 }

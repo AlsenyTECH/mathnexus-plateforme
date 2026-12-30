@@ -5,8 +5,8 @@
 #   - seul « web » (Caddy) publie des ports, et seulement 80 et 443 : Docker ouvre les ports publiés
 #     en passant avant le pare-feu UFW, donc un port publié par erreur serait ouvert sur Internet ;
 #   - chaque donnée qui doit survivre vit dans un volume nommé (base, Redis, fichiers des devoirs, certificats) ;
-#   - les fichiers des devoirs (photos de copies, sujets) ne sont montés que dans « api » : Caddy ne peut pas
-#     les servir, seule l'API les lit, après vérification des droits ;
+#   - les fichiers des devoirs (photos de copies, sujets) ne sont montés que dans « api » et « worker » : Caddy ne
+#     peut pas les servir, seule l'API les donne, après vérification des droits ;
 #   - tout redémarre seul après un redémarrage du serveur ; les journaux ont une taille limitée.
 # Essai local : DOMAINE=:80, PORT_HTTP=8080 dans .env → http://localhost:8080
 
@@ -81,16 +81,20 @@ services:
       redis:
         condition: service_healthy
 
-  # Lot 6 : Celery. Même image que l'API ; ni ports, ni volume des fichiers (les tâches n'y touchent pas).
+  # Lot 6 : Celery. Même image que l'API ; aucun port. Le worker monte les fichiers depuis le lot 51
+  # (il lit la photo d'une question pour le hibou, et la nuit il efface les vieux vocaux) ; beat, non.
   # worker : exécute les tâches ; beat : le réveil qui les dépose à heure fixe (un seul beat, sinon tout serait double).
   worker:
     <<: *commun
     build: ./backend
-    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "4"]
     env_file: .env
     environment:
       DATABASE_URL: postgres://mathnexus:${POSTGRES_PASSWORD}@db:5432/mathnexus
       REDIS_URL: redis://redis:6379/0
+      FICHIERS_RACINE: /app/fichiers
+    volumes:
+      - fichiers:/app/fichiers
     depends_on:
       api:
         condition: service_healthy

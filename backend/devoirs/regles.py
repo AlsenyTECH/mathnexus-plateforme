@@ -14,7 +14,7 @@ from organisations.acces import groupes_comme_eleve, groupes_enseignes
 from organisations.models import Inscription
 from progression.models import Progression
 
-from .models import Devoir
+from .models import Devoir, Rendu
 
 
 def devoirs_de_l_eleve(utilisateur):
@@ -109,3 +109,10 @@ def sujet_visible(devoir, rendu, maintenant=None):
     if rendu is not None and (rendu.commence_le or rendu.corrige_le):
         return True
     return devoir.en_retard(maintenant or timezone.now())
+
+
+def devoir_chronometre_en_cours(eleve, maintenant=None):
+    """Un devoir chronométré commencé, pas rendu, dont le temps court encore (lot 51 : le hibou se tait)."""
+    maintenant = maintenant or timezone.now()
+    en_cours = Rendu.objects.filter(eleve=eleve, commence_le__isnull=False, rendu_le__isnull=True, devoir__duree_min__isnull=False)
+    return any(r.commence_le + timedelta(minutes=r.devoir.duree_min) > maintenant for r in en_cours.select_related("devoir"))

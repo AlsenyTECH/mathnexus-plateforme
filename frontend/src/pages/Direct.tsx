@@ -103,7 +103,7 @@ export function JeNeComprendsPas({ groupe, slug, cle }: { groupe: string; slug: 
       setEtat('')
     }
   }
-  if (etat === 'envoye') return <p className="succes" role="status">C’est envoyé : ton prof verra ta question.</p>
+  if (etat === 'envoye') return <p className="succes" role="status">C’est envoyé. Tu retrouveras ta question et sa réponse dans « Mes questions », sur ton accueil.</p>
   return (
     <div className="jncp">
       {!ouvert ? <button type="button" className="btn ghost petit" onClick={() => setOuvert(true)}>Je suis bloqué, demander au prof</button> : (

@@ -14,6 +14,7 @@ from contenus.vues import _contexte
 from organisations.acces import groupes_enseignes, groupes_visibles
 from suivi.vues import _eleves
 
+from .conversations import clore, creer, questions_du_prof, rouvrir
 from .models import Presence, QuestionEclair, QuestionEleve, ReponseEclair, Seance
 from .questions import questions_ouvertes_pour
 
@@ -195,8 +196,7 @@ class JeNeComprendsPas(APIView):
             return Response(status=status.HTTP_404_NOT_FOUND)
         v = _Signal(data=request.data)
         v.is_valid(raise_exception=True)
-        q = QuestionEleve.objects.create(groupe=groupe, parcours=rattachement.parcours, cle_etape=cle,
-                                         eleve=request.user, texte=v.validated_data.get("texte", "").strip())
+        q = creer(request.user, groupe, rattachement.parcours, etape, texte=v.validated_data.get("texte", "").strip())
         return Response({"id": str(q.id)}, status=status.HTTP_201_CREATED)
 
 
@@ -207,8 +207,9 @@ class QuestionsEleves(APIView):
 
 
 class DetailQuestionEleve(APIView):
+    """L'ancien « Vu » (lot 15), encore appelé par une application restée en cache."""
+
     def patch(self, request, pk):
-        q = get_object_or_404(QuestionEleve, pk=pk, groupe__in=groupes_enseignes(request.user))
-        q.resolue_le = timezone.now() if request.data.get("resolue") else None
-        q.save(update_fields=["resolue_le"])
+        q = get_object_or_404(questions_du_prof(request.user), pk=pk)
+        clore(q) if request.data.get("resolue") else rouvrir(q)
         return Response({"resolue": q.resolue_le is not None})

@@ -88,12 +88,15 @@ def creer_rappels():
 @shared_task
 @journalisee
 def menage():
-    """Essais des profs (vue élève) de plus d'un jour, rappels lus de plus de 30 jours, présences des séances finies."""
+    """Essais des profs (vue élève) de plus d'un jour, rappels lus de plus de 30 jours, présences des séances finies,
+    vocaux des questions closes depuis six mois (lot 50 : ce sont des voix de mineurs)."""
     from evaluations.models import Tentative
+    from seances.conversations import effacer_vieux_vocaux
     from seances.models import Presence
 
     maintenant = timezone.now()
     essais, _ = Tentative.objects.filter(essai=True, commencee_le__lt=maintenant - timedelta(days=1)).delete()
     rappels, _ = Rappel.objects.filter(Q(lu_le__lt=maintenant - timedelta(days=30)) | Q(cree_le__lt=maintenant - timedelta(days=90))).delete()
     presences, _ = Presence.objects.filter(seance__fin__isnull=False).delete()
-    return f"essais : {essais}, rappels : {rappels}, présences : {presences}"
+    vocaux = effacer_vieux_vocaux(maintenant)
+    return f"essais : {essais}, rappels : {rappels}, présences : {presences}, vocaux : {vocaux}"

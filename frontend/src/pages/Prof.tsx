@@ -45,7 +45,7 @@ export function MesClasses() {
       </section>
       {a.chargement && <Chargement lignes={1} />}
       <MessageErreur erreur={a.erreur ?? g.erreur} onReessayer={() => { a.recharger(); g.recharger() }} />
-      {d && <VueAujourdhui a={d} resoudre={(id) => void api.patch(`questions-eleves/${id}/`, { resolue: true }).then(a.recharger)} />}
+      {d && <VueAujourdhui a={d} />}
       <ResumeSuivi base="/prof/suivi" />
       <ACorriger />
       <section className="section-accueil" aria-labelledby="titre-classes">

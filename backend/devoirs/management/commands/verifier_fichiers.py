@@ -15,6 +15,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from devoirs.models import PieceJointe, Photo
 from devoirs.stockage import stockage_prive
+from seances.models import PieceQuestion
 
 
 def _fichiers_du_disque(racine):
@@ -35,7 +36,7 @@ class Command(BaseCommand):
         sur_disque = _fichiers_du_disque(stockage.location)
         cites, verifies, problemes = set(), 0, []
 
-        for modele in (Photo, PieceJointe):
+        for modele in (Photo, PieceJointe, PieceQuestion):
             for id_ in modele.objects.filter(fichier="").values_list("id", flat=True):
                 problemes.append(f"{modele.__name__} {id_} : aucun fichier")
             for id_, nom, taille in modele.objects.exclude(fichier="").values_list("id", "fichier", "taille"):

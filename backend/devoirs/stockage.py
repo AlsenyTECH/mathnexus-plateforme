@@ -50,3 +50,8 @@ def chemin_copie(instance, _nom_envoye):
 
 def chemin_sujet(instance, _nom_envoye):
     return f"sujets/{uuid.uuid4().hex}"
+
+
+def chemin_question(instance, _nom_envoye):
+    """Lot 50 : photos et vocaux des questions d'élèves."""
+    return f"questions/{uuid.uuid4().hex}"

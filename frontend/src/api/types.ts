@@ -485,7 +485,32 @@ export interface AujourdhuiDonnees {
   copies: number
   classes: { id: string; nom: string; copies: number; eleves: number }[]
   decroches: { eleve: string; nom: string; classe: string; groupe: string; derniere_activite: string | null }[]
-  questions: { id: string; groupe: string; classe: string; eleve: string; etape_titre: string; texte: string; parcours: string; cle_etape: string; cree_le: string }[]
+  questions: QuestionRecue[]
+}
+
+/** Lots 50 et 51 : la question d'un élève, avec l'endroit de la leçon dont elle parle, et sa conversation. */
+export interface QuestionRecue {
+  id: string; groupe: string; classe: string
+  /** Absent quand l'élève lit sa propre question. */
+  eleve?: string
+  parcours: string; parcours_titre: string; cle_etape: string; etape_titre: string
+  cible: 'lecon' | 'section' | 'exercice'; cible_titre: string
+  texte: string; etat: 'attente' | 'hibou' | 'repondu' | 'compris' | 'close'
+  pour_prof: boolean; cree_le: string; active_le: string; non_lus: number
+}
+export interface MessageFil {
+  id: string; auteur: 'eleve' | 'prof' | 'hibou'; texte: string; cree_le: string; fausse: boolean
+  pieces: { id: string; type: 'photo' | 'vocal'; duree_s: number | null; url: string }[]
+}
+export interface QuestionComplete extends QuestionRecue {
+  extrait: string; repere: number; lecon_disponible: boolean; messages: MessageFil[]
+  hibou: { reflechit: boolean; conseille_prof: boolean; erreur: boolean }
+  reponse_exercice: { texte: string; juste: boolean | null; le: string } | null
+}
+export interface LeconQuestions {
+  reperes: { n: number; type: 'section' | 'exercice'; titre: string }[]
+  questions: QuestionRecue[]
+  hibou: { visible: boolean; raison: string | null; reste: number }
 }
 
 /** Lot 15 : séance en direct. */
@@ -517,7 +542,7 @@ export interface EtatDirect {
 }
 
 /** Lot 6 : un rappel de l'élève. */
-export interface Rappel { id: string; type: 'devoir' | 'revision'; texte: string; lien: string; cree_le: string; lu: boolean }
+export interface Rappel { id: string; type: 'devoir' | 'revision' | 'question'; texte: string; lien: string; cree_le: string; lu: boolean }
 
 // --- Lot 19 : profs affectés à une matière dans une classe ---------------------------------
 export interface Affectation { id: string; groupe: string; groupe_nom: string; matiere: number; matiere_nom: string }

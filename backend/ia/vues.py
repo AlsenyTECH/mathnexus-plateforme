@@ -11,8 +11,8 @@ from comptes.permissions import EstAdmin
 from devoirs.models import Photo
 from devoirs.vues import _devoir_et_eleve
 
-from . import fournisseur
-from .models import AccordIA, PropositionIA
+from . import fournisseur, hibou
+from .models import AccordHibou, AccordIA, PropositionIA
 
 
 def _etat(request, devoir, eleve):
@@ -92,3 +92,29 @@ class AccordEleve(APIView):
             PropositionIA.objects.filter(rendu__eleve=eleve).delete()
             JournalAudit.noter(request, "ia_accord_retire", eleve.id)
         return Response({"accord": False})
+
+
+class AccordHibouEleve(APIView):
+    """Lot 51 : l'admin note (ou retire) l'accord pour que l'élève pose ses questions au hibou. Retirer l'accord ferme
+    le hibou tout de suite ; les conversations déjà tenues restent lisibles (l'élève et le prof s'en servent)."""
+
+    permission_classes = [EstAdmin]
+
+    def _etat(self, eleve):
+        accord = AccordHibou.objects.filter(eleve=eleve).first()
+        return Response({"accord": accord is not None, "donne_le": accord.donne_le if accord else None, "active": hibou.actif()})
+
+    def get(self, request, pk):
+        return self._etat(get_object_or_404(Utilisateur, pk=pk))
+
+    def post(self, request, pk):
+        eleve = get_object_or_404(Utilisateur, pk=pk)
+        if AccordHibou.objects.get_or_create(eleve=eleve, defaults={"note_par": request.user})[1]:
+            JournalAudit.noter(request, "hibou_accord_note", eleve.id)
+        return self._etat(eleve)
+
+    def delete(self, request, pk):
+        eleve = get_object_or_404(Utilisateur, pk=pk)
+        if AccordHibou.objects.filter(eleve=eleve).delete()[0]:
+            JournalAudit.noter(request, "hibou_accord_retire", eleve.id)
+        return self._etat(eleve)

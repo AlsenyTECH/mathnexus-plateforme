@@ -23,6 +23,7 @@ from systeme import vues as sy
 from ressources import vues as rs
 from ressources import banque as bq
 from seances import vues as se
+from seances import vues_questions as sq
 
 api = [
     # Santé (moniteur de disponibilité) et erreurs du navigateur (lot 1g)
@@ -133,6 +134,15 @@ api = [
     path("groupes/<uuid:pk>/parcours/<slug:slug>/etapes/<slug:cle>/je-ne-comprends-pas/", se.JeNeComprendsPas.as_view()),
     path("groupes/<uuid:pk>/questions-eleves/", se.QuestionsEleves.as_view()),
     path("questions-eleves/<uuid:pk>/", se.DetailQuestionEleve.as_view()),
+    # Lots 50 et 51 : la question dans son contexte, la conversation avec le prof ou le hibou
+    path("groupes/<uuid:pk>/parcours/<slug:slug>/etapes/<slug:cle>/questions/", sq.QuestionsDeLaLecon.as_view()),
+    path("groupes/<uuid:pk>/mes-questions/", sq.MesQuestions.as_view()),
+    path("questions/", sq.QuestionsRecues.as_view()),
+    path("questions/<uuid:pk>/", sq.DetailQuestion.as_view()),
+    path("questions/<uuid:pk>/messages/", sq.MessagesQuestion.as_view()),
+    path("questions/<uuid:pk>/relancer/", sq.RelancerHibou.as_view()),
+    path("pieces-question/<uuid:pk>/", sq.DetailPieceQuestion.as_view()),
+    path("admin/eleves/<uuid:pk>/accord-hibou/", ia.AccordHibouEleve.as_view()),
     # Vitrine publique
     path("public/parcours/<slug:slug>/etapes/<slug:cle>/", ct.EtapePublique.as_view()),
     # Administration

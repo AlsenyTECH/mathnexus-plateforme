@@ -7,7 +7,7 @@ import { matchPath } from 'react-router-dom'
 import type { Session, Utilisateur } from './api/types'
 
 export type Espace = 'eleve' | 'etudes' | 'prof' | 'admin' | 'compte'
-export type Icone = 'accueil' | 'cours' | 'carnet' | 'moi' | 'classes' | 'banque' | 'comptes' | 'parcours' | 'videos' | 'securite' | 'profil' | 'aujourdhui' | 'bibliotheque' | 'suivi'
+export type Icone = 'accueil' | 'cours' | 'carnet' | 'moi' | 'classes' | 'banque' | 'comptes' | 'parcours' | 'videos' | 'securite' | 'profil' | 'aujourdhui' | 'bibliotheque' | 'suivi' | 'question'
 
 export interface Lien {
   vers: string
@@ -65,6 +65,7 @@ export function liensPour(espace: Espace, chemin: string, classe: string | null 
   if (espace === 'prof') {
     return [
       { vers: '/prof', libelle: 'Accueil', icone: 'accueil' },
+      { vers: '/prof/questions', libelle: 'Questions', icone: 'question' },  // lot 50
       { vers: '/prof/suivi', libelle: 'Suivi', icone: 'suivi' },  // lot 47
       { vers: '/prof/bibliotheque', libelle: 'Bibliothèque', icone: 'bibliotheque' },
       { vers: '/prof/banque', libelle: "Banque d'exercices", icone: 'banque' },
@@ -99,7 +100,7 @@ export function espacesPour(u: Pick<Utilisateur, 'est_admin' | 'enseigne' | 'cla
 /** Le lien actif : le plus long qui correspond à l'adresse (« /prof/banque » plutôt que « /prof »). */
 export function lienActif(liens: Lien[], chemin: string): string | null {
   if (chemin.startsWith('/compte/')) return liens.find((l) => l.vers === '/compte/profil')?.vers ?? null
-  if (/^\/classe\/[^/]+\/(progres|devoirs)(\/|$)/.test(chemin)) return liens.find((l) => l.icone === 'accueil')?.vers ?? null
+  if (/^\/classe\/[^/]+\/(progres|devoirs|questions)(\/|$)/.test(chemin)) return liens.find((l) => l.icone === 'accueil')?.vers ?? null
   const candidats = liens.filter((l) => (l.exact ? chemin === l.vers : chemin === l.vers || chemin.startsWith(`${l.vers}/`)))
   candidats.sort((a, b) => b.vers.length - a.vers.length)
   return candidats[0]?.vers ?? null
