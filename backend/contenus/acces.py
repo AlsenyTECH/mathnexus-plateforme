@@ -8,7 +8,7 @@ Une étape est lisible par un élève si :
 
 Le prof du groupe et l'admin lisent tout, y compris les étapes pas encore ouvertes.
 """
-from organisations.acces import enseigne_matiere, groupes_enseignes, groupes_visibles
+from organisations.acces import enseigne_matiere, groupes_comme_eleve, groupes_enseignes, groupes_visibles
 
 from .models import Etape, Rattachement
 
@@ -27,6 +27,15 @@ def est_prof_ou_admin(utilisateur, groupe, parcours=None):
     if not groupes_enseignes(utilisateur).filter(pk=groupe.pk).exists():
         return False
     return parcours is None or enseigne_matiere(utilisateur, groupe, parcours.matiere_id)
+
+
+def travail_enregistre(utilisateur, groupe, parcours=None):
+    """Lot 49 : ce que fait ce compte ici est-il gardé (leçons, exercices, tests) ? Oui pour un élève de la classe,
+    même s'il est aussi admin (« Mes études ») ; non pour un prof ou un admin qui essaie. Le droit de tout lire
+    (est_prof_ou_admin) est une autre question : il ne dit rien du travail."""
+    if groupes_comme_eleve(utilisateur).filter(pk=groupe.pk).exists():
+        return True
+    return not est_prof_ou_admin(utilisateur, groupe, parcours)
 
 
 def rattachements_lisibles(utilisateur, groupe):

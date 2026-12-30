@@ -207,7 +207,7 @@ export function PageChapitre() {
   const vue = useVue()
   const s = useDonnees(() => api.get<Sommaire>(`groupes/${groupe}/parcours/${slug}/${vue.eleve ? '?vue=eleve' : ''}`), [groupe, slug, vue.eleve])
   const series = useDonnees(() => api.get<Serie[]>(`groupes/${groupe}/parcours/${slug}/series/`), [groupe, slug])
-  const evals = useDonnees(() => api.get<EvaluationChapitre[]>(`groupes/${groupe}/parcours/${slug}/evaluations-chapitre/`), [groupe, slug])
+  const evals = useDonnees(() => api.get<EvaluationChapitre[]>(`groupes/${groupe}/parcours/${slug}/evaluations-chapitre/${vue.eleve ? '?vue=eleve' : ''}`), [groupe, slug, vue.eleve])
   const devoirs = useDonnees(() => api.get<DevoirEleve[]>(`mes-devoirs/?groupe=${groupe}`), [groupe])
   const ressources = useDonnees(() => api.get<RessourceDoc[]>(`groupes/${groupe}/ressources/?parcours=${slug}`), [groupe, slug])
   const erreur = s.erreur ?? series.erreur ?? evals.erreur
