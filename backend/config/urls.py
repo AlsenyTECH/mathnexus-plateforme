@@ -18,6 +18,7 @@ from suivi import parcours as sp
 from comptes import vues_totp as ct2
 from contenus import vues_videos as vv
 from suivi import outils as so
+from suivi import eleves as sl
 from systeme import vues as sy
 from ressources import vues as rs
 from ressources import banque as bq
@@ -100,6 +101,8 @@ api = [
     path("tableau-eleve/", tb.TableauEleve.as_view()),
     path("groupes/<uuid:pk>/tableau-prof/", tb.TableauProf.as_view()),
     path("groupes/<uuid:pk>/parcours/<slug:slug>/suivi/", sp.SuiviParcours.as_view()),
+    path("suivi-eleves/", sl.SuiviEleves.as_view()),  # lot 47
+    path("suivi-eleves/<uuid:pk>/", sl.JournalEleve.as_view()),
     path("aujourdhui/", tb.Aujourdhui.as_view()),
     path("groupes/<uuid:pk>/notes/<str:type>/", so.ExporterNotes.as_view()),
     path("groupes/<uuid:pk>/objectif/", so.ObjectifSemaine.as_view()),

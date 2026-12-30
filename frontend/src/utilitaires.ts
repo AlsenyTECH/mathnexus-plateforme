@@ -102,7 +102,9 @@ export function adresse(chemin: string): string {
 /** « il y a 3 j », « aujourd'hui »… pour une dernière activité. */
 export function depuis(iso: string | null): string {
   if (!iso) return 'jamais'
-  const jours = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  // Lot 47 : des jours du calendrier, pas des tranches de 24 h (hier soir n'est pas « aujourd'hui »).
+  const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const jours = Math.round((minuit(new Date()) - minuit(new Date(iso))) / 86_400_000)
   if (jours <= 0) return "aujourd'hui"
   if (jours === 1) return 'hier'
   return `il y a ${jours} j`

@@ -10,6 +10,8 @@ describe('outils de la V1', () => {
   it('dit depuis quand', () => {
     expect(depuis(null)).toBe('jamais')
     expect(depuis(new Date().toISOString())).toBe("aujourd'hui")
-    expect(depuis(new Date(Date.now() - 3 * 86_400_000 - 1000).toISOString())).toBe('il y a 3 j')
+    expect(depuis(new Date(Date.now() - 3 * 86_400_000).toISOString())).toBe('il y a 3 j')
+    const hierSoir = new Date(); hierSoir.setDate(hierSoir.getDate() - 1); hierSoir.setHours(23, 59)
+    expect(depuis(hierSoir.toISOString())).toBe('hier')   // même une minute après minuit
   })
 })
