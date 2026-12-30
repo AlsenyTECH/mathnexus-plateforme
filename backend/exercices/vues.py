@@ -5,7 +5,8 @@ Sécurité :
   version publiée, étape ouverte et accessible) : contenus.vues._contexte et contenus.acces.etat_etape ;
 - avant la réponse de l'élève : énoncé, choix, nombre d'indices — jamais la bonne réponse, les retours,
   le barème ni la correction (test_rien_de_la_correction_avant_la_reponse) ;
-- un prof (ou l'admin) voit la correction sans rien enregistrer : il n'a ni réponses ni révisions.
+- un prof (ou l'admin) voit la correction sans rien enregistrer : il n'a ni réponses ni révisions, sauf dans une
+  classe où il est lui-même élève (« Mes études », contenus.vues.garde_trace).
 """
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -14,7 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from contenus.acces import est_prof_ou_admin, etat_etape
-from contenus.vues import _contexte, vue_privilegiee
+from contenus.vues import _contexte, garde_trace, vue_privilegiee
 from django.http import Http404
 from organisations.acces import groupes_visibles
 
@@ -81,7 +82,7 @@ class RepondreExercice(APIView):
             donnee, juste = regles.corriger(x, request.data if isinstance(request.data, dict) else {})
         except regles.ReponseInvalide as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-        if est_prof_ou_admin(request.user, groupe, rattachement.parcours):
+        if not garde_trace(request, groupe, rattachement.parcours):
             # Le prof essaie l'exercice : il reçoit la correction, rien n'est gardé.
             return Response({**regles.enonce_public(x), "repondu": True, **regles.correction(x),
                              "donnee": donnee, "juste": juste, "auto": None, "essai": True})

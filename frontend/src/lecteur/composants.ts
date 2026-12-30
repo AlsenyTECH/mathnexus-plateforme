@@ -18,14 +18,22 @@ import { nettoyer } from './nettoyage'
 export interface ContexteParcours {
   groupe: string
   slug: string
+  /** Lot 49 : « Vue élève » du prof ou de l'admin. Le serveur n'enregistre rien, même dans une classe où il est élève. */
+  vueEleve?: boolean
+}
+
+/** À ajouter aux adresses des exercices et des tests. */
+export function suffixeEssai(contexte: ContexteParcours): string {
+  return contexte.vueEleve ? '?vue=eleve' : ''
 }
 
 /** Les services de l'évaluation, branchés sur l'API Django (réponses gardées sur le serveur). */
 export function servicesEvaluation(contexte: ContexteParcours, rendre: (el: HTMLElement) => void): Services {
   const base = `groupes/${contexte.groupe}/parcours/${contexte.slug}/evaluations`
+  const essai = suffixeEssai(contexte)
   return {
-    charger: (cle) => api.get(`${base}/${cle}/`),
-    commencer: (cle) => api.post(`${base}/${cle}/tentatives/`),
+    charger: (cle) => api.get(`${base}/${cle}/${essai}`),
+    commencer: (cle) => api.post(`${base}/${cle}/tentatives/${essai}`),
     reprendre: (id) => api.get(`tentatives/${id}/`),
     repondre: (id, question, choix, temps_ms) => api.put(`tentatives/${id}/reponses/${question}/`, { choix, temps_ms }),
     terminer: (id, temps) => api.post(`tentatives/${id}/terminer/`, { temps }),

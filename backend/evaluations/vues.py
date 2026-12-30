@@ -15,7 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from contenus.acces import etat_etape
-from contenus.vues import _contexte
+from contenus.vues import _contexte, garde_trace
 from organisations.acces import groupes_visibles
 
 from . import carnet as regles_carnet
@@ -78,7 +78,8 @@ def etat_tentative(t, maintenant=None):
 
 
 def _evaluation_accessible(request, pk, slug, cle):
-    """L'évaluation publiée, si l'étape qui la contient est lisible par ce compte ; 404 ou 403 sinon."""
+    """L'évaluation publiée, si l'étape qui la contient est lisible par ce compte ; 404 ou 403 sinon.
+    Renvoie aussi `essai` (lot 49) : vrai si ce que fait le compte ici n'est pas gardé."""
     groupe, rattachement, version = _contexte(request, pk, slug)
     evaluation = get_object_or_404(
         Evaluation.objects.select_related("etape", "version__parcours"), version=version, cle=cle
@@ -86,7 +87,7 @@ def _evaluation_accessible(request, pk, slug, cle):
     _, accessible, raison = etat_etape(request.user, groupe, rattachement, evaluation.etape)
     if not accessible:
         raise PermissionDenied({"detail": MESSAGES_REFUS[raison], "raison": raison})
-    return groupe, evaluation
+    return groupe, evaluation, not garde_trace(request, groupe, rattachement.parcours)
 
 
 def _ma_tentative(request, tentative_id):
@@ -103,9 +104,9 @@ class DetailEvaluation(APIView):
     """Présentation de l'évaluation (sans les questions) et les tentatives de l'élève."""
 
     def get(self, request, pk, slug, cle):
-        groupe, evaluation = _evaluation_accessible(request, pk, slug, cle)
+        groupe, evaluation, essai = _evaluation_accessible(request, pk, slug, cle)
         les_miennes = Tentative.objects.filter(
-            utilisateur=request.user, groupe=groupe, parcours=evaluation.version.parcours, cle_evaluation=cle
+            utilisateur=request.user, groupe=groupe, parcours=evaluation.version.parcours, cle_evaluation=cle, essai=essai
         ).select_related("evaluation")
         for t in les_miennes.filter(terminee_le__isnull=True):
             regles.clore_si_echue(t)  # une tentative dont le temps est écoulé se termine ici
@@ -120,8 +121,8 @@ class DetailEvaluation(APIView):
 
 class CommencerTentative(APIView):
     def post(self, request, pk, slug, cle):
-        groupe, evaluation = _evaluation_accessible(request, pk, slug, cle)
-        tentative, creee = regles.commencer(request.user, groupe, evaluation)
+        groupe, evaluation, essai = _evaluation_accessible(request, pk, slug, cle)
+        tentative, creee = regles.commencer(request.user, groupe, evaluation, essai=essai)
         return Response(etat_tentative(tentative), status=status.HTTP_201_CREATED if creee else status.HTTP_200_OK)
 
 
@@ -232,7 +233,6 @@ class EvaluationsDuChapitre(APIView):
 
     def get(self, request, pk, slug):
         from contenus.acces import est_prof_ou_admin, etat_etape
-        from contenus.vues import _contexte
 
         groupe, rattachement, version = _contexte(request, pk, slug)
         if version is None:
@@ -241,6 +241,7 @@ class EvaluationsDuChapitre(APIView):
         cles_ouvertes = rattachement.cles_ouvertes()
         tentatives = {}
         for t in Tentative.objects.filter(utilisateur=request.user, groupe=groupe, parcours=rattachement.parcours,
+                                          essai=not garde_trace(request, groupe, rattachement.parcours),
                                           terminee_le__isnull=False):
             meilleur, n = tentatives.get(t.cle_evaluation, (None, 0))
             if meilleur is None or (t.score or 0) > (meilleur.score or 0):
