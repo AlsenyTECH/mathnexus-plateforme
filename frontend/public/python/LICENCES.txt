@@ -1,0 +1,3 @@
+Pyodide 0.26.4 (Python 3.12 pour le navigateur) : licence MPL 2.0, sources sur https://github.com/pyodide/pyodide
+Python et sa bibliothèque standard : licence PSF, https://docs.python.org/3/license.html
+Fichiers copiés sans modification.

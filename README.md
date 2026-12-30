@@ -40,7 +40,7 @@ disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 
 | Application | React + TypeScript (Vite) : connexion, inscription avec code de classe, attente, redirection ; tableau de bord de classe, sommaire, lecteur d'étape au style cahier (formules KaTeX, graphiques interactifs et évaluations chronométrées repris des parcours d'origine) ; espace prof (progression, ouverture des étapes) ; admin (comptes en attente, classes et codes, import de listes, contenus et publication) |
 | Front | Pages prof, admin et lecteur chargées à la demande (88 Ko compressés pour entrer) ; contenu nettoyé par DOMPurify en plus du contrôle serveur ; composant évaluation partagé avec le moteur (`src/partages/`) ; style des blocs du moteur (`style/blocs.css`) ; 34 tests Vitest |
-| Bout en bout | `frontend/e2e/scenario.mjs` déroule dans Chrome le parcours complet élève → admin → prof sur les vrais parcours, y compris sur la version de production avec la CSP de Caddy ; `frontend/e2e/evaluation.mjs` passe une évaluation (reprise, correction, chronomètre) ; `frontend/e2e/devoirs.mjs` et `frontend/e2e/v1.mjs` déroulent les devoirs et la V1 complète (comptes d'essai décrits en tête de chaque script) |
+| Bout en bout | `frontend/e2e/scenario.mjs` déroule dans Chrome le parcours complet élève → admin → prof sur les vrais parcours, y compris sur la version de production avec la CSP de Caddy ; `frontend/e2e/evaluation.mjs` passe une évaluation (reprise, correction, chronomètre) ; `frontend/e2e/atelier-python.mjs` essaie l'atelier Python et attaque son cadre isolé (derrière Caddy) ; `frontend/e2e/devoirs.mjs` et `frontend/e2e/v1.mjs` déroulent les devoirs et la V1 complète (comptes d'essai décrits en tête de chaque script) |
 
 À venir : fin de la mise sur serveur (bascule du domaine, surveillance), Celery et Redis, vidéos protégées
 (Bunny Stream), tableau des résultats d'évaluation pour le prof hors de l'admin Django, application installable hors
@@ -68,6 +68,7 @@ Essayer les évaluations en local (développement seulement) :
 python manage.py preparer_demo        # classe « Démo évaluations », parcours d'essai, un élève (mot de passe affiché)
 python manage.py paquet_exemple /tmp/exemple-format2.zip   # le paquet d'essai au format 2, seul
 python manage.py paquet_exemple --format4 /tmp/exemple-format4.zip   # format 4 : exercices suivis, graphique, construction
+python manage.py paquet_exemple --format5 /tmp/exemple-format5.zip   # format 5 : atelier Python
 python manage.py preparer_essai_v1    # comptes d'essai de e2e/v1.mjs (ligne MDP_…=… GROUPE_DEMO=… à mettre devant node)
 ```
 
@@ -214,7 +215,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST devoirs/<id>/eleves/<eleve>/ia/proposer/` | prof de la classe ; 503 si éteinte, 409 sans accord, sans barème ou au plafond du jour | Proposition `{points, commentaire, erreurs, illisible}` ; n'écrit rien dans la copie |
 | `GET, POST, DELETE admin/eleves/<id>/accord-ia/` | admin | Noter ou retirer l'accord (des parents) ; le retrait efface les propositions gardées |
 | `GET groupes/<id>/parcours/<slug>/etapes/<cle>/exercices/` | classe (étape accessible) | Lot 26 : exercices de l'étape ; la correction seulement pour ceux déjà faits |
-| `POST groupes/<id>/parcours/<slug>/exercices/<cle>/reponse/` | classe | Répondre `{choix}`, `{nombre}`, `{fait: true}` ou `{reussie}` (+ `indices_vus`) → correction ; prof ou admin qui n'est pas élève de la classe : essai sans trace |
+| `POST groupes/<id>/parcours/<slug>/exercices/<cle>/reponse/` | classe | Répondre `{choix}`, `{nombre}`, `{fait: true}` `{reussie}` ou, pour un programme, `{reussie, code, essais}` (+ `indices_vus`) → correction ; prof ou admin qui n'est pas élève de la classe : essai sans trace |
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/indice/` | classe | L'indice `{numero}` |
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/auto-evaluation/` | élève | Rédaction : `{niveau: tout, partie, rien}`, une fois par essai |
 | `GET groupes/<id>/exercices-a-revoir/` | classe | Exercices à refaire aujourd'hui (1, 3, 7, 30 jours) |

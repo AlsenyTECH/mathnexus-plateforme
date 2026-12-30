@@ -3,6 +3,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from contenus.paquet import CODE_MAX
+
 from .models import Exercice, ReponseExercice, Revision
 
 INTERVALLES_JOURS = (1, 3, 7, 30)   # après 1, 2, 3, 4 réussites de suite
@@ -22,6 +24,10 @@ def enonce_public(x):
         reponse = {"type": "nombre", "unite": r.get("unite", "")}
     elif x.type == Exercice.Type.CONSTRUCTION:
         reponse = {"type": "construction", "construction": r["construction"]}
+    elif x.type == Exercice.Type.PROGRAMME:
+        # Les essais partent avec l'énoncé : c'est le navigateur qui les lance (rien de secret, c'est de l'entraînement).
+        # Le programme corrigé, lui, est dans `correction` : il attend une réponse, comme partout.
+        reponse = {c: r[c] for c in ("type", "depart", "entrees", "cas", "exige", "interdit")}
     else:
         reponse = {"type": "redaction"}
     return {
@@ -68,6 +74,18 @@ def corriger(x, corps):
         if not isinstance(corps.get("reussie"), bool):
             raise ReponseInvalide("Vérifie d'abord ta construction.")
         return None, corps["reussie"]
+    if x.type == Exercice.Type.PROGRAMME:
+        # Même règle : le serveur n'exécute jamais le code d'un élève. Il garde le programme (un texte) et le verdict.
+        code, essais = corps.get("code"), corps.get("essais", 1)
+        if not isinstance(corps.get("reussie"), bool):
+            raise ReponseInvalide("Teste d'abord ton programme.")
+        if not isinstance(code, str) or len(code) > CODE_MAX:
+            raise ReponseInvalide(f"Ton programme est trop long : {CODE_MAX} caractères au plus.")
+        if any(c == "\0" or "\ud800" <= c <= "\udfff" for c in code):   # PostgreSQL ne sait pas les écrire
+            raise ReponseInvalide("Ton programme contient un caractère illisible.")
+        if isinstance(essais, bool) or not isinstance(essais, int):
+            essais = 1
+        return {"code": code, "essais": min(max(essais, 1), 999)}, corps["reussie"]
     if corps.get("fait") is not True:
         raise ReponseInvalide("Rédige ta réponse sur ta feuille, puis dis que tu as fini.")
     return None, None   # rédaction : l'élève s'évalue ensuite au barème
