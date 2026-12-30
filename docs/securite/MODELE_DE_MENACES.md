@@ -42,6 +42,7 @@ Hors champ V1 : attaquant qui contrôle l'hébergeur ou le poste d'Alseny.
 | S4 | Partage d'un compte | 2 appareils au plus, les plus anciens déconnectés | `test_au_plus_deux_appareils_par_compte` |
 | T1 | Score d'évaluation modifié par le client | Score, échéance et temps calculés par le serveur | `test_rien_de_la_correction_avant_la_fin` |
 | T2 | Paquet piégé (script, `on…`, `javascript:`) | Contrôle à l'import (`paquet.py`) **et** DOMPurify à l'affichage ; CSP `default-src 'self'` | `contenus/tests` |
+| T2 bis | Code Python hostile dans un atelier (lot 48), écrit par l'élève ou collé | Exécuté dans le navigateur seulement, dans un cadre `sandbox="allow-scripts"` : origine à part, aucun réseau, fil arrêté après 10 s. Le verdict vient du navigateur : un élève peut tricher pour lui-même (accepté, entraînement) | `atelier-python.test.ts`, `e2e/atelier-python.mjs` |
 | T3 | Formule injectée dans l'export des notes (CSV/Excel) | Cellules `= + - @` préfixées | `test_export_csv` |
 | R1 | Action sensible niée | Journal d'audit (validation, rôles, exports, TOTP, suppression) | tests par action |
 | I1 | Élève qui lit les données d'une autre classe | Périmètre unique (`organisations/acces.py`), 404 hors périmètre | un test par règle |

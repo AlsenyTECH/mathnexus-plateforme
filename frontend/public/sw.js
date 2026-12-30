@@ -3,12 +3,13 @@
    - /assets/* (noms à empreinte, jamais modifiés) : cache d'abord ;
    - /api/* et tout autre site : JAMAIS en cache (données personnelles, réponses toujours fraîches).
    Changer VERSION à chaque modification de ce fichier pour vider les anciens caches. */
-const VERSION = 'mathnexus-v6'   // v6 (lot 40) : humeurs du hibou, zéro sans barre ; v5 (lot 36) : fonds vidéo des matières ; v4 (lot 35) : le hibou en grand ; v3 (lot 31) : nouvelles polices, hibou
+const VERSION = 'mathnexus-v7'   // v7 (lot 48) : l'atelier Python hors du service worker ; v6 (lot 40) : humeurs du hibou, zéro sans barre ; v5 (lot 36) : fonds vidéo des matières ; v4 (lot 35) : le hibou en grand ; v3 (lot 31) : nouvelles polices, hibou
 const COQUILLE = ['/', '/manifest.webmanifest', '/logo.svg', '/favicon.svg', '/icone-192.png', '/icone-512.png']
 
 self.strategie = function (url, mode, methode) {
   const u = new URL(url)
   if (methode !== 'GET' || u.origin !== self.location.origin || u.pathname.startsWith('/api/') || u.pathname.startsWith('/gestion/')) return 'reseau'
+  if (u.pathname.startsWith('/python/')) return 'reseau'   // sinon le cadre isolé serait gardé comme page d'accueil hors ligne
   if (mode === 'navigate') return 'page'
   if (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/fonts/') || ['/hibou/hibou.jpg', '/hibou/hibou-fond.jpg', '/hibou/hibou-fond-petit.jpg'].includes(u.pathname) || (u.pathname.startsWith('/hibou/humeur-') && u.pathname.endsWith('.jpg')) || (u.pathname.startsWith('/fonds/') && u.pathname.endsWith('.jpg'))) return 'cache-d-abord'
   return 'reseau'

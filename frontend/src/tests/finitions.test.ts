@@ -31,6 +31,7 @@ describe('lot 9 : finitions', () => {
     expect(strategie('https://app.mathnexus.net/api/devoirs/x/rendu/', 'cors', 'POST')).toBe('reseau')
     expect(strategie('https://app.mathnexus.net/assets/index-abc.js', 'cors', 'GET')).toBe('cache-d-abord')
     expect(strategie('https://app.mathnexus.net/classe/1', 'navigate', 'GET')).toBe('page')
+    expect(strategie('https://app.mathnexus.net/python/cadre.html', 'navigate', 'GET')).toBe('reseau')
     expect(strategie('https://autre.site/x.js', 'cors', 'GET')).toBe('reseau')
     expect(Object.keys(ecouteurs).sort()).toEqual(['activate', 'fetch', 'install'])
   })

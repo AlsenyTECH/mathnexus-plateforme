@@ -29,7 +29,7 @@ def lire(m):
 
 
 def test_format_3_actuel_et_anciens_toujours_acceptes():
-    assert FORMAT_ACTUEL == 4 and FORMATS_ACCEPTES == (1, 2, 3, 4)
+    assert FORMAT_ACTUEL == 5 and FORMATS_ACCEPTES == (1, 2, 3, 4, 5)
     lu = lire(m3())
     assert (lu.theme, lu.niveau, lu.couverture) == ("Nombres complexes et géométrie", "Terminale",
                                                      {"symbole": "z = a + ib", "couleur": "#0f6e78"})

@@ -19,6 +19,9 @@ Format 4 : les exercices, les graphiques et les constructions de géométrie dev
 données (exercices/<cle>.json, graphiques/<cle>.json, constructions/<cle>.json), avec les savoir-faire
 du parcours. Un graphique décrit ses courbes par des expressions (« sqrt(x^2-4)/(x-3) ») lues par un
 petit analyseur : jamais de code exécuté.
+
+Format 5 : un exercice peut demander un programme Python. Le paquet n'apporte que des textes (code de départ, essais) ;
+la plateforme ne les exécute pas : ils tournent dans un cadre isolé du navigateur, sans réseau ni accès au compte.
 """
 import hashlib
 import io
@@ -28,8 +31,8 @@ import zipfile
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
-FORMAT_ACTUEL = 4
-FORMATS_ACCEPTES = (1, 2, 3, 4)
+FORMAT_ACTUEL = 5
+FORMATS_ACCEPTES = (1, 2, 3, 4, 5)
 CLE = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
 ACCES = {"public", "inscrit", "premium"}
 CYCLES = {"elementaire", "college", "lycee", "prepa", "universite"}
@@ -127,7 +130,7 @@ class ExerciceLu:
     figure: str           # clé d'un graphique ou d'une construction de la même étape, ou ""
     indices: list
     correction: str
-    reponse: dict         # {"type": "choix" | "nombre" | "redaction" | "construction", …} validée
+    reponse: dict         # {"type": "choix" | "nombre" | "redaction" | "construction" | "programme", …} validée
 
 
 @dataclass
@@ -780,7 +783,98 @@ def lire_construction(brut, ou, problemes):
 
 
 CHAMPS_EXERCICE = {"titre", "enonce", "niveau", "savoir_faire", "source", "figure", "indices", "correction", "reponse"}
-TYPES_REPONSE = {"choix", "nombre", "redaction", "construction"}
+TYPES_REPONSE = {"choix", "nombre", "redaction", "construction", "programme"}
+
+# --- Format 5 : l'atelier « programme » (l'élève écrit du Python, essayé dans son navigateur) -----------------------
+# Le code et les expressions Python d'un essai ne sont JAMAIS exécutés ici : ce sont des textes. Ils ne tournent que
+# dans le cadre isolé du navigateur (frontend/public/python/cadre.html).
+CODE_MAX = 20_000
+CAS_MAX = 20
+ENTREES_MAX = 100
+STRUCTURES_PYTHON = {"for", "while", "if", "def", "return", "try", "with", "class", "import"}
+NOM_PYTHON = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,59}$")
+
+
+def _code(valeur, nom, problemes, maximum=CODE_MAX, obligatoire=True):
+    """Du texte Python gardé tel quel (les espaces du début de ligne comptent)."""
+    if valeur is None and not obligatoire:
+        return ""
+    if not isinstance(valeur, str) or (obligatoire and not valeur.strip()) or len(valeur) > maximum or "\0" in valeur:
+        problemes.append(f"{nom} : texte{' obligatoire' if obligatoire else ''}, {maximum} caractères au plus")
+        return ""
+    return valeur
+
+
+def _entrees(brut, ou, problemes):
+    """Les valeurs tapées au clavier : textes d'une ligne ou nombres, rendus en textes."""
+    if brut is None:
+        return []
+    if not isinstance(brut, list) or len(brut) > ENTREES_MAX:
+        problemes.append(f"{ou} doit être une liste de {ENTREES_MAX} valeurs au plus")
+        return []
+    entrees = []
+    for v in brut:
+        if not (isinstance(v, str) or _nombre(v)) or len(str(v)) > 200 or "\n" in str(v):
+            problemes.append(f"{ou} : chaque valeur est un nombre ou un texte d'une ligne (200 caractères au plus)")
+            return []
+        entrees.append(str(v))
+    return entrees
+
+
+def _lire_cas_programme(cb, ou, problemes):
+    """Un essai : soit le programme entier avec des valeurs au clavier, soit l'appel d'une fonction de l'élève."""
+    cas = {"nom": _texte(cb.get("nom"), f"{ou} : nom", problemes, 200),
+           "attendu": _texte(cb.get("attendu"), f"{ou} : attendu", problemes, 300)}
+    if "appel" in cb:
+        _inconnus(cb, {"nom", "attendu", "appel", "vaut", "verif", "leve"}, ou, problemes)
+        cas["appel"] = _code(cb.get("appel"), f"{ou} : appel", problemes, 500)
+        controles = [c for c in ("vaut", "verif", "leve") if c in cb]
+        if len(controles) != 1:
+            problemes.append(f"{ou} : un appel se contrôle par exactement un de vaut, verif, leve")
+        for c in controles:
+            cas[c] = _code(cb[c], f"{ou} : {c}", problemes, 500)
+        if "leve" in cb and cas.get("leve") and not NOM_PYTHON.match(cas["leve"]):
+            problemes.append(f"{ou} : leve doit être le nom d'une erreur Python (ValueError…)")
+        return cas
+    _inconnus(cb, {"nom", "attendu", "entrees", "nombres", "contient", "affiche"}, ou, problemes)
+    cas["entrees"] = _entrees(cb.get("entrees"), f"{ou} : entrees", problemes)
+    if not any(c in cb for c in ("nombres", "contient", "affiche")):
+        problemes.append(f"{ou} : il faut un contrôle (nombres, contient ou affiche), ou un appel")
+    if "nombres" in cb:
+        nombres = cb["nombres"]
+        if not isinstance(nombres, list) or len(nombres) > 200 or not all(_nombre(v) for v in nombres):
+            problemes.append(f"{ou} : nombres doit être une liste de 200 nombres au plus")
+            nombres = []
+        cas["nombres"] = nombres
+    if "contient" in cb:
+        cas["contient"] = _code(cb["contient"], f"{ou} : contient", problemes, 300)
+    if "affiche" in cb:
+        if not isinstance(cb["affiche"], str) or len(cb["affiche"]) > 4000:
+            problemes.append(f"{ou} : affiche doit être un texte de 4000 caractères au plus")
+        else:
+            cas["affiche"] = cb["affiche"]
+    return cas
+
+
+def lire_programme(rb, ou, problemes):
+    """Format 5 : {type, depart, entrees, cas, exige, interdit}."""
+    _inconnus(rb, {"type", "depart", "entrees", "cas", "exige", "interdit"}, f"{ou} : reponse", problemes)
+    exige, interdit = rb.get("exige", []), rb.get("interdit", [])
+    if not isinstance(exige, list) or not all(isinstance(m, str) and m in STRUCTURES_PYTHON for m in exige):
+        problemes.append(f"{ou} : reponse.exige : liste parmi {', '.join(sorted(STRUCTURES_PYTHON))}")
+        exige = []
+    if not isinstance(interdit, list) or len(interdit) > 20 \
+            or not all(isinstance(m, str) and NOM_PYTHON.match(m) for m in interdit):
+        problemes.append(f"{ou} : reponse.interdit : liste de 20 noms Python au plus")
+        interdit = []
+    return {
+        "type": "programme",
+        "depart": _code(rb.get("depart"), f"{ou} : reponse.depart", problemes, obligatoire=False),
+        "entrees": _entrees(rb.get("entrees"), f"{ou} : reponse.entrees", problemes),
+        "cas": [_lire_cas_programme(cb, f"{ou} : essai {k}", problemes)
+                for k, cb in enumerate(_liste(rb.get("cas"), f"{ou} : reponse.cas", problemes, CAS_MAX, minimum=1), 1)],
+        "exige": exige, "interdit": interdit,
+    }
 
 
 def lire_exercice(cle, brut, ou, problemes):
@@ -835,6 +929,8 @@ def lire_exercice(cle, brut, ou, problemes):
                 points = 1
             bareme.append({"intitule": _texte(lb.get("intitule"), f"{ou} : barème {k} : intitule", problemes, 200), "points": float(points)})
         reponse = {"type": "redaction", "bareme": bareme}
+    elif rb["type"] == "programme":
+        reponse = lire_programme(rb, ou, problemes)
     else:
         _inconnus(rb, {"type", "construction"}, f"{ou} : reponse", problemes)
         reponse = {"type": "construction", "construction": _texte(rb.get("construction"), f"{ou} : reponse.construction", problemes, 60)}
@@ -913,6 +1009,8 @@ def _lire_format4_etape(eb, etape, ou, format_, archive, noms, cles, savoirs, pr
             problemes.append(f"{ou_x} : savoir_faire « {exercice.savoir_faire} » non déclaré dans le manifeste")
         if exercice.figure and exercice.figure not in figures:
             problemes.append(f"{ou_x} : figure « {exercice.figure} » non déclarée dans l'étape")
+        if exercice.reponse["type"] == "programme" and format_ < 5:
+            problemes.append(f"{ou_x} : le type « programme » n'existe qu'à partir du format 5")
         if exercice.reponse["type"] == "construction":
             if figures.get(exercice.reponse["construction"]) != "construction":
                 problemes.append(f"{ou_x} : construction « {exercice.reponse['construction']} » non déclarée dans l'étape")
