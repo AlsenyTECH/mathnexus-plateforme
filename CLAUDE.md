@@ -55,6 +55,7 @@ python manage.py importer_paquet chemin\paquet.zip [--publier]
 python manage.py preparer_demo            :: classe « Démo évaluations » + parcours d'essai + un élève
 python manage.py paquet_exemple %TEMP%\exemple-format2.zip
 python manage.py paquet_exemple --format4 %TEMP%\exemple-format4.zip   :: exercices suivis, graphique, construction
+python manage.py paquet_exemple --format5 %TEMP%\exemple-format5.zip   :: atelier Python
 
 cd frontend
 npm install
@@ -114,7 +115,7 @@ frontend/src/
   lecteur/         Contenu.tsx (HTML nettoyé + composants), composants.ts (registre data-composant),
                    evaluation.ts (évaluations à barème des pages cahier, format 1), figures, KaTeX ;
                    format 4 : expression.ts (formules lues sans code), graphique.ts (SVG), exercice.ts, construction.ts
-  partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
+  partages/        evaluation.js + evaluation.css, banc.py (essais de l'atelier Python) : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
 docs/              DEV-APP.md (copie du document Dev-app), GESTES.md (gestes d'Alseny et leur état), securite/ (lot 5)
 deploiement/       README.md (mise en service, section 6 = déploiement automatique), serveur/ (01_ssh, 02_pare_feu,
@@ -134,7 +135,7 @@ depuis le lot 1g (Celery au lot 6).
 ## Contrat avec le moteur de contenu
 
 `backend/contenus/FORMAT_PAQUET.md` et `backend/contenus/paquet.py` (`lire_paquet`) **font autorité** sur le format
-des paquets (format 4 depuis le lot 26, `FORMAT_ACTUEL` ; les formats 1 à 3 restent acceptés). Le moteur produit exactement ce
+des paquets (format 5 depuis le lot 48, `FORMAT_ACTUEL` ; les formats 1 à 4 restent acceptés). Le moteur produit exactement ce
 format et vérifie ses paquets avec une copie exacte de `paquet.py` (son `controle.py`, surveillé par empreinte et
 par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spécification, validation, tests,
 `FORMAT_ACTUEL` augmenté, anciens formats toujours acceptés ; puis le moteur recopie `paquet.py`.
@@ -428,6 +429,11 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   `PATCH telephone: null` retire un numéro perdu (identifiant tiré, appareils déconnectés). `avec_nouvel_identifiant` : la **seule** façon
   d'enregistrer un identifiant neuf. `comptes/validateurs.py` : mot de passe égal au numéro ou à l'identifiant refusé.
   Tests : `connecter_avec_code` (`conftest.py`) pour un compte à double authentification.
+- [x] **Lot 48** (30/12, demandé par Alseny) : **les ateliers Python tournent dans la leçon**. **Format 5** : réponse `programme` d'un
+  exercice (code de départ, clavier simulé, essais sur l'affichage ou sur une fonction, structures exigées ou interdites). `lecteur/python.ts`
+  ouvre un **cadre isolé** (`public/python/cadre.html`, `sandbox="allow-scripts"`, aucun réseau) où Pyodide 0.26.4 (`public/python/`, Python
+  3.12, 6 Mo compressés, lus au premier « Exécuter ») tourne dans un fil arrêté après 10 s ; `lecteur/programme.ts` = l'éditeur ; `partages/banc.py`
+  = les essais, même fichier dans les tests serveur. Le serveur n'exécute jamais le code : il garde le programme et le verdict du navigateur.
 - [ ] **Lot 41** (plan validé le 23/12, **41a à 41c faits, reste 41d et 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
@@ -465,8 +471,7 @@ Pas en Version 1 : pgvector, paiement, préproduction, supervision payante.
 - Styles sans usage depuis le lot 40 dans `coquille.css`, `refonte.css`, `theme.css` (`.reprendre-carte`, `.jour-…`, `.topbar`…) : à nettoyer.
 - Texte de `/conditions` : à relire par Alseny ; à compléter avant l'ouverture au public (CDP).
 - Tableau des résultats d'évaluation pour le prof : fait par le lot 38 (grille), reste les questions les plus ratées par test.
-- Atelier Pyodide interactif : étape à part, dans une iframe isolée (sans les cookies de session), CSP adaptée.
-  Animateur et mesure : quand leur code aura quitté Complexité pour le moteur.
+- Atelier Python (lot 48) : ni `numpy` ni vitrine publique (sans compte, l'atelier ne s'affiche pas). Animateur et mesure : quand leur code aura quitté Complexité pour le moteur.
 - `role` d'une évaluation (entrée, sortie) : informatif ; le test d'entrée pourrait un jour permettre de sauter l'étape.
 - Questions à barème dans le paquet (auto-correction) : format suivant, avec la migration de Terminale ; le barème
   des devoirs rédigés existe depuis le lot 9, côté plateforme seulement.
@@ -944,3 +949,13 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   numéro absent dans `Eleves.tsx` et `Suivi.tsx` (champ `required`, liens WhatsApp, `messageMotDePasse`), 403 `totp_requis` → lien vers
   Sécurité, `auth/mot-de-passe-oublie/` qui ne lit encore qu'un numéro, `/conditions` (`cgu_acceptees_le` reste vide pour ces comptes),
   `Guide`. **Pour 41e** : l'accord est déclaré par l'admin, pas prouvé.
+- 2026-12-30 (lot 48) — Alseny : pourquoi le code Python ne s'exécute pas dans la plateforme ? Décisions : un **exercice** de plus (format 5) plutôt
+  qu'un composant à part, donc correction cachée, indices, révisions, maîtrise et suivi déjà faits ; exécution dans le navigateur plutôt que sur le
+  serveur (aucun code d'élève sur la machine qui porte les données) ; cadre à origine séparée et **sans réseau** : la page lit les fichiers de
+  Python et les passe par message, la CSP de l'application ne s'ouvre pas à WebAssembly ; Caddy met `sandbox` sur l'adresse du cadre, même
+  ouverte directement ; corrigé proposé après un premier test raté ; brouillon gardé sur l'appareil ; l'admin essaie dans la relecture sans rien
+  enregistrer. **Risque accepté** : un élève peut fausser son propre verdict (entraînement, comme les constructions). Trouvé en route : le service
+  worker aurait gardé le cadre comme page d'accueil hors ligne ; un `<pre>` dans un corrigé élargissait la page sur téléphone. Vérifié : suites serveur
+  et front, essai dans Chrome derrière le vrai Caddyfile (360 et 1366 px, jour et soir), attaques depuis Python et depuis le cadre
+  (`e2e/atelier-python.mjs`). **Non essayé** : un vrai iPhone, une connexion 3G. Aucune dépendance npm ni pip ; 13 Mo de fichiers dans le dépôt.
+  Le moteur doit recopier `paquet.py` et `banc.py` (sa tâche `contrat` est rouge d'ici là).

@@ -237,7 +237,7 @@ Trois versions sont décidées : **V1 pilote** (parcours prépa et Terminale S2,
 **V3 l'ouverture** au public.
 
 Reste noté pour plus tard (CLAUDE.md, « À reprendre plus tard ») : questions à barème auto-corrigées dans le paquet,
-atelier Pyodide interactif dans une iframe isolée, passage des sites des parcours au moteur (parcours par parcours),
+passage des sites des parcours au moteur (parcours par parcours),
 notifications « push » (clés VAPID), mot de passe ≥ 12 pour les profs, chiffrement du secret TOTP,
 `--require-hashes`, Python 3.14 partout (image, CI, PC) quand ce sera utile.
 

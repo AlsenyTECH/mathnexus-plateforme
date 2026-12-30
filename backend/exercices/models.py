@@ -18,6 +18,7 @@ class Exercice(models.Model):
         NOMBRE = "nombre", "Nombre"
         REDACTION = "redaction", "Rédaction (l'élève s'évalue au barème)"
         CONSTRUCTION = "construction", "Construction de géométrie"
+        PROGRAMME = "programme", "Programme Python (essayé dans le navigateur)"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     version = models.ForeignKey("contenus.VersionParcours", on_delete=models.CASCADE, related_name="exercices")
@@ -57,7 +58,7 @@ class ReponseExercice(models.Model):
     exercice = models.ForeignKey(Exercice, null=True, on_delete=models.SET_NULL, related_name="reponses")
     savoir_faire = models.CharField(max_length=60, blank=True)
     niveau = models.PositiveSmallIntegerField(default=1)
-    donnee = models.JSONField(null=True, blank=True, help_text="Ce que l'élève a répondu (indice du choix, nombre…)")
+    donnee = models.JSONField(null=True, blank=True, help_text="Ce que l'élève a répondu (indice du choix, nombre, programme…)")
     juste = models.BooleanField(null=True, blank=True, help_text="Vide : rédaction pas encore auto-évaluée")
     auto = models.CharField(max_length=6, choices=Auto.choices, blank=True)
     indices_vus = models.PositiveSmallIntegerField(default=0)

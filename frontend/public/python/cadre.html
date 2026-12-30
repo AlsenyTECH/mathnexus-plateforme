@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Python</title>
+<!--
+  Le cadre isolé où tourne le code Python de l'élève (lot 48).
+
+  La page de MathNexus l'ouvre avec sandbox="allow-scripts" : le navigateur lui donne une origine à part. Il ne voit donc
+  ni la page, ni les cookies de session, ni le stockage. La règle ci-dessous lui retire aussi tout le réseau : aucune
+  adresse n'est permise. Python lui-même est lu par la page, puis passé au cadre par message.
+  Le code tourne dans un fil séparé (worker) : une boucle sans fin ne bloque rien, et le fil peut être arrêté.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:">
+</head>
+<body>
+<script>
+'use strict'
+;(function () {
+  var DELAI = 10000          // durée la plus longue d'un programme, en millisecondes
+  var fichiers = null, fil = null, pret = false, enCours = null, minuteur = null
+
+  // Ce code est le fil Python. Il est recopié en texte, à la suite de Pyodide, dans un seul fichier « blob: ».
+  function ouvrier() {
+    var ADRESSE = 'https://python.invalid/'
+    var banc = null
+    function dire(m) { self.postMessage(m) }
+    self.onmessage = function (e) {
+      var m = e.data
+      if (m.type === 'demarrer') {
+        // Pyodide demande ses fichiers par fetch : on lui rend ceux que la page a déjà lus.
+        self.fetch = function (adresse) {
+          var nom = String(adresse).split('/').pop(), contenu = m.fichiers[nom]
+          if (!contenu) return Promise.reject(new Error('Pas de réseau dans cet atelier.'))
+          return Promise.resolve(new Response(contenu, { headers: { 'Content-Type': nom.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }))
+        }
+        self.loadPyodide({ indexURL: ADRESSE }).then(function (py) {
+          var noms = py.runPython('dict(__name__="banc")')
+          py.runPython(m.banc, { globals: noms })
+          banc = noms.get('repondre')
+          dire({ type: 'pret' })
+        }).catch(function (x) { dire({ type: 'panne', message: String(x) }) })
+      } else if (m.type === 'executer') {
+        try { dire({ type: 'resultat', json: banc(m.demande) }) }
+        catch (x) { dire({ type: 'panne', message: String(x) }) }
+      }
+    }
+  }
+
+  function repondre(m) { window.parent.postMessage(m, '*') }
+
+  function finir(reponse) {
+    clearTimeout(minuteur)
+    var id = enCours && enCours.id
+    enCours = null
+    if (id) repondre(Object.assign({ type: 'reponse', id: id }, reponse))
+  }
+
+  function arreter() {
+    if (fil) fil.terminate()
+    fil = null
+    pret = false
+  }
+
+  function envoyer() {
+    minuteur = setTimeout(function () { arreter(); finir({ arrete: DELAI / 1000 }) }, DELAI)
+    fil.postMessage({ type: 'executer', demande: enCours.demande })
+  }
+
+  function demarrer() {
+    var adresse = URL.createObjectURL(new Blob([fichiers['pyodide.js'], '\n', fichiers['pyodide.asm.js'], '\n;(' + ouvrier + ')()'], { type: 'text/javascript' }))
+    fil = new Worker(adresse)
+    fil.onmessage = function (e) {
+      var m = e.data
+      if (m.type === 'pret') { pret = true; if (enCours) envoyer() }
+      else if (m.type === 'resultat') finir({ json: String(m.json) })
+      else if (m.type === 'panne') { arreter(); finir({ panne: String(m.message) }) }
+    }
+    fil.onerror = function (e) { arreter(); finir({ panne: String(e.message || 'erreur') }) }
+    fil.postMessage({
+      type: 'demarrer', banc: fichiers.banc,
+      fichiers: { 'pyodide.asm.wasm': fichiers['pyodide.asm.wasm'], 'python_stdlib.zip': fichiers['python_stdlib.zip'], 'pyodide-lock.json': fichiers['pyodide-lock.json'] },
+    })
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== window.parent) return
+    var m = e.data
+    if (m.type === 'fichiers') fichiers = m.fichiers
+    else if (m.type === 'executer' && fichiers && !enCours) {
+      enCours = { id: m.id, demande: m.demande }
+      if (fil && pret) envoyer()
+      else if (!fil) demarrer()
+    }
+  })
+  repondre({ type: 'cadre-pret' })
+})()
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# Format des paquets de parcours (format 4)
+# Format des paquets de parcours (format 5)
 
 Le moteur de parcours produit, pour chaque parcours, une archive ZIP que la plateforme importe.
 
@@ -14,7 +14,9 @@ evaluations/carte-sortie.json      (format 2)
 | --- | --- | --- |
 | 1 | manifeste + fragments HTML | oui, sans limite de date |
 | 2 | + évaluations en données ([plus bas](#format-2--les-évaluations-en-données)) | oui |
-| 3 | + catalogue : `theme` (obligatoire), `niveau`, `couverture` ([plus bas](#format-3--le-catalogue)) | oui (`FORMAT_ACTUEL`) |
+| 3 | + catalogue : `theme` (obligatoire), `niveau`, `couverture` ([plus bas](#format-3--le-catalogue)) | oui |
+| 4 | + exercices suivis, graphiques, constructions, savoir-faire | oui |
+| 5 | + exercice « programme » : un atelier Python dans la leçon ([plus bas](#format-5--latelier-python-lot-48)) | oui (`FORMAT_ACTUEL`) |
 
 Un paquet au format 1 reste valable tel quel. Le champ `evaluations` n'existe qu'à partir du format 2.
 
@@ -280,3 +282,58 @@ et le nombre d'indices. `juste`, `retour`, `valeur`, `bareme`, `correction` et l
 le serveur (`exercices/tests/test_exercices.py::test_rien_de_la_correction_avant_la_reponse`).
 
 Exemple complet : `python manage.py paquet_exemple --format4 exemple-format4.zip` (`contenus/exemple.py`).
+
+## Format 5 : l'atelier Python (lot 48)
+
+`"format": 5`. Rien ne change dans les formats 1 à 4. Une seule nouveauté : un exercice (`exercices/<nom>.json`, mêmes
+champs qu'au format 4) peut avoir une réponse de type `programme`. L'élève écrit du Python dans la leçon, l'exécute, puis
+le teste. L'emplacement est celui de tout exercice : `<div data-composant="exercice" data-cle="…"></div>`.
+
+```json
+{"type": "programme",
+ "depart": "n = int(input(\"Combien de notes ? \"))\n# À toi\n",
+ "entrees": [3, 12, 8, 16],
+ "cas": [
+   {"nom": "3 notes", "entrees": [3, 12, 8, 16], "nombres": [12], "attendu": "12.0"},
+   {"nom": "Aucune note", "entrees": [0], "nombres": [], "contient": "aucune note", "attendu": "Aucune note"},
+   {"nom": "La fonction", "appel": "moyenne([10, 20])", "vaut": "15", "attendu": "15.0"}
+ ],
+ "exige": ["for"], "interdit": ["sum"]}
+```
+
+| Champ | Contenu |
+| --- | --- |
+| `depart` | le code affiché au début (facultatif, 20 000 caractères au plus) |
+| `entrees` | les valeurs proposées au clavier pour « Exécuter », dans l'ordre des `input` : nombres ou textes d'une ligne, 100 au plus |
+| `cas` | 1 à 20 essais lancés par « Tester » (voir ci-dessous) ; `nom` et `attendu` (ce qu'on dit à l'élève) sont obligatoires |
+| `exige` | structures que le programme doit contenir : `for while if def return try with class import` |
+| `interdit` | 20 noms au plus que le programme ne doit pas utiliser (`sum`, `sorted`, `while`…) |
+
+**Un essai lance le programme entier**, avec ses `entrees` au clavier, et contrôle l'affichage par au moins un de :
+
+- `nombres` : les nombres affichés par `print`, dans l'ordre et sans aucun de plus (écart accepté : un millionième) ;
+- `contient` : un texte présent dans l'affichage, sans tenir compte des majuscules ;
+- `affiche` : l'affichage exact (espaces de fin de ligne et lignes vides de la fin ignorés).
+
+Le texte des `input("…")` ne compte pas dans l'affichage. Une valeur du clavier non lue fait échouer l'essai.
+
+**Ou un essai appelle une fonction** de l'élève : `appel` (expression Python), contrôlé par exactement un de :
+
+- `vaut` : expression Python de la valeur attendue ;
+- `verif` : expression Python vraie, où `r` est le résultat (`"r == (True, 6)"`) ;
+- `leve` : nom de l'erreur attendue (`"ValueError"`).
+
+Dans ce cas, le programme est lancé avec les `entrees` de la réponse, dans un espace neuf pour chaque essai.
+
+Le programme corrigé s'écrit dans `correction`, comme pour tout exercice : il reste sur le serveur jusqu'à la réussite de
+l'élève, ou jusqu'à ce qu'il demande le corrigé après un premier test (l'exercice revient alors en révision). Les essais,
+eux, partent avec l'énoncé, puisque c'est le navigateur qui les lance : ne rien y mettre de secret.
+
+**Où tourne le code.** Jamais sur le serveur. Dans le navigateur, un cadre isolé (`frontend/public/python/cadre.html`) fait
+tourner Python 3.12 (Pyodide 0.26.4) sans accès à la page, aux cookies ni au réseau, et arrête un programme après
+10 secondes. Bibliothèque standard seulement ; absents : `numpy`, `sqlite3`, `ssl`, `hashlib.scrypt`, `hashlib.pbkdf2_hmac`.
+
+Le banc d'essai est `frontend/src/partages/banc.py`. Le même fichier sert à vérifier les corrigés avant l'envoi :
+`rapport(code, cas, exige, interdit, entrees)`.
+
+Exemple complet : `python manage.py paquet_exemple --format5 exemple-format5.zip`.
