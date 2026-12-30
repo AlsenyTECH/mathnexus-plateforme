@@ -14,7 +14,7 @@ from comptes import totp
 from comptes.bilan import donnees_reelles
 from comptes.identifiant import nouvel_identifiant
 from comptes.models import DoubleAuthentification, JournalAudit, Utilisateur
-from conftest import MDP, connecter
+from conftest import MDP, connecter, connecter_avec_code
 
 pytestmark = pytest.mark.django_db
 
@@ -143,7 +143,7 @@ def test_un_identifiant_inconnu_est_limite_comme_un_vrai(awa):
 # --- Le reste de l'application, avec un compte sans téléphone ---------------------------------------------------
 
 def test_l_admin_donne_un_mot_de_passe_provisoire(awa, admin):
-    r = connecter(APIClient(), admin).post(f"/api/admin/comptes/{awa.id}/reinitialiser-mot-de-passe/")
+    r = connecter_avec_code(APIClient(), admin).post(f"/api/admin/comptes/{awa.id}/reinitialiser-mot-de-passe/")
     assert r.status_code == 200 and r.data["identifiant"] == IDENT and r.data["telephone"] is None
     c, r = se_connecter(IDENT, r.data["mot_de_passe_provisoire"])
     assert r.data["destination"] == {"type": "changer_mot_de_passe"}
@@ -204,8 +204,9 @@ def test_la_migration_garde_les_comptes_existants():
         ancien = avant.get_model("comptes", "Utilisateur").objects.create(
             telephone="+221770001122", password="x", prenom="E", nom="T",
             mot_de_passe_provisoire_le=datetime.datetime(2026, 12, 20, tzinfo=datetime.UTC))
-        migrer([("comptes", "0006_identifiant")])
-        u = Utilisateur.objects.get()
+        apres = migrer([("comptes", "0006_identifiant")])
+        # Le modèle tel qu'il était à la 0006 : celui d'aujourd'hui a des colonnes que cette base n'a pas encore.
+        u = apres.get_model("comptes", "Utilisateur").objects.get()
         assert (u.pk, u.telephone, u.identifiant) == (ancien.pk, "+221770001122", None)
         assert u.mot_de_passe_provisoire_le.day == 20
     finally:

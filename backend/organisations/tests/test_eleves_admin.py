@@ -4,7 +4,7 @@ import os
 import pytest
 
 from comptes.models import DemandeMotDePasse, JournalAudit, Utilisateur
-from conftest import MDP, connecter
+from conftest import MDP, connecter, connecter_avec_code
 from devoirs import fichiers
 from devoirs.models import Devoir, Photo, Rendu
 from organisations.models import Inscription
@@ -147,7 +147,7 @@ def test_mot_de_passe_oublie_cree_une_demande_et_repond_pareil(client_api, admin
     assert DemandeMotDePasse.objects.filter(utilisateur=eleve, traitee_le__isnull=True).count() == 1
     client_api.post("/api/auth/mot-de-passe-oublie/", {"telephone": eleve.telephone}, format="json")
     assert DemandeMotDePasse.objects.filter(utilisateur=eleve).count() == 1                         # pas de doublon
-    connecter(client_api, admin)
+    connecter_avec_code(client_api, admin)
     assert client_api.get("/api/admin/tableau/").data["demandes_mot_de_passe"] == 1
     assert [e["id"] for e in client_api.get("/api/admin/eleves/?demande=1").data] == [str(eleve.id)]
     r = client_api.post(f"/api/admin/comptes/{eleve.id}/reinitialiser-mot-de-passe/")

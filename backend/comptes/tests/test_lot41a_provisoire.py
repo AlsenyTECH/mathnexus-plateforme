@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from comptes.models import Utilisateur
-from conftest import MDP, connecter
+from conftest import MDP, connecter, connecter_avec_code
 
 pytestmark = pytest.mark.django_db
 
@@ -75,7 +75,7 @@ def test_un_mot_de_passe_choisi_n_expire_pas(eleve):
 
 
 def test_chaque_mot_de_passe_donne_par_l_admin_porte_sa_date(admin, eleve, terminale):
-    a = connecter(APIClient(), admin)
+    a = connecter_avec_code(APIClient(), admin)
     vieillir(eleve, days=30)
     r = a.post(f"/api/admin/comptes/{eleve.id}/reinitialiser-mot-de-passe/")
     assert se_connecter(r.data["mot_de_passe_provisoire"])[1].status_code == 200

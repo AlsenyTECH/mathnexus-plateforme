@@ -421,7 +421,15 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   qui décrochent en premier (activité, travail de la période, moyenne, tendance, avancement) ; journal jour par jour (leçons, tests,
   exercices, devoirs, notes, « Je ne comprends pas ») avec la courbe des notes ; filtres classe, parcours, période dans l'adresse. Rien
   de stocké. Le temps passé sur une leçon n'est pas mesuré ; une leçon rouverte plusieurs fois ne montre que sa dernière ouverture.
-- [ ] **Lot 41** (plan validé le 23/12, **41a et 41b faits, reste 41c à 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
+- [x] **Lot 41c** (30/12, **PR à fusionner seulement quand la double authentification d'Alseny est active**) : **routes admin des comptes
+  sans téléphone**, sans écran. `EstAdminAvecDoubleAuthentification` (`comptes/permissions.py`, 403 `totp_requis`, même si
+  `TOTP_OBLIGATOIRE=0`) sur la création **et** sur `reinitialiser-mot-de-passe/` ; `/gestion/` suit la même règle (ajouter un compte,
+  changer un mot de passe). `organisations/creation_eleves.py` : `POST admin/eleves/`, 1 à 60 élèves, tout ou rien, homonymes en 409.
+  `accord_parent_le` et `accord_parent_par` (migration `0007`), toujours par `noter_accord_parent` / `retirer_accord_parent`.
+  `PATCH telephone: null` retire un numéro perdu (identifiant tiré, appareils déconnectés). `avec_nouvel_identifiant` : la **seule** façon
+  d'enregistrer un identifiant neuf. `comptes/validateurs.py` : mot de passe égal au numéro ou à l'identifiant refusé.
+  Tests : `connecter_avec_code` (`conftest.py`) pour un admin à double authentification.
+- [ ] **Lot 41** (plan validé le 23/12, **41a à 41c faits, reste 41d et 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
   double authentification active exigée pour créer ces comptes ou redonner un mot de passe. Étapes : **41a** connexion (5 essais/min
@@ -448,6 +456,8 @@ Pas en Version 1 : pgvector, paiement, préproduction, supervision payante.
 
 ## À reprendre plus tard
 
+- `GET admin/eleves/?groupe=` et `POST admin/eleves/<id>/classes/` avec un identifiant de classe mal formé : erreur 500 au lieu de 400
+  (constaté au lot 41c, admin seul, aucun écran ne l'envoie). Remède : `pk_field=UUIDField()`, comme dans `creation_eleves.py`.
 - **`frontend/e2e/v1.mjs` ne passe plus** (constaté le 21/12 sur une plateforme locale) : il date d'avant les lots 21 et
   27. « Donner du travail » est maintenant dans l'onglet « Devoirs » de la classe, et la séance du jour a changé d'écran
   (`.seance` n'existe plus). À remettre à jour avant de le relancer sur le domaine.
@@ -916,3 +926,20 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   téléphone. Sécurité : lecture seule, 404 hors périmètre (testé : élève, prof d'une autre classe, d'une autre matière), filtres
   validés, textes affichés par React (pas de HTML). Tests écrits avant (10 serveur, 6 Vitest) ; essai dans Chrome (1366 et 360 px).
   Aucune migration, aucune dépendance.
+- 2026-12-30 (lot 41c) — Choix en QCM : double authentification exigée partout, activée par Alseny **avant** la fusion ; une liste de 1 à 60
+  élèves ; accord du parent en deux champs du compte ; numéro perdu : on peut le retirer. Tests écrits avant, rouges puis verts. Trouvé en
+  lisant le code : `/gestion/` créait un compte et changeait un mot de passe sans passer par l'API, donc sans la nouvelle règle → fermé
+  aussi. Décisions : la permission lève elle-même son refus (DRF ne met pas de `code` dans la réponse, l'écran en a besoin) ; `mineur`
+  obligatoire dans la demande (jamais supposé majeur, contrairement à l'import de listes) ; verrou sur la classe pendant la création (bouton
+  touché deux fois : la seconde demande voit les homonymes, testé avec deux envois simultanés sur PostgreSQL) ; seul `null` retire un numéro,
+  `""` reste une erreur (l'écran actuel l'envoie si la case est vidée par mégarde) ; l'accord n'est exigé que d'un mineur **sans**
+  téléphone, les comptes d'avant gardent leurs règles ; ajouter un numéro garde l'identifiant (les deux ouvrent le compte) ; le mot de passe
+  est comparé en le lisant comme une saisie de connexion (`lire_saisie`), donc toutes les écritures sont refusées. Journal
+  `eleve_cree_sans_telephone` : classe et accord, ni nom, ni numéro, ni identifiant. Le test de migration du 41b lisait le modèle
+  d'aujourd'hui sur une base à la `0006` : corrigé. Vérifié : 701 tests serveur (PostgreSQL 16 ; 700 et 1 sauté sur SQLite) ; 60 comptes en 8 s
+  environ (Argon2id, limite de gunicorn : 60 s). Aucune dépendance, aucun écran changé.
+  **Pour 41d** : écran de création (dire d'attendre pour une classe entière ; 409 → montrer les lignes et confirmer), fiches à imprimer
+  (identifiant, mot de passe, « valable 7 jours »), bouton « Retirer le numéro » (`telephone: null` et, pour un mineur, `accord_parent`),
+  numéro absent dans `Eleves.tsx` et `Suivi.tsx` (champ `required`, liens WhatsApp, `messageMotDePasse`), 403 `totp_requis` → lien vers
+  Sécurité, `auth/mot-de-passe-oublie/` qui ne lit encore qu'un numéro, `/conditions` (`cgu_acceptees_le` reste vide pour ces comptes),
+  `Guide`. **Pour 41e** : l'accord est déclaré par l'admin, pas prouvé.

@@ -9,7 +9,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from comptes.models import JournalAudit
-from conftest import MDP, connecter
+from conftest import MDP, connecter, connecter_avec_code
 
 pytestmark = pytest.mark.django_db
 
@@ -147,7 +147,7 @@ def test_la_pause_est_notee_une_fois_au_journal(creer_eleve, horloge):
 def test_un_nouveau_mot_de_passe_provisoire_leve_la_pause(creer_eleve, admin, horloge):
     eleve = creer_eleve(telephone=TEL)
     dix_echecs(horloge)
-    r = connecter(APIClient(), admin).post(f"/api/admin/comptes/{eleve.id}/reinitialiser-mot-de-passe/")
+    r = connecter_avec_code(APIClient(), admin).post(f"/api/admin/comptes/{eleve.id}/reinitialiser-mot-de-passe/")
     assert essai(mdp=r.data["mot_de_passe_provisoire"]).status_code == 200
 
 
