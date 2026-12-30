@@ -421,18 +421,17 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   qui décrochent en premier (activité, travail de la période, moyenne, tendance, avancement) ; journal jour par jour (leçons, tests,
   exercices, devoirs, notes, « Je ne comprends pas ») avec la courbe des notes ; filtres classe, parcours, période dans l'adresse. Rien
   de stocké. Le temps passé sur une leçon n'est pas mesuré ; une leçon rouverte plusieurs fois ne montre que sa dernière ouverture.
-- [x] **Lot 41c** (30/12, **PR à fusionner seulement quand la double authentification d'Alseny est active**) : **routes admin des comptes
-  sans téléphone**, sans écran. `EstAdminAvecDoubleAuthentification` (`comptes/permissions.py`, 403 `totp_requis`, même si
-  `TOTP_OBLIGATOIRE=0`) sur la création **et** sur `reinitialiser-mot-de-passe/` ; `/gestion/` suit la même règle (ajouter un compte,
-  changer un mot de passe). `organisations/creation_eleves.py` : `POST admin/eleves/`, 1 à 60 élèves, tout ou rien, homonymes en 409.
+- [x] **Lot 41c** (30/12) : **routes admin des comptes
+  sans téléphone**, sans écran. Double authentification **pas exigée pendant la phase de test** (choix d'Alseny) ; `TOTP_OBLIGATOIRE=1` la
+  rend obligatoire partout, `/gestion/` compris : à allumer **avant l'ouverture au public**. `organisations/creation_eleves.py` : `POST admin/eleves/`, 1 à 60 élèves, tout ou rien, homonymes en 409.
   `accord_parent_le` et `accord_parent_par` (migration `0007`), toujours par `noter_accord_parent` / `retirer_accord_parent`.
   `PATCH telephone: null` retire un numéro perdu (identifiant tiré, appareils déconnectés). `avec_nouvel_identifiant` : la **seule** façon
   d'enregistrer un identifiant neuf. `comptes/validateurs.py` : mot de passe égal au numéro ou à l'identifiant refusé.
-  Tests : `connecter_avec_code` (`conftest.py`) pour un admin à double authentification.
+  Tests : `connecter_avec_code` (`conftest.py`) pour un compte à double authentification.
 - [ ] **Lot 41** (plan validé le 23/12, **41a à 41c faits, reste 41d et 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
-  double authentification active exigée pour créer ces comptes ou redonner un mot de passe. Étapes : **41a** connexion (5 essais/min
+  double authentification exigée pour créer ces comptes ou redonner un mot de passe : reportée à la fin de la phase de test (30/12). Étapes : **41a** connexion (5 essais/min
   par compte et 60/min par adresse, pause de 15 min après 10 échecs ; mot de passe provisoire valable 7 jours et changement imposé
   par le **serveur** ; vraie adresse IP au journal) → **41b** modèle et migration → **41c** routes admin → **41d** écrans, fiches à
   imprimer, `/conditions` → **41e** modèle de menaces et revue ASVS. Reste constaté : l'import de listes ne demande pas le parent, l'élève passe pour majeur.
@@ -926,17 +925,19 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   téléphone. Sécurité : lecture seule, 404 hors périmètre (testé : élève, prof d'une autre classe, d'une autre matière), filtres
   validés, textes affichés par React (pas de HTML). Tests écrits avant (10 serveur, 6 Vitest) ; essai dans Chrome (1366 et 360 px).
   Aucune migration, aucune dépendance.
-- 2026-12-30 (lot 41c) — Choix en QCM : double authentification exigée partout, activée par Alseny **avant** la fusion ; une liste de 1 à 60
-  élèves ; accord du parent en deux champs du compte ; numéro perdu : on peut le retirer. Tests écrits avant, rouges puis verts. Trouvé en
-  lisant le code : `/gestion/` créait un compte et changeait un mot de passe sans passer par l'API, donc sans la nouvelle règle → fermé
-  aussi. Décisions : la permission lève elle-même son refus (DRF ne met pas de `code` dans la réponse, l'écran en a besoin) ; `mineur`
+- 2026-12-30 (lot 41c) — Double authentification : d'abord exigée partout par une permission à part (premier QCM), puis **retirée le jour
+  même** à la demande d'Alseny : il utilise beaucoup le site, la session se ferme après 30 min, son téléphone s'éteint. La permission
+  était inutile : le middleware du lot 5 ferme déjà ces actions quand `TOTP_OBLIGATOIRE=1` (testé dans les deux positions). **Risque
+  accepté** pendant le test, à écrire au 41e : le seul mot de passe de l'admin protège des comptes de mineurs. Piste écartée pour l'instant :
+  retenir un appareil 30 jours. Autres choix en QCM : une liste de 1 à 60
+  élèves ; accord du parent en deux champs du compte ; numéro perdu : on peut le retirer. Tests écrits avant, rouges puis verts. Décisions : `mineur`
   obligatoire dans la demande (jamais supposé majeur, contrairement à l'import de listes) ; verrou sur la classe pendant la création (bouton
   touché deux fois : la seconde demande voit les homonymes, testé avec deux envois simultanés sur PostgreSQL) ; seul `null` retire un numéro,
   `""` reste une erreur (l'écran actuel l'envoie si la case est vidée par mégarde) ; l'accord n'est exigé que d'un mineur **sans**
   téléphone, les comptes d'avant gardent leurs règles ; ajouter un numéro garde l'identifiant (les deux ouvrent le compte) ; le mot de passe
   est comparé en le lisant comme une saisie de connexion (`lire_saisie`), donc toutes les écritures sont refusées. Journal
   `eleve_cree_sans_telephone` : classe et accord, ni nom, ni numéro, ni identifiant. Le test de migration du 41b lisait le modèle
-  d'aujourd'hui sur une base à la `0006` : corrigé. Vérifié : 701 tests serveur (PostgreSQL 16 ; 700 et 1 sauté sur SQLite) ; 60 comptes en 8 s
+  d'aujourd'hui sur une base à la `0006` : corrigé. Vérifié : 698 tests serveur (PostgreSQL 16 ; 697 et 1 sauté sur SQLite) ; 60 comptes en 8 s
   environ (Argon2id, limite de gunicorn : 60 s). Aucune dépendance, aucun écran changé.
   **Pour 41d** : écran de création (dire d'attendre pour une classe entière ; 409 → montrer les lignes et confirmer), fiches à imprimer
   (identifiant, mot de passe, « valable 7 jours »), bouton « Retirer le numéro » (`telephone: null` et, pour un mineur, `accord_parent`),

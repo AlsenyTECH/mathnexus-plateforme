@@ -224,7 +224,7 @@ Règle : le logo MathNexus passe toujours avant le hibou, qui est l'assistant de
   détacher d'une classe (travail gardé) ; ni l'un ni l'autre ne revient au déploiement suivant.
 - [x] **Lot 47** (30 décembre, demandé par Alseny) — suivi de tous les élèves, toutes classes, et journal de chacun jour par jour ;
   résumé sur les accueils ; filtres par classe, parcours et période.
-- [ ] **Lot 41** (plan de sécurité validé le 23 décembre ; **41a** : connexion plus sûre ; **41b** : identifiant de connexion sans téléphone ; **41c codé** : routes de l'admin, en ligne quand sa double authentification sera active ; reste 41d et 41e) — comptes d'élèves sans téléphone, créés par l'admin seul.
+- [ ] **Lot 41** (plan de sécurité validé le 23 décembre ; **41a** : connexion plus sûre ; **41b** : identifiant de connexion sans téléphone ; **41c** : routes de l'admin ; reste 41d et 41e) — comptes d'élèves sans téléphone, créés par l'admin seul.
 - [ ] **Essai** avec quelques élèves de 6e, 3e et Terminale avant toute nouvelle fonction.
 
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après

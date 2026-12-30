@@ -8,7 +8,7 @@ from django.db import connection
 from rest_framework.test import APIClient
 
 from comptes.models import JournalAudit, Utilisateur
-from conftest import connecter, connecter_avec_code
+from conftest import connecter
 from organisations.models import Groupe, Inscription
 
 pytestmark = pytest.mark.django_db
@@ -19,7 +19,7 @@ MINEUR = {"prenom": "Binta", "nom": "Essai", "mineur": True, "telephone_parent":
 
 @pytest.fixture
 def a(admin):
-    return connecter_avec_code(APIClient(), admin)
+    return connecter(APIClient(), admin)
 
 
 def creer(client, groupe, *eleves, **plus):
@@ -28,18 +28,16 @@ def creer(client, groupe, *eleves, **plus):
 
 # --- Droits -----------------------------------------------------------------------------------------------------
 
-def test_admin_seul_et_avec_double_authentification(admin, terminale, creer_eleve):
-    clients = [APIClient(), connecter_avec_code(APIClient(), creer_eleve(terminale)),
-               connecter_avec_code(APIClient(), creer_eleve(terminale, role="prof")), connecter(APIClient(), admin)]
+def test_admin_seul(terminale, creer_eleve):
+    clients = [APIClient(), connecter(APIClient(), creer_eleve(terminale)),
+               connecter(APIClient(), creer_eleve(terminale, role="prof"))]
     avant = Utilisateur.objects.count()
-    reponses = [creer(c, terminale, MAJEUR) for c in clients]
-    assert [r.status_code for r in reponses] == [403] * 4
-    assert reponses[-1].data["code"] == "totp_requis"
+    assert [creer(c, terminale, MAJEUR).status_code for c in clients] == [403] * 3
     assert Utilisateur.objects.count() == avant
 
 
 def test_sans_jeton_csrf_c_est_refuse(admin, terminale):
-    c = connecter_avec_code(APIClient(enforce_csrf_checks=True), admin)
+    c = connecter(APIClient(enforce_csrf_checks=True), admin)
     assert creer(c, terminale, MAJEUR).status_code == 403
     assert not Utilisateur.objects.filter(prenom="Awa").exists()
 
@@ -137,7 +135,7 @@ def test_les_champs_en_trop_sont_ignores(a, terminale):
 @pytest.mark.skipif(connection.vendor != "postgresql", reason="SQLite ne verrouille pas les lignes")
 def test_bouton_touche_deux_fois_une_seule_classe_creee(admin, terminale):
     """Deux demandes identiques en même temps : la seconde attend le verrou de la classe, puis voit les homonymes."""
-    clients = [connecter_avec_code(APIClient(), admin) for _ in range(2)]
+    clients = [connecter(APIClient(), admin) for _ in range(2)]
     depart = threading.Barrier(2)
 
     def envoyer(client):

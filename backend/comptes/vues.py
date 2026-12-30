@@ -19,7 +19,7 @@ from organisations.models import Groupe, Inscription
 
 from . import limites, provisoire, sessions, totp
 from .models import JournalAudit, SessionAppareil, Utilisateur
-from .permissions import EstAdmin, EstAdminAvecDoubleAuthentification
+from .permissions import EstAdmin
 from .telephone import normaliser_telephone
 from .serializers import (
     ChangementMotDePasseSerializer,
@@ -342,7 +342,7 @@ class ReinitialiserMotDePasse(APIView):
     n'est affiché qu'une fois, dans la réponse : il n'est gardé nulle part en clair.
     """
 
-    permission_classes = [EstAdminAvecDoubleAuthentification]   # lot 41c
+    permission_classes = [EstAdmin]
 
     def post(self, request, pk):
         from organisations.vues import mot_de_passe_provisoire

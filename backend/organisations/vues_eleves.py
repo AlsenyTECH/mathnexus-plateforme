@@ -22,7 +22,7 @@ from rest_framework.views import APIView
 
 from comptes.identifiant import avec_nouvel_identifiant
 from comptes.models import DemandeMotDePasse, JournalAudit, Utilisateur
-from comptes.permissions import EstAdmin, EstAdminAvecDoubleAuthentification
+from comptes.permissions import EstAdmin
 from comptes.telephone import normaliser_telephone
 
 from . import creation_eleves
@@ -69,9 +69,6 @@ class ElevesAdmin(APIView):
     POST {groupe, eleves: [{prenom, nom, mineur, telephone_parent, accord_parent}], confirmer_homonymes} : lot 41c."""
 
     permission_classes = [EstAdmin]
-
-    def get_permissions(self):
-        return [EstAdminAvecDoubleAuthentification()] if self.request.method == "POST" else super().get_permissions()
 
     def post(self, request):
         s = creation_eleves.CreationSerializer(data=request.data)

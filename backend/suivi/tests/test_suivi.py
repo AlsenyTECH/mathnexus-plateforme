@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from comptes.models import Utilisateur
-from conftest import connecter, connecter_avec_code
+from conftest import connecter
 from contenus import exemple
 from contenus.importation import importer_paquet
 from contenus.models import Rattachement
@@ -212,7 +212,7 @@ def test_bilan_parent(prof, eleve, eleve_u, terminale):
 
 
 def test_l_admin_reinitialise_le_mot_de_passe_d_un_eleve(admin, eleve_u, eleve):
-    client = connecter_avec_code(APIClient(), admin)
+    client = connecter(APIClient(), admin)
     r = client.post(f"/api/admin/comptes/{eleve_u.id}/reinitialiser-mot-de-passe/").json()
     mdp = r["mot_de_passe_provisoire"]
     eleve_u.refresh_from_db()
@@ -223,5 +223,5 @@ def test_l_admin_reinitialise_le_mot_de_passe_d_un_eleve(admin, eleve_u, eleve):
 def test_seul_l_admin_reinitialise_un_mot_de_passe(prof, eleve, eleve_u, admin):
     assert prof.post(f"/api/admin/comptes/{eleve_u.id}/reinitialiser-mot-de-passe/").status_code == 403
     assert eleve.post(f"/api/admin/comptes/{eleve_u.id}/reinitialiser-mot-de-passe/").status_code == 403
-    client = connecter_avec_code(APIClient(), admin)
+    client = connecter(APIClient(), admin)
     assert client.post(f"/api/admin/comptes/{admin.id}/reinitialiser-mot-de-passe/").status_code == 400

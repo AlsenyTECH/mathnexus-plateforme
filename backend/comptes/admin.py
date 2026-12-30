@@ -1,9 +1,9 @@
 from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.admin import UserAdmin
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError
 
-from . import limites, totp
+from . import limites
 from .models import JournalAudit, SessionAppareil, Utilisateur
 
 
@@ -21,15 +21,6 @@ class UtilisateurAdmin(UserAdmin):
     ]
     add_fieldsets = [(None, {"classes": ["wide"],
                              "fields": ["telephone", "identifiant", "prenom", "nom", "password1", "password2"]})]
-
-    # Lot 41c : même règle que l'API (EstAdminAvecDoubleAuthentification), sinon on la contournerait par ici.
-    def has_add_permission(self, request):
-        return super().has_add_permission(request) and totp.active(request.user)
-
-    def user_change_password(self, request, id, form_url=""):
-        if not totp.active(request.user):
-            raise PermissionDenied
-        return super().user_change_password(request, id, form_url)
 
 
 @admin.register(JournalAudit)

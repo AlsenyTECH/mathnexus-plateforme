@@ -14,7 +14,7 @@ from comptes import totp
 from comptes.bilan import donnees_reelles
 from comptes.identifiant import nouvel_identifiant
 from comptes.models import DoubleAuthentification, JournalAudit, Utilisateur
-from conftest import MDP, connecter, connecter_avec_code
+from conftest import MDP, connecter
 
 pytestmark = pytest.mark.django_db
 
@@ -143,7 +143,7 @@ def test_un_identifiant_inconnu_est_limite_comme_un_vrai(awa):
 # --- Le reste de l'application, avec un compte sans téléphone ---------------------------------------------------
 
 def test_l_admin_donne_un_mot_de_passe_provisoire(awa, admin):
-    r = connecter_avec_code(APIClient(), admin).post(f"/api/admin/comptes/{awa.id}/reinitialiser-mot-de-passe/")
+    r = connecter(APIClient(), admin).post(f"/api/admin/comptes/{awa.id}/reinitialiser-mot-de-passe/")
     assert r.status_code == 200 and r.data["identifiant"] == IDENT and r.data["telephone"] is None
     c, r = se_connecter(IDENT, r.data["mot_de_passe_provisoire"])
     assert r.data["destination"] == {"type": "changer_mot_de_passe"}
