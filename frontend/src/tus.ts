@@ -27,17 +27,20 @@ export async function envoyerTus(
   f: typeof fetch = fetch,
   taille = 8 * 1024 * 1024,
 ): Promise<void> {
-  const commun = { 'Tus-Resumable': '1.0.0' }
+  // Bunny contrôle la signature à chaque requête (POST, PATCH, HEAD), pas seulement à la création.
+  const commun = {
+    'Tus-Resumable': '1.0.0',
+    AuthorizationSignature: envoi.signature,
+    AuthorizationExpire: String(envoi.expire),
+    VideoId: envoi.video_id,
+    LibraryId: envoi.bibliotheque,
+  }
   const creation = await f(envoi.endpoint, {
     method: 'POST',
     headers: {
       ...commun,
       'Upload-Length': String(fichier.size),
       'Upload-Metadata': `filetype ${base64(fichier.type || 'video/mp4')},title ${base64(fichier.name)}`,
-      AuthorizationSignature: envoi.signature,
-      AuthorizationExpire: String(envoi.expire),
-      VideoId: envoi.video_id,
-      LibraryId: envoi.bibliotheque,
     },
   })
   const lieu = creation.headers.get('Location')

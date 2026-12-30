@@ -31,13 +31,30 @@ describe('lot 7 : vidéos', () => {
     expect(progres).toHaveBeenLastCalledWith(1)
   })
 
+  it('envoi TUS : Bunny contrôle la signature à chaque requête, reprise après coupure comprise', async () => {
+    const appels: RequestInit[] = []
+    let coupures = 1
+    const faux = vi.fn(async (_url: string, init: RequestInit) => {
+      appels.push(init)
+      if (init.method === 'POST') return new Response(null, { status: 201, headers: { Location: '/tusupload/xyz' } })
+      if (init.method === 'HEAD') return new Response(null, { status: 200, headers: { 'Upload-Offset': '0' } })
+      if (coupures-- > 0) throw new TypeError('coupure')
+      return new Response(null, { status: 204, headers: { 'Upload-Offset': '5' } })
+    })
+    await envoyerTus(new File([new Uint8Array(5)], 'a.mp4'), envoi, undefined, faux as unknown as typeof fetch, 10)
+    expect(appels.map((a) => a.method)).toEqual(['POST', 'PATCH', 'HEAD', 'PATCH'])
+    for (const a of appels) {
+      expect(a.headers).toMatchObject({ AuthorizationSignature: 'abc', AuthorizationExpire: '1999999999', VideoId: 'guid-1', LibraryId: '12345' })
+    }
+  })
+
   it('le composant vidéo demande une adresse signée et monte le lecteur Bunny', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({ url: 'https://iframe.mediadelivery.net/embed/12345/guid-1?token=t&expires=1', titre: 'Introduction' })
+    vi.spyOn(api, 'get').mockResolvedValue({ url: 'https://player.mediadelivery.net/embed/12345/guid-1?token=t&expires=1', titre: 'Introduction' })
     const { container } = render(<div><div data-composant="video" data-video="guid-1" /></div>)
     monterComposants(container.firstChild as HTMLElement, { groupe: 'g1', slug: 'algebre' }, () => {})
     const cadre = await waitFor(() => { const c = container.querySelector('iframe'); expect(c).not.toBeNull(); return c as HTMLIFrameElement })
     expect(api.get).toHaveBeenCalledWith('groupes/g1/parcours/algebre/videos/guid-1/')
-    expect(cadre.src).toMatch(/^https:\/\/iframe\.mediadelivery\.net\/embed\/12345\/guid-1\?token=/)
+    expect(cadre.src).toMatch(/^https:\/\/player\.mediadelivery\.net\/embed\/12345\/guid-1\?token=/)
     expect(cadre.title).toBe('Introduction')
     // Le site envoie « Referrer-Policy: same-origin » (Caddyfile) : sans cet attribut, Bunny ne saurait pas quel site
     // affiche le lecteur et refuserait la lecture (« Allowed referrers »). Seul le domaine part, jamais l'adresse complète.

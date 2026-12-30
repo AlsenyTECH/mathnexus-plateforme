@@ -19,7 +19,7 @@ serveur (600) ou dans les secrets GitHub. Détails des commandes : `deploiement/
 | 11 | PR Dependabot #20 à #29 | à relire dans une conversation dev-app (plusieurs sont majeures) : ne pas fusionner seul | à faire |
 | 12 | Ménage : branches fusionnées sur GitHub, ancienne PR #10, `~/.mathnexus-bascule/avant-copie-…` sur le serveur | — | à faire |
 | 13 | `sudo bash deploiement/serveur/bascule.sh essai-v1` | scénario V1 réussi sur le domaine | à faire |
-| 14 | Bunny Stream (section 12) | vidéo « Prête » dans la page Vidéos | quand le compte existera |
+| 14 | Bunny Stream (section 12) : compte, bibliothèque, puis `09_bunny.sh` sur le serveur | vidéo « Prête » dans la page Vidéos | à faire (décidé le 30/12) |
 | 15 | MiKTeX sur le PC, `moteur pdf --dossier plateforme\<slug>` | `_pdf\<slug>.pdf` | facultatif |
 | 16 | Profs : Administration › Profs → créer un compte ou un code d'invitation `PROF-…` (classe + matière) | le prof voit ses classes et ses matières | à faire (quand un prof arrive) |
 | 17 | Bibliothèque : Mes classes › Bibliothèque → déposer les premières séries et fiches en PDF, les sujets d'examen | les élèves les voient dans le chapitre et dans « Examens et concours » | à faire |

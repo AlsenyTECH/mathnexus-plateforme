@@ -963,6 +963,18 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   et front, essai dans Chrome derrière le vrai Caddyfile (360 et 1366 px, jour et soir), attaques depuis Python et depuis le cadre
   (`e2e/atelier-python.mjs`). **Non essayé** : un vrai iPhone, une connexion 3G. Aucune dépendance npm ni pip ; 13 Mo de fichiers dans le dépôt.
   Le moteur doit recopier `paquet.py` et `banc.py` (sa tâche `contrat` est rouge d'ici là).
+- 2026-12-23 (connexion à Bunny) — Alseny veut brancher Bunny maintenant. Avant la création du compte, code relu avec la
+  documentation du jour, deux défauts corrigés, tests écrits avant : (1) `tus.ts` ne signait que la création de l'envoi, or
+  Bunny contrôle la signature sur chaque POST, PATCH et HEAD ; (2) le lecteur est à `player.mediadelivery.net` (l'ancienne
+  adresse n'est plus dans leur documentation) : `bunny.py`, `composants.ts` et la CSP changent ensemble, et un test compare
+  la CSP aux adresses du code. Ajout de `deploiement/serveur/09_bunny.sh` : saisie masquée des clés, contrôle de la clé
+  API avant d'écrire, `.env` remplacé d'un coup. Aucune dépendance. **Pas encore essayé avec un vrai compte** : reste le
+  geste 14 (compte, script, première vidéo).
+- 2026-12-30 (Bunny, mise en ligne) — PR #83, ouverte depuis le 23/12, remise à jour sur `main` et fusionnée : Alseny va ajouter des vidéos de
+  cours et des PDF. Constat : les vidéos des parcours préchargés (49 adresses dans `contenus_initiaux/`) sont lues depuis
+  `alsenytech.github.io` (GitHub Pages), **pas** depuis le serveur ; seuls les petits clips de décor en viennent. Limites de Pages : 1 Go
+  par site, 100 Go de trafic par mois (souple), accès public. Les nouvelles vidéos vont chez Bunny, les anciennes ne bougent pas ; les PDF
+  (10 Mo au plus) restent sur le serveur. CSP : l'atelier Python du lot 48 et le nouveau lecteur ensemble. Reste le geste 14.
 - 2026-12-30 (lot 49) — Alseny : dans « Mes études », l'application lui répond « Essai du prof : rien n'est enregistré » ; il devrait créer un second
   compte. Cause : un admin est « prof » de toutes les classes (`groupes_enseignes`), donc aussi de celle où il est élève ; le navigateur faisait
   déjà la différence, pas le serveur. Décisions : séparer deux questions, « que peut-il voir ? » (inchangé : l'admin lit et ouvre tout, même dans

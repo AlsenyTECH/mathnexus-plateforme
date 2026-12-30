@@ -493,12 +493,13 @@ gratuit, stockage 0,01 $/Go, diffusion vers l'Afrique 0,06 $/Go (réseau standar
 Essai gratuit de 14 jours sans carte : l'ouvrir quand la première vidéo est prête.
 
 1. Crée un compte sur bunny.net, puis **Stream → Add Video Library** (région Europe).
-2. Dans la bibliothèque, **API** : note le « Video Library ID » et l'« API Key ».
-3. **Security** : active « Embed view token authentication », note la « Token authentication key » ; dans
-   « Allowed referrers », mets `app.mathnexus.net`.
-4. Sur le serveur, ajoute à `.env` (`nano ~/mathnexus-plateforme/.env`) :
-   `BUNNY_BIBLIOTHEQUE=…`, `BUNNY_CLE_API=…`, `BUNNY_CLE_JETON=…`, puis
-   `docker compose up -d api worker beat`.
+2. **Security** de la bibliothèque : dans « Allowed domains », mets `app.mathnexus.net` (sans `https://`), puis active
+   « Embed view token authentication ».
+3. Garde deux pages ouvertes : **API** (« Video Library ID » et clé API) et **Security** (carte « Token authentication
+   key » ; son champ s'appelle aussi « API key », mais **c'est une autre clé**).
+4. Sur le serveur : `cd ~/mathnexus-plateforme && bash deploiement/serveur/09_bunny.sh` (sans sudo). Le script demande
+   les trois valeurs (les clés ne s'affichent pas), vérifie la clé API auprès de Bunny, écrit le `.env` et relance
+   l'application. En cas de refus, rien n'est changé.
 5. Dans l'application, **Vidéos** (admin) : la page propose « Ajouter une vidéo ». Envoie un petit fichier :
    l'état passe « Envoi » → « Encodage… » → « Prête » (quelques minutes). Copie la ligne
    `<div data-composant="video" data-video="…">` dans le contenu du parcours (moteur, lot M6) : l'élève voit le
