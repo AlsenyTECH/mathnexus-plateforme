@@ -78,6 +78,11 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
     etablissement_frequente = models.CharField("établissement fréquenté", max_length=150, blank=True)
     niveau_declare = models.CharField("niveau déclaré", max_length=80, blank=True)
     telephone_parent = models.CharField("téléphone d'un parent", max_length=20, blank=True)
+    # Lot 41c : l'accord du parent, noté par l'admin (obligatoire pour un mineur sans téléphone). La date reste si
+    # le compte de l'admin disparaît.
+    accord_parent_le = models.DateTimeField("accord du parent noté le", null=True, blank=True)
+    accord_parent_par = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                          verbose_name="accord du parent noté par")
     cgu_acceptees_le = models.DateTimeField("conditions acceptées le", null=True, blank=True)
 
     doit_changer_mot_de_passe = models.BooleanField(default=False)
@@ -134,6 +139,13 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
         self.set_password(mdp)
         self.doit_changer_mot_de_passe = True
         self.mot_de_passe_provisoire_le = timezone.now()
+
+    def noter_accord_parent(self, par):
+        """Lot 41c : date et auteur vont toujours ensemble. `save()` reste à faire."""
+        self.accord_parent_le, self.accord_parent_par = timezone.now(), par
+
+    def retirer_accord_parent(self):
+        self.accord_parent_le = self.accord_parent_par = None
 
     @property
     def mot_de_passe_perime(self):

@@ -204,8 +204,9 @@ def test_la_migration_garde_les_comptes_existants():
         ancien = avant.get_model("comptes", "Utilisateur").objects.create(
             telephone="+221770001122", password="x", prenom="E", nom="T",
             mot_de_passe_provisoire_le=datetime.datetime(2026, 12, 20, tzinfo=datetime.UTC))
-        migrer([("comptes", "0006_identifiant")])
-        u = Utilisateur.objects.get()
+        apres = migrer([("comptes", "0006_identifiant")])
+        # Le modèle tel qu'il était à la 0006 : celui d'aujourd'hui a des colonnes que cette base n'a pas encore.
+        u = apres.get_model("comptes", "Utilisateur").objects.get()
         assert (u.pk, u.telephone, u.identifiant) == (ancien.pk, "+221770001122", None)
         assert u.mot_de_passe_provisoire_le.day == 20
     finally:
