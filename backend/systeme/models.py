@@ -25,6 +25,7 @@ class Rappel(models.Model):
     class Type(models.TextChoices):
         DEVOIR = "devoir", "Devoir à rendre"
         REVISION = "revision", "Révisions du jour"
+        QUESTION = "question", "Réponse à une question"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="rappels")

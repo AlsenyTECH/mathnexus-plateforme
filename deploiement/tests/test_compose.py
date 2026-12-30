@@ -141,13 +141,20 @@ def test_les_fichiers_d_un_poste_de_developpement_n_entrent_pas_dans_l_image():
     assert "fichiers/" in lignes
 
 
-def test_celery_worker_et_beat_sans_ports_ni_fichiers(services):
+def test_celery_worker_et_beat_sans_ports(services):
     # Lot 6 : un worker et un seul beat, même image que l'API, après une API prête (migrations faites).
     for nom in ("worker", "beat"):
         s = services[nom]
         assert not s.get("ports")
-        assert "fichiers" not in {v.get("source") for v in s.get("volumes", [])}
         assert s["environment"]["REDIS_URL"].startswith("redis://redis:")
         assert s["depends_on"]["api"]["condition"] == "service_healthy"
     assert services["worker"]["command"][:4] == ["celery", "-A", "config", "worker"]
     assert services["beat"]["command"][:4] == ["celery", "-A", "config", "beat"]
+
+
+def test_seul_le_worker_partage_les_fichiers_de_l_api(services):
+    # Lots 50 et 51 : le worker lit la photo d'une question pour le hibou et efface les vieux vocaux. Le même volume, au
+    # même endroit, sinon il chercherait dans un dossier vide. Beat ne fait que réveiller : il n'en a pas besoin.
+    montes = {v["source"]: v["target"] for v in services["worker"].get("volumes", [])}
+    assert montes == {"fichiers": "/app/fichiers"} and services["worker"]["environment"]["FICHIERS_RACINE"] == "/app/fichiers"
+    assert not services["beat"].get("volumes")

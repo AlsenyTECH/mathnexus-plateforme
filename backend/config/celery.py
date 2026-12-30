@@ -15,7 +15,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 app = Celery("mathnexus")
 app.config_from_object("django.conf:settings", namespace="CELERY")
-app.autodiscover_tasks(["systeme", "contenus"], related_name="taches")
+app.autodiscover_tasks(["systeme", "contenus", "ia"], related_name="taches")
 
 app.conf.beat_schedule = {
     # La nuit, avant la sauvegarde de 03 h 35 : carnets d'erreurs à jour pour la séance du jour.

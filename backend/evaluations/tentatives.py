@@ -183,3 +183,11 @@ def terminer(tentative, temps=None, maintenant=None, fin=Tentative.Fin.TERMINEE)
     tentative.fin = fin
     tentative.save()
     return tentative
+
+
+def tentative_en_cours(utilisateur, maintenant=None):
+    """L'élève est-il en train de passer un test ? (lot 51 : le hibou se tait). Un test sans chronomètre abandonné
+    depuis plus de deux heures ne compte plus : il fermerait le hibou pour toujours."""
+    maintenant = maintenant or timezone.now()
+    return Tentative.objects.filter(utilisateur=utilisateur, terminee_le__isnull=True, essai=False).filter(
+        Q(echeance__gt=maintenant) | Q(echeance__isnull=True, commencee_le__gt=maintenant - timedelta(hours=2))).exists()

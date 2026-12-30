@@ -149,6 +149,8 @@ REST_FRAMEWORK = {
         "changer_mot_de_passe": os.environ.get("LIMITE_CHANGER_MOT_DE_PASSE", "10/hour"),  # lot 39
         "erreurs_client": os.environ.get("LIMITE_ERREURS_CLIENT", "20/hour"),
         "je_ne_comprends_pas": os.environ.get("LIMITE_JE_NE_COMPRENDS_PAS", "10/hour"),
+        "questions": os.environ.get("LIMITE_QUESTIONS", "20/hour"),                    # lot 50, élèves seulement
+        "messages_question": os.environ.get("LIMITE_MESSAGES_QUESTION", "40/hour"),
     },
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
@@ -181,6 +183,13 @@ IA_CLE = os.environ.get("IA_CLE", "")
 IA_MODELE = os.environ.get("IA_MODELE", "")
 IA_URL = os.environ.get("IA_URL", "https://api.anthropic.com/v1/messages")
 IA_PAR_JOUR = int(os.environ.get("IA_PAR_JOUR", "40"))   # propositions par prof et par jour
+
+# --- Le hibou répond aux élèves (lot 51) : ÉTEINT aussi, et à part de l'aide à la correction ----------------------
+# Il utilise IA_CLE et IA_URL. HIBOU_MODELE vide : le même modèle que IA_MODELE.
+HIBOU_ACTIF = os.environ.get("HIBOU_ACTIF", "0") == "1"
+HIBOU_MODELE = os.environ.get("HIBOU_MODELE", "") or IA_MODELE
+HIBOU_PAR_JOUR = int(os.environ.get("HIBOU_PAR_JOUR", "15"))      # réponses par élève et par jour
+HIBOU_PAR_MOIS = int(os.environ.get("HIBOU_PAR_MOIS", "3000"))    # réponses par mois, tous les élèves ensemble
 
 # --- Sessions et cookies -----------------------------------------------------
 SESSION_COOKIE_HTTPONLY = True

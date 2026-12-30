@@ -68,14 +68,14 @@ def lire_reponse(brut, bareme):
         raise IAIndisponible("La réponse de l'IA n'est pas exploitable. Réessaie, ou corrige sans elle.")
 
 
-def envoyer(corps):
+def envoyer(corps, delai=DELAI_S):
     """Le seul endroit qui parle au fournisseur (remplacé dans les tests)."""
     requete = urllib.request.Request(
         settings.IA_URL, data=json.dumps(corps).encode(), method="POST",
         headers={"content-type": "application/json", "x-api-key": settings.IA_CLE, "anthropic-version": "2023-06-01"},
     )
     try:
-        with urllib.request.urlopen(requete, timeout=DELAI_S) as reponse:  # noqa: S310 (adresse fixée par le réglage)
+        with urllib.request.urlopen(requete, timeout=delai) as reponse:  # noqa: S310 (adresse fixée par le réglage)
             return json.loads(reponse.read().decode())
     except (urllib.error.URLError, TimeoutError, ValueError):
         raise IAIndisponible("L'IA ne répond pas pour le moment. Réessaie plus tard, ou corrige sans elle.")
