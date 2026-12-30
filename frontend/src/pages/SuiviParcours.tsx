@@ -58,7 +58,7 @@ export function CourbeSur20({ points, nom, grande = false }: { points: PointCour
       </svg>
       {grande && (
         <>
-          <figcaption className="discret">Tests et devoirs du parcours, sur 20 · pointillés : 10/20</figcaption>
+          <figcaption className="discret">Tests et devoirs, sur 20 · pointillés : 10/20</figcaption>
           <table className="sr-only" aria-label={`Notes de ${nom}`}>
             <thead><tr><th>Quoi</th><th>Date</th><th>Note sur 20</th></tr></thead>
             <tbody>{notes.map((n, i) => <tr key={i}><td>{n.source}</td><td>{jour(n.le)}</td><td>{virgule(n.sur_20)}</td></tr>)}</tbody>

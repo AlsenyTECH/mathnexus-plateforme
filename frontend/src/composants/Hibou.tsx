@@ -10,12 +10,13 @@
  * - l'image fixe s'affiche toujours, tout de suite ;
  * - le clip (5 s, sans son, en boucle) se pose par-dessus seulement si `videoPermise` le veut (voir hibou.ts) ;
  * - le navigateur charge le clip à part : la page n'attend jamais la vidéo ;
+ * - si le téléphone refuse de lancer la vidéo, une image animée la remplace (lot 45) : rien à toucher ;
  * - onglet caché → le clip se met en pause (batterie du téléphone).
  * Le hibou est décoratif (alt vide, vidéo cachée aux lecteurs d'écran) ; ce qu'il « dit » est du vrai texte.
  */
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
-import { choisirClip, connexionActuelle, videoPermise, type Humeur } from '../hibou'
+import { choisirClip, connexionActuelle, demarrerClip, videoPermise, type Humeur } from '../hibou'
 import { lirePreferences } from '../preferences'
 
 const reduit = () => (typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : undefined)
@@ -29,9 +30,10 @@ function permise(animationsReduites = false): boolean {
  * Un « hook » : une fonction qui range dans un composant un état et ses effets, pour les réutiliser.
  * Celui-ci dit s'il faut jouer le clip, et donne la référence à poser sur la balise <video>.
  */
-function useClip(): { video: boolean; ref: RefObject<HTMLVideoElement | null> } {
+function useClip(): { video: boolean; refuse: boolean; ref: RefObject<HTMLVideoElement | null> } {
   // Décidé une fois, au premier affichage (la fonction passée à useState n'est appelée qu'à ce moment-là).
   const [video, setVideo] = useState(() => permise(reduit()?.matches))
+  const [refuse, setRefuse] = useState(false)   // lot 45 : le téléphone ne lance pas la vidéo tout seul
   const ref = useRef<HTMLVideoElement>(null)
 
   // Si l'élève change le réglage « Réduire les animations » pendant qu'il est là, on suit.
@@ -44,27 +46,32 @@ function useClip(): { video: boolean; ref: RefObject<HTMLVideoElement | null> } 
   }, [])
 
   useEffect(() => {
-    if (!video) return
+    if (!video || refuse) return
+    if (ref.current && !document.hidden) demarrerClip(ref.current, () => setRefuse(true))
     const selonOnglet = () => {
       const v = ref.current
       if (!v) return
       if (document.hidden) v.pause()
-      else void v.play()?.catch(() => { /* lecture refusée par le navigateur : l'image fixe reste */ })
+      else demarrerClip(v, () => setRefuse(true))
     }
     document.addEventListener('visibilitychange', selonOnglet)
     return () => document.removeEventListener('visibilitychange', selonOnglet)
-  }, [video])
+  }, [video, refuse])
 
-  return { video, ref }
+  return { video, refuse, ref }
 }
 
-/** L'image fixe, et le clip par-dessus quand il est permis. `base` : adresse sans extension. */
-function Clip({ base, largeur, hauteur }: { base: string; largeur: number; hauteur: number }) {
-  const { video, ref } = useClip()
+/**
+ * L'image fixe, et le clip par-dessus quand il est permis. `base` : adresse sans extension.
+ * Si le téléphone refuse la vidéo, `anime` (image animée, une seule taille) prend sa place (lot 45).
+ */
+function Clip({ base, anime = base, largeur, hauteur }: { base: string; anime?: string; largeur: number; hauteur: number }) {
+  const { video, refuse, ref } = useClip()
   return (
     <>
       <img src={`${base}.jpg`} alt="" width={largeur} height={hauteur} decoding="async" />
-      {video && (
+      {video && refuse && <img src={`${anime}-anime.webp`} alt="" width={largeur} height={hauteur} />}
+      {video && !refuse && (
         <video ref={ref} muted loop playsInline autoPlay preload="auto" poster={`${base}.jpg`} aria-hidden="true" tabIndex={-1}>
           <source src={`${base}.webm`} type="video/webm" />
           <source src={`${base}.mp4`} type="video/mp4" />
@@ -89,7 +96,7 @@ export function HibouFond() {
 export function ClipAdapte({ base }: { base: string }) {
   // Choisi une fois : on ne recharge pas un autre clip si la fenêtre change de taille.
   const [clip] = useState(() => choisirClip({ largeur: window.innerWidth, reseau: connexionActuelle()?.effectiveType }))
-  return clip === 'grand' ? <Clip base={base} largeur={1280} hauteur={720} /> : <Clip base={`${base}-petit`} largeur={640} hauteur={360} />
+  return clip === 'grand' ? <Clip base={base} largeur={1280} hauteur={720} /> : <Clip base={`${base}-petit`} anime={base} largeur={640} hauteur={360} />
 }
 
 /** La petite fenêtre du lot 34, avec une phrase. */

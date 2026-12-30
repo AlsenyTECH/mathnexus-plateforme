@@ -15,13 +15,13 @@ disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 
 | Fait | Détail |
 | --- | --- |
-| Comptes | Connexion par téléphone (normalisé au format international), Argon2id, statuts en attente / actif / suspendu / archivé |
+| Comptes | Connexion par téléphone (normalisé au format international) ou par identifiant (`awa-k7m4`, élève sans téléphone, lot 41b), Argon2id, statuts en attente / actif / suspendu / archivé |
 | Inscription | Formulaire public, code de classe, validation automatique pour un établissement sous contrat, téléphone parent obligatoire pour un mineur, acceptation des conditions datée |
 | Validation | File des comptes en attente, validation avec choix de la classe, refus (suppression du compte), suspension et réactivation |
 | Import | Liste de classe en une fois, mot de passe provisoire montré une seule fois, changement obligatoire à la première connexion, tout ou rien |
 | Classes | Organisations, années scolaires, groupes avec code d'inscription lisible et régénérable, rôles élève / prof par groupe |
 | Redirection | Admin, compte en attente, mot de passe à changer, prof, une classe, plusieurs classes (dernier choix retenu), aucune classe |
-| Sécurité | Sessions par cookie HttpOnly + CSRF, limitation des tentatives (5 connexions par minute), deux appareils au plus par compte, périmètre vérifié côté serveur (404 hors périmètre), journal d'audit, réglages durcis hors DEBUG |
+| Sécurité | Sessions par cookie HttpOnly + CSRF, limites de connexion (5 essais par minute et par compte, 60 par adresse, pause de 15 min après 10 échecs), mot de passe provisoire valable 7 jours et à changer avant tout le reste, deux appareils au plus par compte, périmètre vérifié côté serveur (404 hors périmètre), journal d'audit, réglages durcis hors DEBUG |
 | Contenus | Paquets de parcours (manifeste + fragments HTML) validés à l'import : aucun script, gestionnaire d'événement ou URL `javascript:` ne passe ([format](backend/contenus/FORMAT_PAQUET.md), formats 1 et 2) ; import par l'admin ou par clé de déploiement ; versions en brouillon, aperçu, publication ; paquets reproductibles (même contenu → même empreinte) |
 | Évaluations | Format 2 : évaluations en données (choix unique ou multiple, points, seuil, durée, explications). Bonnes réponses gardées sur le serveur jusqu'à la fin de la tentative ; score et échéance calculés par le serveur ; temps par question mesuré par le navigateur (onglet visible) et plafonné par le serveur ; tentatives illimitées, reprise après rechargement ; résultats et temps dans l'admin Django |
 | Partage | Un parcours rattaché à plusieurs classes ; ouverture de toutes les étapes, ou progressive par le prof ; niveaux d'accès public, inscrit, premium ; vitrine publique sans compte |
@@ -32,7 +32,7 @@ disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 | Séance du jour | En tête de la classe de l'élève : devoirs dus, révisions du carnet, étapes suivantes |
 | Carnet d'erreurs | Questions ratées des évaluations format 2 ; révisions à 1, 3 et 7 jours, maîtrisée après 3 réussites (synchronisé à la lecture, sans tâche planifiée) |
 | Suivi | Tableau de classe, fiche élève, bilan parent prêt à envoyer par WhatsApp (calculés, rien de stocké) ; mot de passe provisoire donné par l'admin |
-| Classes du pilote | `preparer_pilote` (lancée au déploiement) crée « Parcours prépa », « Terminale S2 » et « M1 MCS — Alseny » (privée) et y rattache les 14 parcours préchargés (`backend/contenus_initiaux/`) |
+| Classes du pilote | `preparer_pilote` (lancée au déploiement) crée « Parcours prépa », « Terminale S2 » et « Recherche MCS Alseny DIALLO » (privée) et y rattache les 14 parcours préchargés (`backend/contenus_initiaux/`) |
 | Fichiers (lot 1c) | Photos de copies et sujets joints sur le disque du serveur, dans un dossier privé (volume `fichiers`, 700/600, noms tirés au hasard) : jamais servis par Caddy, seulement par l'API après vérification des droits. Type lu dans les octets (JPEG, PNG, WebP ; PDF pour les sujets), tailles limitées, **métadonnées retirées** (GPS, appareil, date ; l'orientation des JPEG est gardée), fichier abîmé refusé, refus net si le disque est presque plein. `manage.py verifier_fichiers` contrôle que chaque ligne a son fichier |
 | Sauvegarde (lot 1e) | Chaque nuit, base et volume `fichiers` chiffrés au vol par age pour une clé publique (la clé privée reste hors du serveur), envoyés dans Backblaze B2 (14 jours, et 12 mois pour la copie du 1er), empreintes vérifiées ; rotation par B2, Object Lock en mode compliance. `mathnexus-restaurer` : téléchargement, essai complet dans une pile Docker jetable, reprise sur un serveur neuf ; `manage.py verifier_fichiers` contrôle qu'une base restaurée retrouve ses fichiers. Voir `deploiement/README.md`, section 7 |
 | Bascule (lot 1f) | `deploiement/serveur/bascule.sh tout app.<domaine>` : passage au domaine (DNS et HTTPS vérifiés), scénario V1 sur le domaine avec des comptes d'essai effacés juste après (`manage.py preparer_essai_v1`), bilan de la base de Vercel (`manage.py bilan_base`) et copie si elle contient des données réelles (`exporter_base` / `importer_base --remplacer` : une seule transaction, photos de l'ancienne colonne de Vercel rangées sur le disque), sauvegarde, vérification. Voir `deploiement/README.md`, section 8 |
@@ -40,7 +40,7 @@ disque privé (lot 1c), sauvegardé chaque nuit avec la base (lot 1e).
 
 | Application | React + TypeScript (Vite) : connexion, inscription avec code de classe, attente, redirection ; tableau de bord de classe, sommaire, lecteur d'étape au style cahier (formules KaTeX, graphiques interactifs et évaluations chronométrées repris des parcours d'origine) ; espace prof (progression, ouverture des étapes) ; admin (comptes en attente, classes et codes, import de listes, contenus et publication) |
 | Front | Pages prof, admin et lecteur chargées à la demande (88 Ko compressés pour entrer) ; contenu nettoyé par DOMPurify en plus du contrôle serveur ; composant évaluation partagé avec le moteur (`src/partages/`) ; style des blocs du moteur (`style/blocs.css`) ; 34 tests Vitest |
-| Bout en bout | `frontend/e2e/scenario.mjs` déroule dans Chrome le parcours complet élève → admin → prof sur les vrais parcours, y compris sur la version de production avec la CSP de Caddy ; `frontend/e2e/evaluation.mjs` passe une évaluation (reprise, correction, chronomètre) ; `frontend/e2e/devoirs.mjs` et `frontend/e2e/v1.mjs` déroulent les devoirs et la V1 complète (comptes d'essai décrits en tête de chaque script) |
+| Bout en bout | `frontend/e2e/scenario.mjs` déroule dans Chrome le parcours complet élève → admin → prof sur les vrais parcours, y compris sur la version de production avec la CSP de Caddy ; `frontend/e2e/evaluation.mjs` passe une évaluation (reprise, correction, chronomètre) ; `frontend/e2e/atelier-python.mjs` essaie l'atelier Python et attaque son cadre isolé (derrière Caddy) ; `frontend/e2e/devoirs.mjs` et `frontend/e2e/v1.mjs` déroulent les devoirs et la V1 complète (comptes d'essai décrits en tête de chaque script) |
 
 À venir : fin de la mise sur serveur (bascule du domaine, surveillance), Celery et Redis, vidéos protégées
 (Bunny Stream), tableau des résultats d'évaluation pour le prof hors de l'admin Django, application installable hors
@@ -68,6 +68,7 @@ Essayer les évaluations en local (développement seulement) :
 python manage.py preparer_demo        # classe « Démo évaluations », parcours d'essai, un élève (mot de passe affiché)
 python manage.py paquet_exemple /tmp/exemple-format2.zip   # le paquet d'essai au format 2, seul
 python manage.py paquet_exemple --format4 /tmp/exemple-format4.zip   # format 4 : exercices suivis, graphique, construction
+python manage.py paquet_exemple --format5 /tmp/exemple-format5.zip   # format 5 : atelier Python
 python manage.py preparer_essai_v1    # comptes d'essai de e2e/v1.mjs (ligne MDP_…=… GROUPE_DEMO=… à mettre devant node)
 ```
 
@@ -108,7 +109,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | --- | --- | --- |
 | `POST auth/inscription/` | public | Créer un compte (avec ou sans `code_classe` ; un code `PROF-…` d'invitation crée un prof actif, lot 19) |
 | `GET auth/session/` | public | Qui est connecté (200 même sans session) ; `expiree: true` une fois après une session fermée pour inactivité ou durée (lot 24) |
-| `POST auth/connexion/` | public | Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification |
+| `POST auth/connexion/` | public | `{identifiant, mot_de_passe}`, où `identifiant` est le numéro ou l'identifiant (`telephone`, ancien nom du champ, reste accepté). Ouvrir une session ; renvoie `destination`, ou `{totp: true}` si le compte a la double authentification. 429 et `Retry-After` : 5 essais/min par compte, 60/min par adresse, 15 min de pause après 10 échecs (mêmes règles sur `/gestion/login/`). 403 : compte suspendu, ou mot de passe provisoire de plus de 7 jours |
 | `POST auth/totp/` | public (après le mot de passe) | `{code}` : code TOTP ou code de secours ; ouvre la session (10/min, 5 essais) |
 | `POST auth/deconnexion/` | connecté | Fermer la session |
 | `GET moi/totp/` | connecté | `{active, concerne, obligatoire, codes_secours_restants}` |
@@ -118,12 +119,13 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST moi/totp/desactiver/` | connecté, TOTP non obligatoire | `{mot_de_passe, code}` |
 | `POST moi/deconnecter-autres/` | connecté | ferme les sessions des autres appareils du compte (lot 24) ; renvoie `{deconnectes}` |
 | `POST auth/mot-de-passe-oublie/` | public (5/h) | « Mot de passe oublié ? » : crée une demande pour l'admin ; même réponse que le numéro ait un compte ou non (lot 25) |
-| `GET admin/eleves/` | admin | comptes des élèves ; filtres `q`, `groupe`, `statut` (sans : archivés exclus), `demande=1` (lot 25) |
-| `GET`, `PATCH`, `DELETE admin/eleves/<id>/` | admin | un élève ; modifier prénom, nom, téléphone, `mineur` + `telephone_parent` ; supprimer définitivement avec `{confirmation: "Prénom Nom"}` (compte et travail, fichiers compris) |
+| `GET admin/eleves/` | admin | comptes des élèves ; filtres `q` (nom, numéro, identifiant), `groupe`, `statut` (sans : archivés exclus), `demande=1` (lot 25) |
+| `POST admin/eleves/` | admin | Lot 41c : créer 1 à 60 comptes sans téléphone, tout ou rien : `{groupe, eleves: [{prenom, nom, mineur, telephone_parent, accord_parent}], confirmer_homonymes?}` ; renvoie `eleves` avec `identifiant` et `mot_de_passe_provisoire` (montré une fois, 7 jours) ; 400 : erreurs par rang de ligne ; 409 `homonymes` : `lignes` (rangs) |
+| `GET`, `PATCH`, `DELETE admin/eleves/<id>/` | admin | un élève ; modifier prénom, nom, téléphone (`null` : numéro retiré, l'élève reçoit un identifiant), `mineur` + `telephone_parent`, `accord_parent` (obligatoire pour un mineur sans téléphone) ; supprimer définitivement avec `{confirmation: "Prénom Nom"}` (compte et travail, fichiers compris) |
 | `POST admin/eleves/<id>/archiver/`, `…/desarchiver/` | admin | archiver (plus de connexion, sort des listes, travail gardé) ou réactiver |
 | `POST admin/eleves/<id>/classes/`, `DELETE admin/eleves/<id>/classes/<groupe>/` | admin | ajouter à une classe (validé), retirer d'une classe |
 | `GET moi/` | connecté | Profil et `destination` |
-| `POST moi/mot-de-passe/` | connecté | Changer le mot de passe (déconnecte les autres appareils) |
+| `POST moi/mot-de-passe/` | connecté | Changer le mot de passe (déconnecte les autres appareils). Tant qu'un mot de passe provisoire n'est pas changé, toute autre route répond 403 `mot_de_passe_a_changer` (sauf `auth/…`, `moi/`, `sante/`, `erreurs-client/`) |
 | `POST moi/groupe-courant/` | élève | Choisir la classe de travail |
 | `GET groupes/`, `GET groupes/<id>/` | connecté | Ses classes |
 | `GET groupes/<id>/membres/` | prof du groupe, admin | Les élèves de la classe |
@@ -155,6 +157,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST tentatives/<id>/terminer/` | l'auteur | `{temps}` ; renvoie la correction |
 | `POST admin/contenus/import/` | admin, clé de déploiement | Importer un paquet (champ `paquet`) |
 | `GET admin/contenus/parcours/` | admin | Catalogue et versions |
+| `GET/DELETE admin/contenus/parcours/<slug>/` | admin | Lot 46 : ce que la suppression effacerait (`perdu`, `classes`, `titre_exige`) ; supprimer définitivement (`{confirmation: titre}` exigé s'il y a quelque chose à perdre) |
 | `GET admin/contenus/versions/<id>/`, `.../etapes/<cle>/` | admin | Aperçu d'une version, brouillon compris |
 | `GET/POST admin/videos/` | admin | Vidéos Bunny ; POST `{titre, parcours?}` → `envoi` (signature TUS à durée limitée) ; 503 si Bunny n'est pas configuré |
 | `POST admin/videos/<id>/envoyee/`, `DELETE admin/videos/<id>/` | admin | Envoi fini (encodage suivi par Celery) ; supprimer (chez Bunny aussi) |
@@ -201,6 +204,8 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET groupes/<id>/parcours/<slug>/evaluations-chapitre/` | classe | Évaluations du parcours, tentatives et meilleur résultat du compte |
 | `GET tableau-eleve/?groupe=<id>` | élève de la classe | Tableau de bord : indicateurs, travail, notes, chapitres, points faibles |
 | `GET groupes/<id>/tableau-prof/` | prof de la classe, admin | Tableau de bord prof : copies, résultats, questions ratées, élèves à suivre |
+| `GET suivi-eleves/?groupe=&parcours=&jours=` | prof, admin | Lot 47 : tous les élèves de ses classes (activité, avancement, travail de la période, moyenne, tendance), ceux qui décrochent en premier |
+| `GET suivi-eleves/<id>/?parcours=&jours=` | prof de l'élève, admin | Lot 47 : le journal d'un élève (leçons, tests, exercices, devoirs, questions) et la courbe de ses notes |
 | `GET aujourdhui/` | prof, admin | Vue « Aujourd'hui » : copies par classe, questions d'élèves, élèves décrochés |
 | `GET/POST/PATCH groupes/<id>/direct/` | classe (GET ; présence de l'élève avec `?etape=`), prof (POST `{parcours, cle_etape}`, PATCH `{cle_etape?, mode?, terminer?}`) | Séance en direct (interrogation toutes les 2 à 3 s) |
 | `POST groupes/<id>/direct/questions/` | prof | Question éclair `{enonce, choix[2..6], bonne?}` |
@@ -210,7 +215,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `POST devoirs/<id>/eleves/<eleve>/ia/proposer/` | prof de la classe ; 503 si éteinte, 409 sans accord, sans barème ou au plafond du jour | Proposition `{points, commentaire, erreurs, illisible}` ; n'écrit rien dans la copie |
 | `GET, POST, DELETE admin/eleves/<id>/accord-ia/` | admin | Noter ou retirer l'accord (des parents) ; le retrait efface les propositions gardées |
 | `GET groupes/<id>/parcours/<slug>/etapes/<cle>/exercices/` | classe (étape accessible) | Lot 26 : exercices de l'étape ; la correction seulement pour ceux déjà faits |
-| `POST groupes/<id>/parcours/<slug>/exercices/<cle>/reponse/` | classe | Répondre `{choix}`, `{nombre}`, `{fait: true}` ou `{reussie}` (+ `indices_vus`) → correction ; prof : essai sans trace |
+| `POST groupes/<id>/parcours/<slug>/exercices/<cle>/reponse/` | classe | Répondre `{choix}`, `{nombre}`, `{fait: true}` `{reussie}` ou, pour un programme, `{reussie, code, essais}` (+ `indices_vus`) → correction ; prof : essai sans trace |
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/indice/` | classe | L'indice `{numero}` |
 | `POST groupes/<id>/parcours/<slug>/exercices/<cle>/auto-evaluation/` | élève | Rédaction : `{niveau: tout, partie, rien}`, une fois par essai |
 | `GET groupes/<id>/exercices-a-revoir/` | classe | Exercices à refaire aujourd'hui (1, 3, 7, 30 jours) |

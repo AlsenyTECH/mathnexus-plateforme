@@ -295,3 +295,83 @@ def fichiers4():
 
 def paquet_exemple4() -> bytes:
     return construire_paquet(manifeste4(), fichiers4())
+
+
+# --- Format 5 (lot 48) : l'atelier Python, avec un programme entier puis une fonction -------------------------------
+
+EXERCICE_PROGRAMME = {
+    "titre": "La moyenne de n notes",
+    "enonce": "<p>Le programme demande le nombre de notes, puis chaque note, et affiche leur moyenne. "
+              "S'il n'y a aucune note, il affiche <code>Aucune note</code>.</p>",
+    "niveau": 2, "savoir_faire": "boucle-for",
+    "indices": ["<p>Que doit valoir <code>total</code> avant la première note ?</p>"],
+    "reponse": {
+        "type": "programme",
+        "depart": 'n = int(input("Combien de notes ? "))\ntotal = 0\nfor i in range(n):\n    note = float(input("Note ? "))\n'
+                  "    # À toi : ajoute la note au total\n\n# À toi : affiche la moyenne\n",
+        "entrees": [3, 12, 8, 16],
+        "cas": [
+            {"nom": "3 notes : 12, 8, 16", "entrees": [3, 12, 8, 16], "nombres": [12], "attendu": "12.0"},
+            {"nom": "1 seule note : 15.5", "entrees": [1, 15.5], "nombres": [15.5], "attendu": "15.5"},
+            {"nom": "Aucune note", "entrees": [0], "nombres": [], "contient": "aucune note", "attendu": "Aucune note"},
+        ],
+        "exige": ["for"], "interdit": ["sum"],
+    },
+    "correction": '<pre>n = int(input("Combien de notes ? "))\ntotal = 0\nfor i in range(n):\n'
+                  '    total += float(input("Note ? "))\nif n == 0:\n    print("Aucune note")\nelse:\n    print(total / n)</pre>'
+                  "<p>On ne divise jamais par zéro : le cas sans note se traite à part.</p>",
+}
+
+EXERCICE_FONCTION = {
+    "titre": "La même chose, en fonction",
+    "enonce": "<p>Écris <code>moyenne(notes)</code>, qui renvoie la moyenne d'une liste. Une liste vide lève "
+              "<code>ValueError</code>.</p>",
+    "niveau": 2, "savoir_faire": "fonction",
+    "reponse": {
+        "type": "programme", "depart": "def moyenne(notes):\n    pass\n",
+        "cas": [
+            {"nom": "Trois notes", "appel": "moyenne([12, 8, 16])", "vaut": "12", "attendu": "12.0"},
+            {"nom": "La liste n'est pas modifiée", "appel": "(lambda t: (moyenne(t), t))([10, 20])",
+             "verif": "r[1] == [10, 20]", "attendu": "[10, 20]"},
+            {"nom": "Liste vide", "appel": "moyenne([])", "leve": "ValueError", "attendu": "une erreur ValueError"},
+        ],
+        "exige": ["def"],
+    },
+    "correction": '<pre>def moyenne(notes):\n    if not notes:\n        raise ValueError("aucune note")\n'
+                  "    return sum(notes) / len(notes)</pre>",
+}
+
+
+def manifeste5():
+    return {
+        "format": 5,
+        "parcours": {
+            "slug": "demo-python", "titre": "Démonstration de l'atelier Python", "matiere": "Informatique", "cycle": "universite",
+            "theme": "Démonstration", "niveau": "Débutant", "couverture": {"symbole": "for n in notes:", "couleur": "#1f5f8b"},
+            "description": "Parcours d'essai : écrire un programme Python et le tester dans la leçon.",
+        },
+        "savoir_faire": [{"cle": "boucle-for", "titre": "Cumuler avec une boucle for"},
+                         {"cle": "fonction", "titre": "Écrire une fonction"}],
+        "parties": [{"cle": "ateliers", "titre": "Ateliers", "etapes": [
+            {"cle": "atelier-python", "titre": "Écrire et tester un programme", "fichier": "etapes/atelier-python.html",
+             "duree_min": 20, "savoir_faire": ["boucle-for", "fonction"],
+             "exercices": [{"cle": "demo-programme", "fichier": "exercices/demo-programme.json"},
+                           {"cle": "demo-fonction", "fichier": "exercices/demo-fonction.json"}]},
+        ]}],
+    }
+
+
+def fichiers5():
+    return {
+        "etapes/atelier-python.html": (
+            "<h2>Écrire et tester un programme</h2><p>Écris ton programme, essaie-le, puis teste-le.</p>"
+            '<div data-composant="exercice" data-cle="demo-programme"></div>'
+            '<div data-composant="exercice" data-cle="demo-fonction"></div>'
+        ),
+        "exercices/demo-programme.json": json.dumps(EXERCICE_PROGRAMME, ensure_ascii=False, indent=1),
+        "exercices/demo-fonction.json": json.dumps(EXERCICE_FONCTION, ensure_ascii=False, indent=1),
+    }
+
+
+def paquet_exemple5() -> bytes:
+    return construire_paquet(manifeste5(), fichiers5())

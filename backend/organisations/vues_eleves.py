@@ -1,7 +1,8 @@
 """Lot 25 : les comptes des élèves, pour l'admin seul (Administration › Élèves).
 
 - liste (recherche, classe, statut, demandes de mot de passe) ;
-- modifier prénom, nom, téléphone (son identifiant de connexion), mineur et téléphone du parent ;
+- créer des comptes sans téléphone (lot 41c, creation_eleves.py) ;
+- modifier prénom, nom, téléphone (retiré avec null : l'élève reçoit un identifiant), mineur, parent et son accord ;
 - ajouter à une classe, retirer d'une classe (changer de classe = les deux) ;
 - archiver (ne peut plus se connecter, sort des listes, son travail est gardé) et réactiver ;
 - supprimer définitivement : le compte et tout son travail (rendus, photos, tentatives, progression, carnet), après
@@ -19,10 +20,12 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from comptes.identifiant import avec_nouvel_identifiant
 from comptes.models import DemandeMotDePasse, JournalAudit, Utilisateur
 from comptes.permissions import EstAdmin
 from comptes.telephone import normaliser_telephone
 
+from . import creation_eleves
 from .models import Groupe, Inscription
 
 STATUTS_LISTE = {"actif", "en_attente", "suspendu", "archive"}
@@ -38,8 +41,9 @@ def eleves():
 def _eleve(u):
     classes = [i for i in u.inscriptions.all() if i.role == Inscription.Role.ELEVE]
     return {
-        "id": str(u.id), "prenom": u.prenom, "nom": u.nom, "telephone": u.telephone,
+        "id": str(u.id), "prenom": u.prenom, "nom": u.nom, "telephone": u.telephone, "identifiant": u.identifiant,
         "mineur": bool(u.telephone_parent), "telephone_parent": u.telephone_parent, "statut": u.statut,
+        "accord_parent_le": u.accord_parent_le,
         "inscrit_le": u.date_joined, "demande_mot_de_passe": bool(getattr(u, "demande", False)),
         "classes": [{"id": str(i.groupe_id), "nom": i.groupe.nom, "statut": i.statut} for i in classes],
     }
@@ -60,10 +64,25 @@ def _un_eleve(pk):
 
 
 class ElevesAdmin(APIView):
-    """GET : la liste. Filtres : ?q= (nom, prénom, téléphone), ?groupe=<id>, ?statut=…, ?demande=1.
-    Sans ?statut, les comptes archivés n'apparaissent pas."""
+    """GET : la liste. Filtres : ?q= (nom, prénom, téléphone, identifiant), ?groupe=<id>, ?statut=…, ?demande=1.
+    Sans ?statut, les comptes archivés n'apparaissent pas.
+    POST {groupe, eleves: [{prenom, nom, mineur, telephone_parent, accord_parent}], confirmer_homonymes} : lot 41c."""
 
     permission_classes = [EstAdmin]
+
+    def post(self, request):
+        s = creation_eleves.CreationSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        try:
+            crees = creation_eleves.creer(request, d["groupe"], d["eleves"], d["confirmer_homonymes"])
+        except creation_eleves.Homonymes as e:
+            return Response({"detail": "Un élève de cette classe porte déjà ce nom. Vérifie, puis confirme si ce sont bien "
+                                       "deux élèves différents.", "code": "homonymes", "lignes": e.lignes},
+                            status=status.HTTP_409_CONFLICT)
+        comptes = {u.pk: u for u in _avec_classes(eleves().filter(pk__in=[u.pk for u, _ in crees]))}
+        return Response({"eleves": [{**_eleve(comptes[u.pk]), "mot_de_passe_provisoire": mdp} for u, mdp in crees]},
+                        status=status.HTTP_201_CREATED)
 
     def get(self, request):
         qs = eleves()
@@ -79,7 +98,7 @@ class ElevesAdmin(APIView):
             qs = qs.filter(inscriptions__groupe_id=groupe, inscriptions__role=Inscription.Role.ELEVE)
         for mot in request.query_params.get("q", "").split():
             chiffres = "".join(c for c in mot if c.isdigit())
-            filtre = Q(prenom__icontains=mot) | Q(nom__icontains=mot)
+            filtre = Q(prenom__icontains=mot) | Q(nom__icontains=mot) | Q(identifiant__icontains=mot)
             if len(chiffres) >= 3:
                 filtre |= Q(telephone__contains=chiffres)
             qs = qs.filter(filtre)
@@ -89,9 +108,10 @@ class ElevesAdmin(APIView):
 class _Modification(serializers.Serializer):
     prenom = serializers.CharField(max_length=80, required=False)
     nom = serializers.CharField(max_length=80, required=False)
-    telephone = serializers.CharField(max_length=30, required=False)
+    telephone = serializers.CharField(max_length=30, required=False, allow_null=True)   # null : retirer le numéro
     mineur = serializers.BooleanField(required=False)
     telephone_parent = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    accord_parent = serializers.BooleanField(required=False)
 
     def _tel(self, valeur, champ):
         try:
@@ -106,7 +126,7 @@ class _Modification(serializers.Serializer):
                 d[champ] = d[champ].strip()
                 if not d[champ]:
                     raise serializers.ValidationError({champ: "Obligatoire."})
-        if "telephone" in d:
+        if d.get("telephone") is not None:
             d["telephone"] = self._tel(d["telephone"], "telephone")
             if Utilisateur.objects.filter(telephone=d["telephone"]).exclude(pk=u.pk).exists():
                 raise serializers.ValidationError({"telephone": "Ce numéro est déjà celui d'un autre compte."})
@@ -114,11 +134,17 @@ class _Modification(serializers.Serializer):
         parent = d.get("telephone_parent", u.telephone_parent).strip()
         if mineur:
             if not parent:
-                raise serializers.ValidationError({"telephone_parent": "Obligatoire pour un élève mineur."})
+                raise serializers.ValidationError({"telephone_parent": creation_eleves.PARENT_OBLIGATOIRE})
             d["telephone_parent"] = self._tel(parent, "telephone_parent")
         else:
             d["telephone_parent"] = ""
         d.pop("mineur", None)
+        # Lot 41c : exigé d'un mineur sans téléphone ; un compte avec numéro garde les règles d'avant.
+        note = bool(u.accord_parent_le)
+        accord = d.pop("accord_parent", note) if mineur else False
+        if mineur and not accord and not d.get("telephone", u.telephone):
+            raise serializers.ValidationError({"accord_parent": creation_eleves.ACCORD_OBLIGATOIRE})
+        d["accord"] = accord if accord != note else None      # True : à noter ; False : à retirer ; None : inchangé
         return d
 
 
@@ -134,15 +160,31 @@ class EleveAdmin(APIView):
         u = _un_eleve(pk)
         s = _Modification(data=request.data, context={"eleve": u})
         s.is_valid(raise_exception=True)
-        changes = [c for c, v in s.validated_data.items() if getattr(u, c) != v]
-        if not changes:
+        d = s.validated_data
+        accord = d.pop("accord")
+        changes = [c for c, v in d.items() if getattr(u, c) != v]
+        if not changes and accord is None:
             return Response(_eleve(u))
         with transaction.atomic():
             for c in changes:
-                setattr(u, c, s.validated_data[c])
-            u.save(update_fields=changes)
+                setattr(u, c, d[c])
+            champs = list(changes)
+            if accord is not None:
+                u.noter_accord_parent(request.user) if accord else u.retirer_accord_parent()
+                champs += ["accord_parent_le", "accord_parent_par"]
+                changes.append("accord_parent")
+
+            def enregistrer(identifiant):
+                u.identifiant = identifiant
+                u.save(update_fields=[*champs, "identifiant"])
+
+            if u.telephone or u.identifiant:
+                u.save(update_fields=champs)
+            else:       # lot 41c : numéro retiré, il lui faut un autre nom de connexion
+                avec_nouvel_identifiant(u.prenom, enregistrer)
+                changes.append("identifiant")
             if "telephone" in changes:
-                _fermer_les_sessions(u)   # l'identifiant change : il se reconnecte avec le nouveau numéro
+                _fermer_les_sessions(u)   # son nom de connexion change (ou son téléphone est perdu) : il se reconnecte
         JournalAudit.noter(request, "eleve_modifie", u.id, champs=sorted(changes))
         return Response(_eleve(_un_eleve(pk)))
 

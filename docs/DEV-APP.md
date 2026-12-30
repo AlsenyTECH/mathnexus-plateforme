@@ -197,9 +197,9 @@ Demandée par Alseny, hors feuille de route. Maquette validée : « MathNexus �
   dérive** sur tous les bandeaux ; la constellation des sciences reste la scène de l'inscription. Puis relecture des pages prof et admin aux 4 tailles,
   jour et soir (contrastes et débordements corrigés), et un vrai bouton de retour dans le lecteur, le devoir et le carnet.
   Reste : remettre à jour `e2e/v1.mjs` ; d'autres clips du hibou (bravo, réflexion).
-- [~] **Lot 36** (21 décembre, choix d'Alseny) — de vraies vidéos en fond des bandeaux, une par matière ; une matière sans
-  vidéo garde son dessin animé. Fait : Sciences physiques (satellite en orbite, 2 890 crédits ElevenLabs). Reste :
-  Mathématiques, Informatique, Réseaux et sécurité, sur vidIQ à partir du 28 décembre (30 crédits le clip).
+- [x] **Lot 36** (21 et 29 décembre, choix d'Alseny) — de vraies vidéos en fond des bandeaux, une par matière ; une matière
+  sans vidéo garde son dessin animé. Sciences physiques (satellite en orbite, 2 890 crédits ElevenLabs), puis le 29/12
+  Mathématiques, Informatique, Réseaux et sécurité (vidIQ, 90 crédits).
 
 - [x] **Lot 39** (21 décembre, demandé par Alseny) — « Mon profil » (changer son mot de passe ; le reste passe par
   l'admin), galerie de 14 thèmes (dont Noir et 11 thèmes sombres tirés de palettes libres : Catppuccin, Tokyo Night,
@@ -218,7 +218,13 @@ Règle : le logo MathNexus passe toujours avant le hibou, qui est l'assistant de
   bouton à la fin enchaîne ; écrans de l'élève revus sur tablette et ordinateur.
 - [x] **Lot 44** (23 décembre, demandé par Alseny) — retrouver un parcours : filtres par classe, matière et état en boutons, liste rangée
   de la 6e au master, filtres gardés au retour ; « Espace prof » devient « Mes classes », page « Profs » retirée du menu.
-- [ ] **Lot 41** (plan de sécurité validé le 23 décembre, pas codé) — comptes d'élèves sans téléphone, créés par l'admin seul.
+- [x] **Lot 45** (24 décembre, demandé par Alseny) — le hibou bouge sans qu'on le touche : une image animée remplace la vidéo quand
+  le téléphone refuse de la lancer (iPhone en mode économie d'énergie). Reste : l'essai sur son iPhone.
+- [x] **Lot 46** (29 décembre, demandé par Alseny) — supprimer un parcours (ce qui sera perdu est affiché, titre à retaper) et le
+  détacher d'une classe (travail gardé) ; ni l'un ni l'autre ne revient au déploiement suivant.
+- [x] **Lot 47** (30 décembre, demandé par Alseny) — suivi de tous les élèves, toutes classes, et journal de chacun jour par jour ;
+  résumé sur les accueils ; filtres par classe, parcours et période.
+- [ ] **Lot 41** (plan de sécurité validé le 23 décembre ; **41a** : connexion plus sûre ; **41b** : identifiant de connexion sans téléphone ; **41c** : routes de l'admin ; reste 41d et 41e) — comptes d'élèves sans téléphone, créés par l'admin seul.
 - [ ] **Essai** avec quelques élèves de 6e, 3e et Terminale avant toute nouvelle fonction.
 
 **Fini quand** : toutes les cases sont cochées (fait), `e2e/v1.mjs` passe sur le domaine (à relancer par Alseny après
@@ -231,7 +237,7 @@ Trois versions sont décidées : **V1 pilote** (parcours prépa et Terminale S2,
 **V3 l'ouverture** au public.
 
 Reste noté pour plus tard (CLAUDE.md, « À reprendre plus tard ») : questions à barème auto-corrigées dans le paquet,
-atelier Pyodide interactif dans une iframe isolée, passage des sites des parcours au moteur (parcours par parcours),
+passage des sites des parcours au moteur (parcours par parcours),
 notifications « push » (clés VAPID), mot de passe ≥ 12 pour les profs, chiffrement du secret TOTP,
 `--require-hashes`, Python 3.14 partout (image, CI, PC) quand ce sera utile.
 
@@ -258,7 +264,7 @@ Un projet par public, pas par chapitre. Chacun écrit dans son dépôt de parcou
 | Cours · Terminale S2 | Classe pilote (maths, et physique si tu la gardes ici) | `mathnexus-terminale` | `cours-classe` |
 | Cours · Parcours prépa | Élève du parcours prépa | `parcours-algebre-lineaire` (algèbre linéaire, limites, suites et fonctions) | `cours-classe` |
 | Cours · Collège | Sixième et Troisième | Un dépôt par niveau, à créer quand le contenu existe | `cours-classe` |
-| Master · MCS | Toi (classe privée M1 MCS) | `parcours-complexite`, `fondements-maths-mcs`, `reseaux-securite` | `etudes-master` |
+| Master · MCS | Toi (classe privée « Recherche MCS Alseny DIALLO ») | `parcours-complexite`, `fondements-maths-mcs`, `reseaux-securite` | `etudes-master` |
 
 Dans chaque projet de contenu, mets **le guide d'écriture du format** (`mathnexus-moteur/GUIDE_FORMAT.md`) et le
 référentiel du niveau, rien d'autre.

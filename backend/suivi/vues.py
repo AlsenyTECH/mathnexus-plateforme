@@ -211,7 +211,7 @@ class FicheEleve(APIView):
         )
         return Response({
             **_resume_eleve(groupe, eleve, maintenant),
-            "telephone": eleve.telephone, "telephone_parent": eleve.telephone_parent,
+            "telephone": eleve.telephone, "identifiant": eleve.identifiant, "telephone_parent": eleve.telephone_parent,
             "derniere_connexion": eleve.last_login,
             "liste_devoirs": [
                 {"id": str(d.id), "titre": d.titre, "type": d.type, "date_limite": d.date_limite,
@@ -257,7 +257,7 @@ def _bilan(groupe, eleve, jours, maintenant):
     lignes.append("Mathnexus")
     return {
         "jours": jours, "texte": "\n".join(lignes), "telephone_parent": eleve.telephone_parent,
-        "telephone": eleve.telephone, "travaux_faits": len(faits), "travaux_donnes": len(etats),
+        "telephone": eleve.telephone, "identifiant": eleve.identifiant, "travaux_faits": len(faits), "travaux_donnes": len(etats),
         "en_retard": len(retards), "etapes": etapes,
         "moyenne": round(sum(n for _, n in notes) / len(notes), 2) if notes else None,
     }

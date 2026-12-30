@@ -119,7 +119,7 @@ describe('lot 44 : Alseny est seul admin', () => {
   const alseny = { est_admin: true, enseigne: true, classes_eleve: [{ id: 'm1', nom: 'M1 MCS' }] }
   it('« Mes classes » remplace « Espace prof » ; « Profs » n’est plus au menu', () => {
     expect(espacesPour(alseny).map((c) => c.libelle)).toEqual(['Administration', 'Mes classes', 'Mes études'])
-    expect(liensPour('admin', '/admin').map((l) => l.libelle)).toEqual(['Accueil', 'Classes', 'Élèves', 'Parcours', 'Vidéos'])
-    expect(liensPour('prof', '/prof').map((l) => l.libelle)).toEqual(['Accueil', 'Bibliothèque', "Banque d'exercices"])
+    expect(liensPour('admin', '/admin').map((l) => l.libelle)).toEqual(['Accueil', 'Classes', 'Élèves', 'Parcours', 'Suivi', 'Vidéos'])
+    expect(liensPour('prof', '/prof').map((l) => l.libelle)).toEqual(['Accueil', 'Suivi', 'Bibliothèque', "Banque d'exercices"])
   })
 })

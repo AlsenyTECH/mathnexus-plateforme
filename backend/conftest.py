@@ -94,3 +94,19 @@ def creer_eleve(db):
 def connecter(client, utilisateur):
     client.force_login(utilisateur)
     return client
+
+
+def connecter_avec_code(client, utilisateur):
+    """Lot 41c : un compte à double authentification active, dont la session a donné son code."""
+    from django.utils import timezone
+
+    from comptes import totp
+    from comptes.models import DoubleAuthentification
+
+    DoubleAuthentification.objects.update_or_create(
+        utilisateur=utilisateur, defaults={"secret": totp.nouveau_secret(), "active_le": timezone.now()})
+    client.force_login(utilisateur)
+    session = client.session
+    session[totp.SESSION_OK] = True
+    session.save()
+    return client

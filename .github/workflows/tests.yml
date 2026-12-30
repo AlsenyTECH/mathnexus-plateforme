@@ -80,6 +80,8 @@ jobs:
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/api/auth/session/
           curl -fsS -o /dev/null http://localhost:8080/
           curl -fsS -o /dev/null http://localhost:8080/static/admin/css/base.css
+      - name: Connexion (lot 41a) — vraie adresse au journal, limites tenues par Redis
+        run: python deploiement/tests/essai_pile_connexion.py
       - name: Contrôles de déploiement Django dans le conteneur
         run: docker compose exec -T -e DJANGO_SSL_REDIRECT=1 api python manage.py check --deploy --fail-level WARNING
       - name: Redis persistant

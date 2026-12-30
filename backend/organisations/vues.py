@@ -2,6 +2,7 @@ import secrets
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import generics, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -142,7 +143,7 @@ class ImporterEleves(APIView):
                 mdp = mot_de_passe_provisoire()
                 compte = Utilisateur.objects.create_user(
                     telephone=ligne["telephone"], password=mdp, prenom=ligne["prenom"], nom=ligne["nom"],
-                    statut=Utilisateur.Statut.ACTIF, doit_changer_mot_de_passe=True,
+                    statut=Utilisateur.Statut.ACTIF, doit_changer_mot_de_passe=True, mot_de_passe_provisoire_le=timezone.now(),
                 )
                 Inscription.objects.create(utilisateur=compte, groupe=groupe).valider(par=request.user)
                 resultats.append({"telephone": compte.telephone, "etat": "cree", "mot_de_passe_provisoire": mdp})

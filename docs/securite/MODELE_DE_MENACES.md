@@ -36,12 +36,13 @@ Hors champ V1 : attaquant qui contrôle l'hébergeur ou le poste d'Alseny.
 
 | # | Menace | Contre-mesure en place | Preuve |
 | --- | --- | --- | --- |
-| S1 | Usurpation d'un compte élève par mot de passe deviné | Argon2id, 5 connexions/min par adresse, message identique compte inconnu/mot de passe faux | `comptes/tests` |
+| S1 | Usurpation d'un compte élève par mot de passe deviné | Argon2id, 5 essais/min par compte et 60/min par adresse, pause de 15 min après 10 échecs, `/gestion/login/` compris (lot 41a) ; réponse identique compte inconnu/mot de passe faux | `comptes/tests` |
 | S2 | Usurpation d'un compte admin ou prof | **Double authentification TOTP** (lot 5), anti-rejeu, codes de secours hachés à usage unique, `TOTP_OBLIGATOIRE=1` | `test_totp.py` |
 | S3 | Contournement du TOTP par l'admin Django (`/gestion/login/`) | Middleware : session sans code → déconnectée | `test_la_connexion_par_l_admin_django_ne_contourne_pas_le_totp` |
 | S4 | Partage d'un compte | 2 appareils au plus, les plus anciens déconnectés | `test_au_plus_deux_appareils_par_compte` |
 | T1 | Score d'évaluation modifié par le client | Score, échéance et temps calculés par le serveur | `test_rien_de_la_correction_avant_la_fin` |
 | T2 | Paquet piégé (script, `on…`, `javascript:`) | Contrôle à l'import (`paquet.py`) **et** DOMPurify à l'affichage ; CSP `default-src 'self'` | `contenus/tests` |
+| T2 bis | Code Python hostile dans un atelier (lot 48), écrit par l'élève ou collé | Exécuté dans le navigateur seulement, dans un cadre `sandbox="allow-scripts"` : origine à part, aucun réseau, fil arrêté après 10 s. Le verdict vient du navigateur : un élève peut tricher pour lui-même (accepté, entraînement) | `atelier-python.test.ts`, `e2e/atelier-python.mjs` |
 | T3 | Formule injectée dans l'export des notes (CSV/Excel) | Cellules `= + - @` préfixées | `test_export_csv` |
 | R1 | Action sensible niée | Journal d'audit (validation, rôles, exports, TOTP, suppression) | tests par action |
 | I1 | Élève qui lit les données d'une autre classe | Périmètre unique (`organisations/acces.py`), 404 hors périmètre | un test par règle |

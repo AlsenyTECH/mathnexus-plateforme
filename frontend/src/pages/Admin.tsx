@@ -1,3 +1,5 @@
+import { ParcoursDeLaClasse, SuppressionParcours } from './GestionParcours'
+import { ResumeSuivi } from './SuiviEleves'
 import { CouvertureVersion } from './Maitrise'
 import type { EtatExercice, Figures } from '../lecteur/exercice'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -88,7 +90,7 @@ const NOMS_TACHES: Record<string, string> = { preparer_nuit: 'Carnets d’erreur
 export function VueAccueilAdmin({ t }: { t: TableauAdmin }) {
   const indicateurs = [
     { nom: 'Comptes en attente', valeur: t.comptes_en_attente, note: t.comptes_en_attente ? 'à valider ci-dessous' : 'rien à valider', alerte: t.comptes_en_attente > 0 },
-    { nom: 'Élèves actifs (7 j)', valeur: `${t.eleves_actifs_7j} / ${t.eleves}`, note: 'connectés cette semaine' },
+    { nom: 'Nouvelles connexions (7 j)', valeur: `${t.eleves_actifs_7j} / ${t.eleves}`, note: 'élèves ayant retapé leur mot de passe' },
     // Lot 25 : « Mot de passe oublié ? » ; le lien de la carte mène aux demandes, dans la page Élèves.
     ...(t.demandes_mot_de_passe ? [{ nom: 'Mots de passe oubliés', valeur: t.demandes_mot_de_passe, note: 'à traiter dans Élèves', alerte: true, lien: '/admin/eleves?demande=1' }] : []),
     { nom: 'Parcours publiés', valeur: t.parcours_publies, note: t.versions_a_relire ? `${t.versions_a_relire} version${t.versions_a_relire > 1 ? 's' : ''} à relire` : 'rien à relire', alerte: t.versions_a_relire > 0,
@@ -135,6 +137,7 @@ export function AccueilAdmin() {
       {t.chargement && <Chargement lignes={1} />}
       <MessageErreur erreur={t.erreur} onReessayer={t.recharger} />
       {t.donnees && <VueAccueilAdmin t={t.donnees} />}
+      <ResumeSuivi base="/admin/suivi" />
       <div className="accueil-haut">
         <ListeComptesEnAttente change={t.recharger} />
         <section className="carte" aria-labelledby="titre-serveur">
@@ -226,7 +229,7 @@ export function Classes() {
                 {ouverte === g.id ? 'Fermer' : 'Gérer'}
               </button>
             </div>
-            {ouverte === g.id && <GestionClasse groupe={g} catalogue={catalogue.donnees ?? []} />}
+            {ouverte === g.id && <GestionClasse groupe={g} catalogue={catalogue.donnees ?? []} recharger={catalogue.recharger} />}
             {ouverte === g.id && <DupliquerClasse groupe={g} annees={ref.donnees?.annees ?? []} fini={groupes.recharger} />}
           </li>
         ))}
@@ -263,7 +266,7 @@ export function DupliquerClasse({ groupe, annees, fini }: { groupe: GroupeAdmin;
   )
 }
 
-function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: ParcoursCatalogue[] }) {
+function GestionClasse({ groupe, catalogue, recharger }: { groupe: GroupeAdmin; catalogue: ParcoursCatalogue[]; recharger: () => void }) {
   const [liste, setListe] = useState('')
   const [resultats, setResultats] = useState<{ telephone: string; etat: string; mot_de_passe_provisoire?: string }[] | null>(null)
   const [parcours, setParcours] = useState('')
@@ -295,7 +298,7 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
         }}>Importer {lignes.length || ''} élève{lignes.length > 1 ? 's' : ''}</button>
         {resultats && (
           <div className="encart">
-            <p><strong>Note ces mots de passe maintenant : ils ne seront plus affichés.</strong></p>
+            <p><strong>Note ces mots de passe maintenant : ils ne seront plus affichés.</strong> Chacun est valable 7 jours et ne sert qu’à la première connexion : dès que l’élève a choisi le sien, le provisoire ne marche plus.</p>
             <ul className="liste-simple">
               {resultats.map((r) => (
                 <li key={r.telephone}>
@@ -306,6 +309,7 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
           </div>
         )}
       </section>
+      <ParcoursDeLaClasse groupe={groupe} catalogue={catalogue} change={() => { setMessage('Parcours détaché.'); recharger() }} />
       <section>
         <h3>Rattacher un parcours</h3>
         {/* Changer de filtre oublie le choix : sinon « Rattacher » porterait sur un parcours qui n'est plus affiché. */}
@@ -331,12 +335,14 @@ function GestionClasse({ groupe, catalogue }: { groupe: GroupeAdmin; catalogue: 
             try {
               await api.post(`admin/groupes/${groupe.id}/parcours/`, { parcours, ouverture })
               setMessage('Parcours rattaché.')
+              setParcours('')
+              recharger()   // lot 46 : il apparaît tout de suite dans « Parcours de cette classe »
             } catch (e) {
               setErreur(e as Error)
             }
           }}>Rattacher</button>
         </div>
-        {message && <p className="done-note">{message}</p>}
+        {message && <p className="done-note" role="status">{message}</p>}
       </section>
       <MessageErreur erreur={erreur} />
     </div>
@@ -408,7 +414,8 @@ function ImportManuel({ fini }: { fini: () => void }) {
 }
 
 /** Lot 24 : une ligne de la liste des parcours (titre, classes, frise de publication, bouton). */
-export function LigneParcours({ p, filtres = '' }: { p: ParcoursCatalogue; filtres?: string }) {
+export function LigneParcours({ p, filtres = '', supprime }: { p: ParcoursCatalogue; filtres?: string; supprime?: () => void }) {
+  const [suppression, setSuppression] = useState(false)
   const e = etatPublication(p.versions)
   const derniere = e.aRelire ?? e.publiee
   return (
@@ -432,6 +439,10 @@ export function LigneParcours({ p, filtres = '' }: { p: ParcoursCatalogue; filtr
           {e.aRelire ? (e.etape === 2 ? 'Continuer la relecture' : 'Relire') : 'Voir'}<span className="sr-only"> : {p.titre}</span>
         </Link>
       )}
+      {supprime && !suppression && (
+        <button type="button" className="btn petit danger" onClick={() => setSuppression(true)}>Supprimer<span className="sr-only"> : {p.titre}</span></button>
+      )}
+      {supprime && suppression && <SuppressionParcours slug={p.slug} fini={supprime} annuler={() => setSuppression(false)} />}
     </li>
   )
 }
@@ -524,7 +535,7 @@ export function VueContenus({ catalogue, recharger }: { catalogue: ParcoursCatal
             {matieres.map(([matiere, liste]) => (
               <div key={matiere}>
                 <h3 className="groupe-discipline">{matiere}</h3>
-                <ul>{liste.map((p) => <LigneParcours key={p.slug} p={p} filtres={dansLAdresse && `?${dansLAdresse}`} />)}</ul>
+                <ul>{liste.map((p) => <LigneParcours key={p.slug} p={p} filtres={dansLAdresse && `?${dansLAdresse}`} supprime={recharger} />)}</ul>
               </div>
             ))}
           </details>

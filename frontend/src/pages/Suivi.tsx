@@ -236,7 +236,7 @@ function NouveauMotDePasse({ eleve, prenom, telephone }: { eleve: string; prenom
   }
 
   const message = mdp
-    ? `Bonjour ${prenom}, voici ton mot de passe provisoire pour Mathnexus : ${mdp}\nConnecte-toi sur ${window.location.origin}/connexion avec ton numéro ; on te demandera d'en choisir un nouveau.`
+    ? `Bonjour ${prenom}, voici ton mot de passe provisoire pour Mathnexus : ${mdp}\nConnecte-toi sur ${window.location.origin}/connexion avec ton numéro ; on te demandera d'en choisir un nouveau. Il est valable 7 jours ; ensuite, retiens le tien : le provisoire ne marchera plus.`
     : ''
   return (
     <section>

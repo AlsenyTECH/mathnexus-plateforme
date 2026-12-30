@@ -77,3 +77,32 @@
 .lbody .construction-attendus li{padding:.3rem 0}
 .lbody .construction-attendus li.ok{color:var(--prof)}
 .lbody .construction-attendus li.manque{color:var(--rouge)}
+
+/* Lot 48 : atelier Python. Le code reste à 16 px au moins : en dessous, l'iPhone agrandit la page quand on y touche. */
+.python-cadre{position:absolute;width:0;height:0;border:0;visibility:hidden}
+.lbody .programme{display:grid;gap:.6rem;margin-top:.6rem;min-width:0}
+.lbody .prog-editeur{display:flex;min-width:0;border:1.5px solid var(--line-fort);border-radius:var(--r);background:var(--paper);overflow:hidden}
+.lbody .prog-editeur:focus-within{border-color:var(--pen);box-shadow:0 0 0 1px var(--pen)}
+.lbody .prog-numeros{flex:none;margin:0;padding:.6rem .5rem;border:0;border-right:1px solid var(--line);border-radius:0;background:none;color:var(--muted);text-align:right;overflow:hidden;user-select:none;height:0;min-height:100%;box-sizing:border-box}
+.lbody .prog-code,.lbody .prog-numeros{font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;tab-size:4}
+.lbody .prog-code{display:block;width:100%;min-width:0;margin:0;padding:.6rem;border:0;outline:0;background:none;color:var(--ink);resize:none;white-space:pre;overflow:auto}
+.lbody .prog-outils{display:flex;flex-wrap:wrap;gap:.4rem}
+.lbody .prog-outil{min-height:2.75rem;padding:.3rem .8rem;border:1px solid var(--line-fort);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
+.lbody .prog-clavier{display:grid;gap:.3rem;color:var(--muted)}
+.lbody .prog-clavier .prog-code{max-width:18rem;border:1.5px solid var(--line-fort);border-radius:var(--r);background:var(--paper)}
+.lbody .prog-clavier .prog-code:focus-visible{border-color:var(--pen);box-shadow:0 0 0 1px var(--pen)}
+.lbody .prog-barre{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.lbody .prog-etat{color:var(--muted);font-variant-numeric:tabular-nums}
+.lbody .prog-note{margin:0;color:var(--muted);font-size:.9rem}
+.lbody .prog-ecran{margin:.3rem 0;padding:.6rem .8rem;border:1px solid var(--line);border-left:4px solid var(--pen);border-radius:var(--r);background:var(--paper);color:var(--ink);font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre;overflow-x:auto}
+.lbody .prog-resultat{min-width:0}
+.lbody .prog-bilan{margin:.2rem 0;font-weight:600}
+.lbody .prog-bilan.ok{color:var(--prof)}
+.lbody .prog-bilan.ko{color:var(--rouge)}
+.lbody .prog-essais{list-style:none;display:grid;gap:.4rem;margin:.4rem 0;padding:0}
+.lbody .prog-essais li{padding:.5rem .75rem;border-left:3px solid var(--prof);background:var(--prof-bg);border-radius:0 var(--r-petit) var(--r-petit) 0;overflow-wrap:anywhere}
+.lbody .prog-essais li.ko{border-color:var(--rouge);background:var(--rouge-bg)}
+.lbody .prog-erreur{margin:.3rem 0}
+.lbody .prog-erreur code{display:block;color:var(--rouge);white-space:pre-wrap;overflow-wrap:anywhere}
+.lbody .prog-erreur p{margin:.2rem 0 0}
+.lbody .exercice-enonce pre,.lbody .exercice-corrige pre,.lbody .exercice-indice pre{margin:.3rem 0 .8rem;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;overflow-x:auto}

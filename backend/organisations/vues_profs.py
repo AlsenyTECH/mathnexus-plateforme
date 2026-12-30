@@ -8,6 +8,7 @@ Chaque action est notée au journal d'audit.
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -89,9 +90,8 @@ class ProfsAdmin(APIView):
         with transaction.atomic():
             u = Utilisateur.objects.create_user(
                 d["telephone"], mdp, prenom=d["prenom"].strip(), nom=d["nom"].strip(), statut=Utilisateur.Statut.ACTIF,
+                doit_changer_mot_de_passe=True, mot_de_passe_provisoire_le=timezone.now(),
             )
-            u.doit_changer_mot_de_passe = True
-            u.save(update_fields=["doit_changer_mot_de_passe"])
             for a in d["affectations"]:
                 affecter(u, a["groupe"], a["matiere"], request.user)
             JournalAudit.noter(request, "prof_cree", u.id,

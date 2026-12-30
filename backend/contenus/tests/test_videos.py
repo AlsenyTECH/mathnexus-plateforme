@@ -83,7 +83,7 @@ def test_la_csp_autorise_le_lecteur_et_l_envoi():
     # Une adresse changée ici sans changer la CSP du site : le navigateur bloquerait la vidéo en production.
     csp = (Path(__file__).resolve().parents[3] / "frontend" / "Caddyfile").read_text(encoding="utf-8")
     lecteur, envoi = urlparse(bunny.LECTEUR), urlparse(bunny.ENVOI_TUS)
-    assert f"frame-src {lecteur.scheme}://{lecteur.netloc};" in csp
+    assert f"frame-src 'self' {lecteur.scheme}://{lecteur.netloc};" in csp
     assert f"connect-src 'self' {envoi.scheme}://{envoi.netloc};" in csp
 
 

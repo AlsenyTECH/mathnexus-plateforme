@@ -10,6 +10,8 @@ import type { ContexteParcours } from './composants'
 import { monterGraphique, type DonneesGraphique } from './graphique'
 import { monterConstruction, type DonneesConstruction } from './construction'
 import { nettoyer } from './nettoyage'
+import { monterProgramme, type ReponseProgramme } from './programme'
+import { Python } from './python'
 import { creerHibou, hibouAnime } from '../hibou'
 
 export interface Figure { genre: 'graphique' | 'construction'; donnees: unknown }
@@ -24,12 +26,12 @@ export interface EtatExercice {
   source: string
   figure: string
   nombre_indices: number
-  reponse: { type: 'choix'; choix: string[] } | { type: 'nombre'; unite: string } | { type: 'redaction' } | { type: 'construction'; construction: string }
+  reponse: { type: 'choix'; choix: string[] } | { type: 'nombre'; unite: string } | { type: 'redaction' } | { type: 'construction'; construction: string } | ReponseProgramme
   repondu?: boolean
   // présents seulement après la réponse
   juste?: boolean | null
   auto?: 'tout' | 'partie' | 'rien' | null
-  donnee?: number | null
+  donnee?: number | { code: string; essais: number } | null
   bonne?: number
   retours?: string[]
   valeur?: number
@@ -96,8 +98,11 @@ export function afficherExercice(
     indice: (numero: number) => Promise<{ indice: string; reste: number }>
     evaluer: (niveau: string) => Promise<EtatExercice>
   } | null,
+  /** Lot 48 : le Python de la page et l'endroit où garder les brouillons, pour les exercices « programme ». */
+  atelier?: { python: Python; cleBrouillon: string },
 ): () => void {
   let etat = depart
+  let demonterAtelier = () => {}
   let demonterFigure = () => {}
   let indicesVus = 0
   let actif = true
@@ -105,6 +110,7 @@ export function afficherExercice(
 
   function dessiner(): void {
     demonterFigure()
+    demonterAtelier()
     hote.className = 'exercice'
     hote.replaceChildren()
     const tete = el('div', 'exercice-tete')
@@ -122,11 +128,11 @@ export function afficherExercice(
     const message = el('p', 'exercice-message')
     message.setAttribute('role', 'alert')
     const erreur = (e: unknown) => { if (actif) message.textContent = e instanceof ErreurApi ? e.message : 'Réponse non envoyée : vérifie ta connexion et réessaie.' }
-    const envoyer = (corps: Record<string, unknown>, bouton?: HTMLButtonElement) => {
-      if (!actions) return
+    const envoyer = (corps: Record<string, unknown>, bouton?: HTMLButtonElement): Promise<void> => {
+      if (!actions) return Promise.resolve()
       if (bouton) bouton.disabled = true
       message.textContent = ''
-      actions.envoyer({ ...corps, indices_vus: indicesVus })
+      return actions.envoyer({ ...corps, indices_vus: indicesVus })
         .then((nouveau) => { if (actif) { etat = nouveau; vientDeRepondre = true; dessiner(); vientDeRepondre = false } })
         .catch((e) => { erreur(e); if (bouton) bouton.disabled = false })
     }
@@ -134,15 +140,25 @@ export function afficherExercice(
     if (etat.repondu || !actions) {
       // Une construction déjà vérifiée n'est pas remontée (l'atelier repartirait de zéro) : « Refaire » la rouvre.
       if (!construction || !actions) demonterFigure = monterFigure(zoneFigure, figure)
+      if (!actions && etat.reponse.type === 'programme') hote.append(zoneProgramme(etat.reponse, null))
       hote.append(correction())
     } else {
-      demonterFigure = monterFigure(zoneFigure, figure, construction ? (reussie) => envoyer({ reussie }) : undefined)
+      demonterFigure = monterFigure(zoneFigure, figure, construction ? (reussie) => { void envoyer({ reussie }) } : undefined)
       hote.append(zoneReponse(envoyer), zoneIndices(erreur), message)
     }
     rendre(hote)
   }
 
-  function zoneReponse(envoyer: (corps: Record<string, unknown>, bouton?: HTMLButtonElement) => void): HTMLElement {
+  function zoneProgramme(r: ReponseProgramme, envoyer: ((corps: Record<string, unknown>) => Promise<void>) | null): HTMLElement {
+    const zone = el('div', 'exercice-reponse')
+    if (!atelier) return zone
+    const dernier = typeof depart.donnee === 'object' ? depart.donnee?.code : undefined
+    demonterAtelier = monterProgramme(zone, { reponse: r, python: atelier.python, cleBrouillon: atelier.cleBrouillon, dernier, envoyer })
+    return zone
+  }
+
+  function zoneReponse(envoyer: (corps: Record<string, unknown>, bouton?: HTMLButtonElement) => Promise<void>): HTMLElement {
+    if (etat.reponse.type === 'programme') return zoneProgramme(etat.reponse, envoyer)
     const zone = el('div', 'exercice-reponse')
     const r = etat.reponse
     if (r.type === 'choix') {
@@ -165,7 +181,7 @@ export function afficherExercice(
         })
         liste.append(b)
       })
-      valider.addEventListener('click', () => envoyer({ choix: choisi }, valider))
+      valider.addEventListener('click', () => { void envoyer({ choix: choisi }, valider) })
       zone.append(liste, valider)
     } else if (r.type === 'nombre') {
       const ligne = el('label', 'exercice-nombre')
@@ -179,7 +195,7 @@ export function afficherExercice(
       if (r.unite) ligne.append(el('span', 'exercice-unite', r.unite))
       const valider = el('button', 'btn', 'Valider ma réponse')
       valider.type = 'button'
-      const go = () => { if (champ.value.trim()) envoyer({ nombre: champ.value }, valider) }
+      const go = () => { if (champ.value.trim()) void envoyer({ nombre: champ.value }, valider) }
       valider.addEventListener('click', go)
       champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') go() })
       zone.append(ligne, valider)
@@ -187,7 +203,7 @@ export function afficherExercice(
       zone.append(el('p', 'exercice-conseil', 'Rédige sur ta feuille, comme le jour de l’examen. La correction s’ouvre quand tu as fini.'))
       const fini = el('button', 'btn', 'J’ai fini, voir la correction')
       fini.type = 'button'
-      fini.addEventListener('click', () => envoyer({ fait: true }, fini))
+      fini.addEventListener('click', () => { void envoyer({ fait: true }, fini) })
       zone.append(fini)
     } else {
       zone.append(el('p', 'exercice-conseil', 'Construis la figure avec les outils, puis appuie sur « Vérifier ».'))
@@ -237,6 +253,9 @@ export function afficherExercice(
       if (actions && typeof etat.donnee === 'number') zone.append(el('p', '', `Ta réponse : ${nombre(etat.donnee)}${r.unite ? ` ${r.unite}` : ''}`))
       zone.append(el('p', 'exercice-attendu', `Réponse attendue : ${nombre(etat.valeur)}${r.unite ? ` ${r.unite}` : ''}`))
     }
+    if (r.type === 'programme' && typeof etat.donnee === 'object' && etat.donnee?.code) {
+      zone.append(el('p', 'lab', 'Ton programme'), el('pre', 'prog-ecran', etat.donnee.code))
+    }
     if (etat.correction) {
       zone.append(el('p', 'lab', 'Correction'), html('exercice-corrige', etat.correction))
     }
@@ -275,7 +294,7 @@ export function afficherExercice(
   }
 
   dessiner()
-  return () => { actif = false; demonterFigure() }
+  return () => { actif = false; demonterFigure(); demonterAtelier() }
 }
 
 /**
@@ -284,7 +303,7 @@ export function afficherExercice(
  */
 export function monterFormat4(
   racine: HTMLElement,
-  options: { contexte: ContexteParcours | null; cleEtape?: string; figures?: Figures; apercu?: EtatExercice[] },
+  options: { contexte: ContexteParcours | null; cleEtape?: string; figures?: Figures; apercu?: EtatExercice[]; prefixe?: string },
   rendre: Rendre,
 ): () => void {
   const figures = options.figures ?? {}
@@ -300,6 +319,8 @@ export function monterFormat4(
   const hotes = Array.from(racine.querySelectorAll<HTMLElement>('[data-composant="exercice"]'))
   if (!hotes.length) return () => { actif = false; demontages.forEach((d) => d()) }
   const { contexte, cleEtape } = options
+  const python = new Python()   // rien n'est chargé avant le premier « Exécuter »
+  demontages.push(() => python.fermer())
   const placer = (liste: EtatExercice[], avecActions: boolean) => {
     if (!actif) return
     const parCle = new Map(liste.map((x) => [x.cle, x]))
@@ -311,7 +332,7 @@ export function monterFormat4(
         envoyer: (corps) => api.post<EtatExercice>(`${base}/reponse/`, corps),
         indice: (numero) => api.post<{ indice: string; reste: number }>(`${base}/indice/`, { numero }),
         evaluer: (niveau) => api.post<EtatExercice>(`${base}/auto-evaluation/`, { niveau }),
-      } : null))
+      } : null, { python, cleBrouillon: `atelier:${options.prefixe ?? ''}:${x.cle}` }))
     }
   }
   if (options.apercu) placer(options.apercu, false)

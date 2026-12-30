@@ -6,20 +6,20 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from comptes.models import DoubleAuthentification, JournalAudit, Utilisateur
-from comptes.telephone import normaliser_telephone
 
 
 class Command(BaseCommand):
     help = "Retire la double authentification d'un compte (téléphone perdu)."
 
     def add_arguments(self, parser):
-        parser.add_argument("telephone")
+        parser.add_argument("compte", help="Numéro de téléphone ou identifiant")
         parser.add_argument("--oui", action="store_true", help="Ne pas demander de confirmation")
 
-    def handle(self, telephone, oui=False, **_):
-        u = Utilisateur.objects.filter(telephone=normaliser_telephone(telephone)).first()
-        if not u:
-            raise CommandError("Aucun compte avec ce numéro.")
+    def handle(self, compte, oui=False, **_):
+        try:
+            u = Utilisateur.objects.get_by_natural_key(compte)
+        except Utilisateur.DoesNotExist:
+            raise CommandError("Aucun compte avec ce numéro ou cet identifiant.") from None
         if not oui and input(f"Retirer la double authentification de {u.prenom} {u.nom} ? [oui/non] ").strip() != "oui":
             raise CommandError("Annulé.")
         n, _ = DoubleAuthentification.objects.filter(utilisateur=u).delete()

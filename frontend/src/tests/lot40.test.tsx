@@ -108,7 +108,7 @@ describe('le hibou et ses humeurs', () => {
 })
 
 describe('« Moi »', () => {
-  const u = { id: '1', prenom: 'Élève', nom: 'Essai', telephone: '+221770000000', email: '', statut: 'actif', doit_changer_mot_de_passe: false,
+  const u = { id: '1', prenom: 'Élève', nom: 'Essai', telephone: '+221770000000', identifiant: null, email: '', statut: 'actif', doit_changer_mot_de_passe: false,
     est_admin: false, classes_eleve: [{ id: 'g1', nom: 'Terminale S2' }], enseigne: false, totp_active: false, totp_requis: false } satisfies Utilisateur
   it('montre le compte en lecture seule, chaque réglage sur sa page, et la sortie', () => {
     const sortir = vi.fn()

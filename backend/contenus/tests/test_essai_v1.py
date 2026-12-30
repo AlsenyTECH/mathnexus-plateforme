@@ -86,7 +86,7 @@ def test_effacer_retire_tout_ce_que_les_comptes_ont_produit(installation, django
     assert list(Utilisateur.objects.values_list("telephone", flat=True)) == ["+221775550000"]
     assert not Devoir.objects.exists() and not Photo.objects.exists()
     assert not stockage_prive().exists(nom)
-    assert set(Groupe.objects.values_list("nom", flat=True)) == {"Parcours prépa", "Terminale S2", "M1 MCS — Alseny"}
+    assert set(Groupe.objects.values_list("nom", flat=True)) == {"Parcours prépa", "Terminale S2", "Recherche MCS Alseny DIALLO"}
     assert JournalAudit.objects.filter(action="comptes_essai_effaces").exists()
 
 

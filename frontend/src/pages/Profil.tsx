@@ -8,7 +8,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, ErreurApi } from '../api/client'
 import type { Session, Utilisateur } from '../api/types'
-import { ChampMotDePasse, ReglesMotDePasse, reglesMotDePasse } from '../composants/ChampMotDePasse'
+import { ChampMotDePasse, CompteDuNavigateur, ReglesMotDePasse, reglesMotDePasse } from '../composants/ChampMotDePasse'
 import { Cadre, Retour } from '../composants/communs'
 import { HibouHumeur } from '../composants/Hibou'
 import { LigneAction } from './Tableaux'
@@ -16,6 +16,7 @@ import { ChoixTheme } from '../composants/Themes'
 import { enregistrerPreferences, lirePreferences, type Preferences, type Taille } from '../preferences'
 import { surveillerRappels } from '../pwa'
 import { useSession } from '../session'
+import type { NomsDuCompte } from '../identifiant'
 import { telephoneLisible } from '../utilitaires'
 
 function role(u: Utilisateur): string {
@@ -33,7 +34,7 @@ export function Moi({ utilisateur: u, deconnecter }: { utilisateur: Utilisateur;
         <div>
           <h2 id="titre-identite">{u.prenom} {u.nom}</h2>
           <p>{u.classes_eleve.length > 0 ? u.classes_eleve.map((c) => c.nom).join(', ') : role(u)}</p>
-          <p className="discret">{telephoneLisible(u.telephone)}{!eleve && ` · ${role(u)}`}</p>
+          <p className="discret">{u.telephone ? telephoneLisible(u.telephone) : u.identifiant}{!eleve && ` · ${role(u)}`}</p>
         </div>
       </section>
       <LigneAction vers="/compte/mot-de-passe" icone="cle" titre="Mon mot de passe" detail="Le changer" />
@@ -47,7 +48,7 @@ export function Moi({ utilisateur: u, deconnecter }: { utilisateur: Utilisateur;
   )
 }
 
-export function FormulaireMotDePasse({ apres }: { apres?: (s: Session) => void }) {
+export function FormulaireMotDePasse({ compte, apres }: { compte?: NomsDuCompte; apres?: (s: Session) => void }) {
   const [erreur, setErreur] = useState('')
   const [fait, setFait] = useState(false)
   const [envoi, setEnvoi] = useState(false)
@@ -77,6 +78,7 @@ export function FormulaireMotDePasse({ apres }: { apres?: (s: Session) => void }
 
   return (
     <form className="pile page-etroite" onSubmit={(e) => void envoyer(e)} noValidate>
+      <CompteDuNavigateur compte={compte} />
       <div className="champ">
         <label htmlFor="mdp-actuel">Mot de passe actuel</label>
         <ChampMotDePasse id="mdp-actuel" autoComplete="current-password" required value={actuel} onChange={(e) => setActuel(e.target.value)} />
@@ -170,11 +172,11 @@ export function PageProfil() {
 }
 
 export function PageMotDePasse() {
-  const { definir } = useSession()
+  const { session, definir } = useSession()
   return (
     <Cadre titre="Mon mot de passe">
       <Retour vers="/compte/profil" libelle="Retour" />
-      <FormulaireMotDePasse apres={definir} />
+      <FormulaireMotDePasse compte={session?.utilisateur} apres={definir} />
     </Cadre>
   )
 }

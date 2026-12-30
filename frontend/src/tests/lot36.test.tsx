@@ -16,6 +16,11 @@ describe('lot 36 : fonds vidéo par matière', () => {
     expect(fondVideo('Sciences physiques')).toBe('sciences-physiques')
     expect(fondVideo('Physique-Chimie')).toBe('sciences-physiques')
     expect(fondVideo('PHYSIQUE')).toBe('sciences-physiques')
+    expect(fondVideo('Mathématiques')).toBe('mathematiques')
+    expect(fondVideo('Maths')).toBe('mathematiques')
+    expect(fondVideo('Informatique')).toBe('informatique')
+    expect(fondVideo('Réseaux et sécurité')).toBe('reseaux-securite')
+    expect(fondVideo('Réseau et sécurité')).toBe('reseaux-securite')
     expect(fondVideo('Histoire')).toBeNull()
     expect(fondVideo('')).toBeNull()
   })
@@ -26,6 +31,18 @@ describe('lot 36 : fonds vidéo par matière', () => {
       const chemin = resolve(process.cwd(), 'public/fonds', nom + fin)
       expect(existsSync(chemin), nom + fin).toBe(true)
       expect(statSync(chemin).size, nom + fin).toBeLessThan(max)
+    }
+  })
+
+  it('les quatre matières de la plateforme ont leur vidéo (suite du lot 36, 29/12)', () => {
+    expect(FONDS_VIDEO.map((f) => f.fichier).sort()).toEqual(['informatique', 'mathematiques', 'reseaux-securite', 'sciences-physiques'])
+  })
+
+  it('chaque vidéo déclarée a son image animée (lot 45), quand le téléphone refuse la vidéo', () => {
+    for (const { fichier } of FONDS_VIDEO) {
+      const chemin = resolve(process.cwd(), 'public/fonds', `${fichier}-anime.webp`)
+      expect(existsSync(chemin), fichier).toBe(true)
+      expect(statSync(chemin).size, fichier).toBeLessThan(600_000)
     }
   })
 

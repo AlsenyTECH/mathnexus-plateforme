@@ -32,7 +32,7 @@ describe('lot 23 : pages de connexion et d’inscription', () => {
     expect(enseigne.textContent).toBe('MathNexus')
     expect(enseigne.querySelector('.symbole-mathnexus')).toBeTruthy()
     expect(enseigne.compareDocumentPosition(container.querySelector('form')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByLabelText('Ton numéro de téléphone')).toBeTruthy()
+    expect(screen.getByLabelText('Téléphone ou identifiant')).toBeTruthy()
     expect(screen.getByLabelText('Mot de passe')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Entrer' })).toBeTruthy()
     expect(container.querySelector('main#contenu')).toBeTruthy()          // lien d'évitement et repère

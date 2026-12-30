@@ -15,7 +15,9 @@ export interface Utilisateur {
   id: string
   prenom: string
   nom: string
-  telephone: string
+  /** Lot 41b : au moins l'un des deux ; un élève sans téléphone se connecte avec son identifiant (« awa-k7m4 »). */
+  telephone: string | null
+  identifiant: string | null
   email: string
   statut: 'en_attente' | 'actif' | 'suspendu' | 'archive'
   doit_changer_mot_de_passe: boolean
@@ -182,6 +184,46 @@ export interface ParcoursCatalogue {
   niveau?: string
   versions: ResumeVersion[]
   groupes: string[]
+}
+
+// --- Lot 47 : suivi de tous les élèves --------------------------------------------------
+
+export type EtatActivite = 'aujourdhui' | 'semaine' | 'inactif' | 'jamais'
+export interface LigneSuiviEleve {
+  id: string
+  prenom: string
+  nom: string
+  groupe: string
+  classes: string[]
+  derniere_activite: string | null
+  etat: EtatActivite
+  parcours: { slug: string; titre: string; validees: number; total: number }[]
+  fait: { lecons: number; tests: number; exercices: number; devoirs: number }
+  moyenne: number | null
+  tendance: 'hausse' | 'baisse' | 'stable' | null
+}
+export interface SuiviElevesDonnees {
+  maintenant: string
+  jours: number
+  eleves: LigneSuiviEleve[]
+  chiffres: { eleves: number; aujourdhui: number; semaine: number; a_relancer: number }
+  choix: { classes: { id: string; nom: string }[]; parcours: { slug: string; titre: string }[] }
+}
+export interface Evenement { quand: string; genre: string; texte: string; parcours: string }
+export interface JournalEleveDonnees extends LigneSuiviEleve {
+  jours: number
+  evenements: Evenement[]
+  courbe: PointCourbe[]
+  choix: { parcours: { slug: string; titre: string }[] }
+}
+
+/** Lot 46 : ce que la suppression d'un parcours effacerait (des nombres). */
+export interface BilanSuppression {
+  slug: string
+  titre: string
+  classes: string[]
+  perdu: { eleves: number; etapes: number; tests: number; exercices: number; devoirs: number; copies: number; pdf: number }
+  titre_exige: boolean
 }
 
 // --- Devoirs ---------------------------------------------------------------------------

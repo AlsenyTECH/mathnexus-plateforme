@@ -7,7 +7,7 @@ import { matchPath } from 'react-router-dom'
 import type { Session, Utilisateur } from './api/types'
 
 export type Espace = 'eleve' | 'etudes' | 'prof' | 'admin' | 'compte'
-export type Icone = 'accueil' | 'cours' | 'carnet' | 'moi' | 'classes' | 'banque' | 'comptes' | 'parcours' | 'videos' | 'securite' | 'profil' | 'aujourdhui' | 'bibliotheque'
+export type Icone = 'accueil' | 'cours' | 'carnet' | 'moi' | 'classes' | 'banque' | 'comptes' | 'parcours' | 'videos' | 'securite' | 'profil' | 'aujourdhui' | 'bibliotheque' | 'suivi'
 
 export interface Lien {
   vers: string
@@ -65,6 +65,7 @@ export function liensPour(espace: Espace, chemin: string, classe: string | null 
   if (espace === 'prof') {
     return [
       { vers: '/prof', libelle: 'Accueil', icone: 'accueil' },
+      { vers: '/prof/suivi', libelle: 'Suivi', icone: 'suivi' },  // lot 47
       { vers: '/prof/bibliotheque', libelle: 'Bibliothèque', icone: 'bibliotheque' },
       { vers: '/prof/banque', libelle: "Banque d'exercices", icone: 'banque' },
     ]
@@ -76,6 +77,7 @@ export function liensPour(espace: Espace, chemin: string, classe: string | null 
       { vers: '/admin/eleves', libelle: 'Élèves', icone: 'comptes' },  // lot 25
       // Lot 44 : « Profs » n'est plus au menu (Alseny est seul admin). La page /admin/profs et ses routes restent.
       { vers: '/admin/contenus', libelle: 'Parcours', icone: 'parcours' },
+      { vers: '/admin/suivi', libelle: 'Suivi', icone: 'suivi' },  // lot 47 : la même page que /prof/suivi
       { vers: '/admin/videos', libelle: 'Vidéos', icone: 'videos' },
     ]
   }

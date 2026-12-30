@@ -55,6 +55,7 @@ python manage.py importer_paquet chemin\paquet.zip [--publier]
 python manage.py preparer_demo            :: classe « Démo évaluations » + parcours d'essai + un élève
 python manage.py paquet_exemple %TEMP%\exemple-format2.zip
 python manage.py paquet_exemple --format4 %TEMP%\exemple-format4.zip   :: exercices suivis, graphique, construction
+python manage.py paquet_exemple --format5 %TEMP%\exemple-format5.zip   :: atelier Python
 
 cd frontend
 npm install
@@ -82,7 +83,7 @@ Commandes de gestion : `initialiser_plateforme` (lancée par `demarrer.sh` à ch
 `preparer_demo`, `paquet_exemple`, `verifier_fichiers` (lecture seule : chaque photo et sujet
 retrouve son fichier ; lancée par l'essai de restauration), `bilan_base [--comptes]`, `exporter_base`,
 `importer_base --remplacer` (copie d'une base, lot 1f ; resserviront pour un changement de serveur),
-`reinitialiser_totp <téléphone>` (lot 5, téléphone perdu), `preparer_essai_v1 [--effacer]` (comptes d'essai de `e2e/v1.mjs`, utilisée par `deploiement/serveur/bascule.sh essai-v1`).
+`reinitialiser_totp <téléphone ou identifiant>` (lot 5, téléphone perdu), `preparer_essai_v1 [--effacer]` (comptes d'essai de `e2e/v1.mjs`, utilisée par `deploiement/serveur/bascule.sh essai-v1`).
 
 ## Organisation
 
@@ -90,7 +91,7 @@ retrouve son fichier ; lancée par l'essai de restauration), `bilan_base [--comp
 backend/
   config/          réglages (tout par variables d'environnement, voir .env.example), URL (toutes sous /api/,
                    admin Django sous /gestion/)
-  comptes/         Utilisateur (téléphone normalisé +221…), appareils, journal d'audit, inscription, connexion, validation
+  comptes/         Utilisateur (téléphone normalisé +221… ou identifiant, lot 41b), appareils, journal d'audit, inscription, connexion, validation
   organisations/   Organisation, AnneeScolaire, Groupe, Inscription ; acces.py = le périmètre de chaque compte
   contenus/        Parcours, versions, parties, étapes, rattachements ; acces.py = ouverture et niveau d'accès
                    paquet.py + FORMAT_PAQUET.md = LE CONTRAT avec le moteur ; exemple.py = parcours d'essai (format 2)
@@ -114,7 +115,7 @@ frontend/src/
   lecteur/         Contenu.tsx (HTML nettoyé + composants), composants.ts (registre data-composant),
                    evaluation.ts (évaluations à barème des pages cahier, format 1), figures, KaTeX ;
                    format 4 : expression.ts (formules lues sans code), graphique.ts (SVG), exercice.ts, construction.ts
-  partages/        evaluation.js + evaluation.css : COPIÉS PAR LE MOTEUR (voir Conventions)
+  partages/        evaluation.js + evaluation.css, banc.py (essais de l'atelier Python) : COPIÉS PAR LE MOTEUR (voir Conventions)
   style/           cahier.css (application), blocs.css (blocs des fragments du moteur, limités à .lbody)
 docs/              DEV-APP.md (copie du document Dev-app), GESTES.md (gestes d'Alseny et leur état), securite/ (lot 5)
 deploiement/       README.md (mise en service, section 6 = déploiement automatique), serveur/ (01_ssh, 02_pare_feu,
@@ -134,7 +135,7 @@ depuis le lot 1g (Celery au lot 6).
 ## Contrat avec le moteur de contenu
 
 `backend/contenus/FORMAT_PAQUET.md` et `backend/contenus/paquet.py` (`lire_paquet`) **font autorité** sur le format
-des paquets (format 4 depuis le lot 26, `FORMAT_ACTUEL` ; les formats 1 à 3 restent acceptés). Le moteur produit exactement ce
+des paquets (format 5 depuis le lot 48, `FORMAT_ACTUEL` ; les formats 1 à 4 restent acceptés). Le moteur produit exactement ce
 format et vérifie ses paquets avec une copie exacte de `paquet.py` (son `controle.py`, surveillé par empreinte et
 par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spécification, validation, tests,
 `FORMAT_ACTUEL` augmenté, anciens formats toujours acceptés ; puis le moteur recopie `paquet.py`.
@@ -164,7 +165,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 23/12/2026)
+## État (au 30/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -176,7 +177,7 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   temps par question) ; devoirs (texte, photos, correction, « À corriger »), séance du jour, évaluations
   chronométrées, carnet d'erreurs (1, 3, 7 jours), suivi et bilan parent, correction rapide, WhatsApp, mot de passe
   provisoire. 14 parcours préchargés (`contenus_initiaux/`) ; `preparer_pilote` crée « Parcours prépa »,
-  « Terminale S2 », « M1 MCS — Alseny ».
+  « Terminale S2 », « Recherche MCS Alseny DIALLO ».
 - **Lot 0** : ménage (les 7 branches fusionnées restent à supprimer par Alseny sur GitHub).
 - **Lots 1a–1f** : Contabo Cloud VPS 4 (≈ 10,3 $/mois avec le domaine `mathnexus.net` chez OVH) ; compose de
   production (Redis AOF, Caddy, seuls 80/443) ; photos et sujets dans le volume privé `fichiers` (`devoirs/stockage.py`,
@@ -314,7 +315,7 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   Plafond par prof et par jour (`IA_PAR_JOUR`), journal d'audit, aucune donnée d'identité envoyée.
 - [x] **Essai du format 4 en ligne** (16/12) : `contenus_initiaux/demo-format-4.zip` (identique à
   `paquet_exemple --format4`, vérifié par test) est importé et publié au démarrage, et rattaché **une seule fois** à la
-  classe « M1 MCS — Alseny ». Moteur v0.7.0 : contrat recopié, exercices, graphiques et savoir-faire dans le paquet.
+  classe « Recherche MCS Alseny DIALLO ». Moteur v0.7.0 : contrat recopié, exercices, graphiques et savoir-faire dans le paquet.
 - [x] **Lots 31 à 34** (21/12, **refonte visuelle** demandée par Alseny ; maquette « MathNexus — refonte visuelle,
   3 directions » dans le projet Claude, direction retenue : B « Papier et ciel » le jour, A « Nuit du Sahel » le soir).
   **31** : jetons de `style/theme.css` (jour : fond blanc cassé, encre, sarcelle `#0f5e63` ; soir : bleu nuit, ambre
@@ -343,12 +344,15 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   lecteur (`side-raccourcis` : les liens du menu, accueil, cours, carnet) ; le premier lien de chaque fil d'Ariane (`.fil`,
   9 pages) est un bouton de 44 px, en CSS seulement. Non relu : la correction d'une copie
   (aucune copie rendue dans la base d'essai).
-- [~] **Lot 36** (21/12, choix d'Alseny : de vraies vidéos par matière) : `fonds.ts` (`FONDS_VIDEO`, `fondVideo(matiere)` :
+- [x] **Lot 36** (21/12, choix d'Alseny : de vraies vidéos par matière) : `fonds.ts` (`FONDS_VIDEO`, `fondVideo(matiere)` :
   une ligne par clip, reconnu par des morceaux du nom de la matière), `composants/FondMatiere.tsx` (la vidéo si la matière
   en a une, sinon le dessin), `ClipAdapte` (deux tailles, partagé avec le hibou), `public/fonds/<nom>{,-petit}.{webm,mp4,jpg}`,
   service worker v5. Bandeaux concernés : « Mes cours » d'une matière, chapitre, classe du prof. **Fait : Sciences
-  physiques** (satellite en orbite, boucle aller-retour de 10 s, 280 Ko en WebM, 116 Ko sur téléphone). **Reste** :
-  Mathématiques, Informatique, Réseaux et sécurité, à générer sur vidIQ à partir du 28/12 (30 crédits le clip).
+  physiques** (satellite en orbite, boucle aller-retour de 10 s, 280 Ko en WebM, 116 Ko sur téléphone) ; **le 29/12** (vidIQ,
+  MiniMax H3 768p, 90 crédits) : **Mathématiques** (figures dorées : triangle, parabole, cercle et tangente), **Informatique**
+  (puce et circuits), **Réseaux et sécurité** (réseau de nœuds et cadenas), chacun avec son `-anime.webp` (lot 45).
+  Recette rejouable : rogner 1344 × 768 en 16:9, 5 s aller puis retour, VP9 et H.264 en deux passes (220/290 kbit/s, 88/95
+  sur téléphone), WebP animé 640 × 360 réglé pour rester sous ~550 Ko.
 - [x] **Lot 37** (21/12, demandé par Alseny) : relecture d'une version avec « Voir les corrigés » / « Voir comme un élève »
   (`lecteur/apercuEleve.ts`) : en mode élève, les tests se passent avec le composant partagé, corrigés dans le navigateur à
   partir de la route d'aperçu (admin seulement) ; aucune tentative, rien d'enregistré. Les exercices du format 4 restent en
@@ -388,15 +392,55 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   la liste d'abord, les quatre étapes de publication repliées dessous ; mêmes filtres dans « Rattacher un parcours ».
   **Alseny est seul admin, sans autre prof** : « Espace prof » s'appelle « Mes classes », « Profs » n'est plus au menu (la page
   `/admin/profs`, ses routes et le modèle du lot 19 restent, pour plus tard).
-- [ ] **Lot 41** (plan validé le 23/12, **pas codé**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
+- [x] **Lot 41a** (23/12) : **connexion plus sûre**. `comptes/adresse.py` : la vraie adresse de la personne (dernière valeur de
+  `X-Forwarded-For`, `NUM_PROXIES` = 1 en production, 0 en local), pour le journal et toutes les limites. `comptes/limites.py`
+  (`Essai` : `verifier`, `echec`, `reussite` ; `liberer`) : 5 essais/min par compte, 60/min par adresse, pause de 15 min après 10
+  échecs, pour l'API **et** `/gestion/login/` (`ConnexionGestion`, `comptes/admin.py`) ; compteurs atomiques dans Redis ; réglages
+  `CONNEXION_*` (`LIMITE_CONNEXION` n'est plus lu). `comptes/provisoire.py` : mot de passe provisoire valable 7 jours
+  (`mot_de_passe_provisoire_le`, migration `0005`, **toujours** par `donner_mot_de_passe_provisoire` ou avec sa date), middleware
+  qui ferme tout sauf une courte liste (403 `mot_de_passe_a_changer`) ; `Protege` renvoie vers `/mot-de-passe`. CI :
+  `deploiement/tests/essai_pile_connexion.py` sur la vraie pile.
+- [x] **Lot 45** (24/12, demandé par Alseny) : **le hibou bouge sans qu'on le touche**. `demarrerClip` (`hibou.ts`) lance la vidéo
+  dès l'affichage ; si le téléphone refuse (`NotAllowedError`, iPhone en mode économie d'énergie), une image animée
+  `<nom>-anime.webp` (640 × 360 au plus) la remplace : connexion, bandeaux, humeurs, fonds de matière, exercices. Un nouveau clip
+  a donc aussi besoin de son `-anime.webp`. « Réduire les animations » et le réglage du hibou gardent l'image fixe.
+- [x] **Reconnexion** (25/12, demandé par Alseny) : `identifiant.ts` et `CompteDuNavigateur` (`ChampMotDePasse.tsx`) donnent au
+  navigateur le compte qui change de mot de passe ; tout nouveau formulaire de mot de passe doit le contenir. Textes : le
+  provisoire ne marchera plus.
+- [x] **Lot 41b** (25/12) : **identifiant de connexion**. `Utilisateur.identifiant` (unique) et `telephone` facultatifs, NULL quand ils
+  manquent, **jamais `""`** ; contrainte `telephone_ou_identifiant` (migration `0006`, aucune ligne modifiée). `comptes/identifiant.py` :
+  `nouvel_identifiant(prenom)` et `lire_saisie(saisie)`, le **seul** endroit qui lit ce qu'on tape pour entrer (API, `/gestion/`,
+  limites, `get_by_natural_key`). `nom_de_connexion` : le numéro, sinon l'identifiant. Front : un champ « Téléphone ou identifiant » ;
+  `identifiant.ts` et `CompteDuNavigateur` prennent le **compte** (`compte=`), plus un numéro.
+- [x] **Lot 46** (29/12, demandé par Alseny) : **supprimer un parcours, le détacher d'une classe**. Page Parcours › « Supprimer »
+  (`pages/GestionParcours.tsx`, `GET/DELETE admin/contenus/parcours/<slug>/`, `contenus/suppression.py`) : le serveur dit ce qui serait
+  perdu et exige le titre retapé dès qu'il y a quelque chose à perdre. Classes › Gérer › « Parcours de cette classe » › « Détacher » (la
+  route existait, sans écran) : le travail est gardé. `contenus.Retrait` (migration `0006`) retient ce que l'admin a retiré :
+  `initialiser_plateforme`, l'envoi du moteur (409) et `preparer_pilote` ne le ramènent pas ; importer à la main ou rattacher l'efface.
+- [x] **Lot 47** (30/12, demandé par Alseny) : **suivi de tous les élèves**. `suivi/eleves.py` (`suivi-eleves/`, `suivi-eleves/<id>/`),
+  `pages/SuiviEleves.tsx` sous `/prof/suivi` **et** `/admin/suivi` (menu « Suivi »), résumé sur les deux accueils. Une carte par élève, ceux
+  qui décrochent en premier (activité, travail de la période, moyenne, tendance, avancement) ; journal jour par jour (leçons, tests,
+  exercices, devoirs, notes, « Je ne comprends pas ») avec la courbe des notes ; filtres classe, parcours, période dans l'adresse. Rien
+  de stocké. Le temps passé sur une leçon n'est pas mesuré ; une leçon rouverte plusieurs fois ne montre que sa dernière ouverture.
+- [x] **Lot 41c** (30/12) : **routes admin des comptes
+  sans téléphone**, sans écran. Double authentification **pas exigée pendant la phase de test** (choix d'Alseny) ; `TOTP_OBLIGATOIRE=1` la
+  rend obligatoire partout, `/gestion/` compris : à allumer **avant l'ouverture au public**. `organisations/creation_eleves.py` : `POST admin/eleves/`, 1 à 60 élèves, tout ou rien, homonymes en 409.
+  `accord_parent_le` et `accord_parent_par` (migration `0007`), toujours par `noter_accord_parent` / `retirer_accord_parent`.
+  `PATCH telephone: null` retire un numéro perdu (identifiant tiré, appareils déconnectés). `avec_nouvel_identifiant` : la **seule** façon
+  d'enregistrer un identifiant neuf. `comptes/validateurs.py` : mot de passe égal au numéro ou à l'identifiant refusé.
+  Tests : `connecter_avec_code` (`conftest.py`) pour un compte à double authentification.
+- [x] **Lot 48** (30/12, demandé par Alseny) : **les ateliers Python tournent dans la leçon**. **Format 5** : réponse `programme` d'un
+  exercice (code de départ, clavier simulé, essais sur l'affichage ou sur une fonction, structures exigées ou interdites). `lecteur/python.ts`
+  ouvre un **cadre isolé** (`public/python/cadre.html`, `sandbox="allow-scripts"`, aucun réseau) où Pyodide 0.26.4 (`public/python/`, Python
+  3.12, 6 Mo compressés, lus au premier « Exécuter ») tourne dans un fil arrêté après 10 s ; `lecteur/programme.ts` = l'éditeur ; `partages/banc.py`
+  = les essais, même fichier dans les tests serveur. Le serveur n'exécute jamais le code : il garde le programme et le verdict du navigateur.
+- [ ] **Lot 41** (plan validé le 23/12, **41a à 41c faits, reste 41d et 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
-  double authentification active exigée pour créer ces comptes ou redonner un mot de passe. Étapes : **41a** connexion (5 essais/min
+  double authentification exigée pour créer ces comptes ou redonner un mot de passe : reportée à la fin de la phase de test (30/12). Étapes : **41a** connexion (5 essais/min
   par compte et 60/min par adresse, pause de 15 min après 10 échecs ; mot de passe provisoire valable 7 jours et changement imposé
   par le **serveur** ; vraie adresse IP au journal) → **41b** modèle et migration → **41c** routes admin → **41d** écrans, fiches à
-  imprimer, `/conditions` → **41e** modèle de menaces et revue ASVS. Constats à l'origine de 41a : 5 connexions/min par adresse
-  bloquent une classe sur le même Wi-Fi ; `doit_changer_mot_de_passe` n'est imposé que par l'écran ; `JournalAudit` note
-  `REMOTE_ADDR`, donc l'adresse de Caddy ; l'import de listes ne demande pas le parent, l'élève passe pour majeur.
+  imprimer, `/conditions` → **41e** modèle de menaces et revue ASVS. Reste constaté : l'import de listes ne demande pas le parent, l'élève passe pour majeur.
 - `shellcheck` 0.9.0 local signale SC2015 (info) dans `01_ssh.sh` ; la CI passe.
 
 ## Feuille de route V1 (validée par Alseny le 27/11/2026)
@@ -417,6 +461,8 @@ Pas en Version 1 : pgvector, paiement, préproduction, supervision payante.
 
 ## À reprendre plus tard
 
+- `GET admin/eleves/?groupe=` et `POST admin/eleves/<id>/classes/` avec un identifiant de classe mal formé : erreur 500 au lieu de 400
+  (constaté au lot 41c, admin seul, aucun écran ne l'envoie). Remède : `pk_field=UUIDField()`, comme dans `creation_eleves.py`.
 - **`frontend/e2e/v1.mjs` ne passe plus** (constaté le 21/12 sur une plateforme locale) : il date d'avant les lots 21 et
   27. « Donner du travail » est maintenant dans l'onglet « Devoirs » de la classe, et la séance du jour a changé d'écran
   (`.seance` n'existe plus). À remettre à jour avant de le relancer sur le domaine.
@@ -425,8 +471,7 @@ Pas en Version 1 : pgvector, paiement, préproduction, supervision payante.
 - Styles sans usage depuis le lot 40 dans `coquille.css`, `refonte.css`, `theme.css` (`.reprendre-carte`, `.jour-…`, `.topbar`…) : à nettoyer.
 - Texte de `/conditions` : à relire par Alseny ; à compléter avant l'ouverture au public (CDP).
 - Tableau des résultats d'évaluation pour le prof : fait par le lot 38 (grille), reste les questions les plus ratées par test.
-- Atelier Pyodide interactif : étape à part, dans une iframe isolée (sans les cookies de session), CSP adaptée.
-  Animateur et mesure : quand leur code aura quitté Complexité pour le moteur.
+- Atelier Python (lot 48) : ni `numpy` ni vitrine publique (sans compte, l'atelier ne s'affiche pas). Animateur et mesure : quand leur code aura quitté Complexité pour le moteur.
 - `role` d'une évaluation (entrée, sortie) : informatif ; le test d'entrée pourrait un jour permettre de sauter l'étape.
 - Questions à barème dans le paquet (auto-correction) : format suivant, avec la migration de Terminale ; le barème
   des devoirs rédigés existe depuis le lot 9, côté plateforme seulement.
@@ -810,6 +855,110 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   changer de filtre dans « Rattacher » oublie le parcours choisi. Sécurité : aucune route, donnée ni dépendance ; le retour vers la
   liste n'accepte que des paramètres (`?…`). Vérifié : 295 tests Vitest (11 nouveaux, écrits avant), construction, essai dans Chrome
   sur une plateforme locale (360, 820, 1366, 1920 px, aucun débordement).
+- 2026-12-23 (lot 41a) — Tests écrits avant, rouges puis verts. Trouvé en lisant le code : `/gestion/login/` n'avait **aucune** limite
+  (l'API en avait une, l'admin Django non) ; le `.env` du serveur, écrit par `05_env.sh`, contient `LIMITE_CONNEXION=5/min`, qui aurait
+  gardé la classe bloquée si le nom avait été réutilisé : nouveaux noms, rien à changer sur le serveur ; avec la double
+  authentification obligatoire, un compte à mot de passe provisoire était coincé (chaque écran renvoyait à l'autre) : le mot de passe
+  d'abord. Décisions : la **dernière** valeur de `X-Forwarded-For` (celle que Caddy ajoute), le reste vient du client ; compteurs par
+  `incr` plutôt que la limite de DRF (lire puis réécrire laisse passer des essais simultanés) ; compteur accroché au **compte** et non
+  au numéro tapé (prêt pour l'identifiant du 41b : deux façons d'entrer, un seul compteur) ; un numéro sans compte suit les mêmes
+  règles ; pendant la pause, même le bon mot de passe est refusé ; un nouveau mot de passe provisoire lève la pause ; le journal note
+  la pause d'un compte, jamais un numéro inconnu ; un **middleware** plutôt qu'une permission par vue (un test parcourt les vraies
+  routes : une route ajoutée demain est fermée d'office) ; les comptes qui attendaient déjà de changer ont 7 jours à partir de la mise
+  en ligne. **Risque accepté** : qui connaît un numéro peut mettre ce compte en pause en se trompant exprès (les sessions déjà
+  ouvertes continuent) ; à écrire au modèle de menaces (41e). Restent par adresse et peuvent gêner une classe : inscription (10/h) et
+  « Mot de passe oublié ? » (5/h). Vérifié : suite serveur sur SQLite et PostgreSQL, 299 tests Vitest (4 nouveaux), construction, essai
+  avec Caddy, gunicorn (3 workers) et Redis réels. Pour 41d : dire « valable 7 jours » dans le message WhatsApp et sur la fiche.
+- 2026-12-24 (lot 45) — Alseny : sur la connexion et dans les ronds, il faut toucher le hibou pour qu'il bouge. Cause
+  **probable, lue dans le code et non reproduite sur un iPhone** : la vidéo est déjà muette, `playsInline` et `autoPlay`, mais rien
+  ne prévoyait un refus de lecture, et iOS refuse en mode économie d'énergie (la vidéo attend alors un toucher). Écartés à la
+  lecture : format des MP4 (H.264, 4:2:0, sans son, en-tête au début), service worker (ne touche pas aux vidéos), CSP. Décisions :
+  image animée WebP plutôt qu'un GIF (plus lourd) ou qu'une lecture au premier toucher (c'est ce qu'il ne veut plus) ; seulement
+  après un refus, donc rien de plus à télécharger ailleurs ; une seule taille par clip (24 à 192 Ko pour le hibou, 510 Ko pour le
+  fond de Sciences physiques) ; une lecture seulement interrompue (`AbortError`) garde la vidéo ; l'image fixe reste dessous.
+  Vérifié par la CI (la session n'atteignait pas le registre npm). **Reste** : l'essai d'Alseny sur son iPhone. Aucune
+  route, aucune donnée, aucune dépendance.
+- 2026-12-25 (reconnexion) — Alseny : des comptes de la classe ECG1 se connectent une fois, puis « identifiants incorrects ». Le
+  serveur est juste (reproduit le 23/12) ; cause **probable, non confirmée sur un vrai compte** : le provisoire est remplacé à la
+  première connexion, et le navigateur le repropose, car aucun des deux formulaires de changement ne contenait l'identifiant.
+  Décisions : champ `username` caché mais présent ; numéro écrit **comme il a été tapé** (sinon le navigateur crée un second
+  compte à côté de l'ancien), gardé en mémoire seulement ; rappel sous une connexion refusée, le même pour tous (il ne révèle pas
+  si le compte existe). Durée des sessions : 2 h sans activité pour l'admin et les profs essayées dans la PR, puis
+  Alseny a choisi de rester à la référence (ASVS 3.3.2) : **30 min**, rien ne change. Tests écrits avant.
+- 2026-12-25 (lot 41b) — Tests écrits avant, rouges puis verts. Trouvé en lisant le code : `exporter_base` désigne un compte par sa clé
+  naturelle, qui était le téléphone ; un compte sans numéro aurait perdu ses liens dans une copie de la base → `natural_key` redéfinie.
+  Décisions : `isnull` écrit dans la contrainte (en SQL, une contrainte dont le résultat est NULL est acceptée) ; 4 caractères sans voyelle ni
+  signe ambigu (27⁴ ≈ 531 000 par prénom ; l'identifiant n'est pas un secret) ; premier prénom seulement ; saisie tolérante (majuscules,
+  accents, espace, tiret oublié), sans risque de confusion : un identifiant commence par une lettre, un numéro n'en a aucune ; un seul
+  compteur d'essais par compte, quelle que soit la façon d'entrer ; l'API accepte encore `telephone` (application en cache) ; clavier
+  complet à la connexion (le clavier des numéros n'a pas de lettres). Vérifié : 626 tests serveur (SQLite et PostgreSQL 16), 323 tests
+  Vitest, construction, essai dans Chrome à 360 px (provisoire → nouveau mot de passe). Aucune dépendance.
+  **Pour 41c** : aucune route ne crée encore ces comptes ; `_eleve`, la recherche et `_Modification` (`vues_eleves.py`), `suivi/vues.py` ne
+  connaissent que le téléphone ; `nouvel_identifiant` puis `create_user` : deux créations simultanées peuvent tirer le même (la base
+  refuse, à réessayer) ; un mot de passe égal à l'identifiant ou au numéro n'est pas refusé (`UserAttributeSimilarityValidator` ne regarde
+  que les champs standards de Django). **Pour 41d** : types `EleveAdmin` et suivi, `messageMotDePasse`, « Mot de passe oublié ? », `Guide`.
+- 2026-12-28 (nom de la classe du master) — Demandé par Alseny : « M1 MCS — Alseny » devient « Recherche MCS Alseny DIALLO ».
+  Renommée sur place par `preparer_pilote` au déploiement (`ancien_prefixe`, comme la classe prépa) : même code d'inscription, mêmes
+  parcours, même progression. Changer le nom seulement en base aurait fait recréer l'ancienne classe au déploiement suivant.
+  Test écrit avant. Aucune route, aucune migration, aucune dépendance.
+- 2026-12-29 (lot 36, fin) — Tâche planifiée du 21/12 : solde vidIQ de 160 crédits, donc les trois clips manquants faits
+  (3 × 30 crédits, 768p ; l'outil proposait par défaut un brouillon 480p à 15 crédits, écarté : il aurait fallu l'agrandir pour
+  le bandeau de 1280 px). Mêmes consignes que le satellite : sujet à droite, gauche sombre et calme pour le texte, sans texte
+  ni son. Décisions : clips rognés de 1344 × 768 à 16:9 (6 px en haut et en bas) ; image animée à 8–12 images/s selon le
+  clip pour rester sous la limite du test (600 Ko) ; mots de la table : `reseau`, `securite`, `crypto` / `informatique`,
+  `algorithm`, `programm` / `math` (« Informatique » ne contient pas « math »). Vérifié : 2 tests Vitest de plus, suite
+  complète (325), `tsc -b`, construction, captures des trois chapitres de « M1 MCS » sur ordinateur et téléphone (vidéo jouée,
+  petits fichiers sur téléphone, aucune erreur dans la console). Aucune route, aucune donnée, aucune dépendance.
+- 2026-12-29 (lot 46) — Demande d'Alseny : supprimer ses parcours inutilisés (P1, P2) et pouvoir corriger un rattachement fait par
+  erreur. Choix en QCM : avec du travail d'élèves, montrer la perte puis faire retaper le titre (plutôt que refuser). Trouvé en lisant le
+  code : P1 et P2 sont préchargés **et** rattachés d'office à « Terminale S2 » ; chaque déploiement les aurait fait revenir, supprimés ou
+  détachés. Décisions : une table `Retrait` (slug, classe ou vide) plutôt que lire le journal d'audit (un journal ne commande rien) ; le
+  slug et non une clé étrangère, car la ligne survit au parcours ; 409 à l'envoi automatique, que le moteur affiche déjà sans échouer ; la
+  suppression retient aussi les classes du parcours, sinon un import à la main le remettrait dans l'une d'elles ; les tentatives sont
+  effacées exprès avant le parcours (`PROTECT`) ; les essais d'un prof ne comptent pas comme du travail ; les vidéos restent. Sécurité :
+  admin seul (testé sans compte, élève, prof), titre vérifié par le serveur, journal `parcours_supprime` avec des nombres seulement.
+  Limite : supprimer depuis `/gestion/` ne crée pas de `Retrait`. Tests écrits avant (8 serveur, 6 Vitest) ; essai dans Chrome
+  (suppression, détachement, puis les deux commandes du déploiement relancées : rien ne revient). Aucune dépendance.
+- 2026-12-30 (lot 47) — Alseny : ses élèves utilisent l'application, il veut voir leur évolution et tout ce qu'ils font. Existait déjà : le
+  suivi d'un parcours (lot 38), le tableau de classe, la fiche élève ; manquait une vue sur toutes les classes et l'histoire au-delà de 24 h.
+  Décisions : lectures par lots (un test borne le nombre de requêtes, quel que soit le nombre d'élèves), relue chaque minute ; un prof ne voit
+  que le travail de ses matières (règle du lot 19) ; l'admin élève de sa classe privée n'apparaît pas dans son propre suivi ; tendance = les
+  3 dernières notes contre les 3 d'avant (2 contre 2 entre 4 et 5 notes), rien en dessous, 1 point d'écart ; un test repassé compte une fois ;
+  les exercices d'une leçon et d'un jour font une ligne ; mêmes pages sous deux adresses pour garder le bon menu. Trouvé en regardant les
+  écrans : `depuis()` comptait des tranches de 24 h (« aujourd'hui » pour hier soir) → jours du calendrier, partout ; la tuile de l'accueil
+  admin ne compte que les connexions (sessions de 30 jours) → renommée ; le tableau caché des courbes élargissait la page de 192 px sur
+  téléphone. Sécurité : lecture seule, 404 hors périmètre (testé : élève, prof d'une autre classe, d'une autre matière), filtres
+  validés, textes affichés par React (pas de HTML). Tests écrits avant (10 serveur, 6 Vitest) ; essai dans Chrome (1366 et 360 px).
+  Aucune migration, aucune dépendance.
+- 2026-12-30 (lot 41c) — Double authentification : d'abord exigée partout par une permission à part (premier QCM), puis **retirée le jour
+  même** à la demande d'Alseny : il utilise beaucoup le site, la session se ferme après 30 min, son téléphone s'éteint. La permission
+  était inutile : le middleware du lot 5 ferme déjà ces actions quand `TOTP_OBLIGATOIRE=1` (testé dans les deux positions). **Risque
+  accepté** pendant le test, à écrire au 41e : le seul mot de passe de l'admin protège des comptes de mineurs. Piste écartée pour l'instant :
+  retenir un appareil 30 jours. Autres choix en QCM : une liste de 1 à 60
+  élèves ; accord du parent en deux champs du compte ; numéro perdu : on peut le retirer. Tests écrits avant, rouges puis verts. Décisions : `mineur`
+  obligatoire dans la demande (jamais supposé majeur, contrairement à l'import de listes) ; verrou sur la classe pendant la création (bouton
+  touché deux fois : la seconde demande voit les homonymes, testé avec deux envois simultanés sur PostgreSQL) ; seul `null` retire un numéro,
+  `""` reste une erreur (l'écran actuel l'envoie si la case est vidée par mégarde) ; l'accord n'est exigé que d'un mineur **sans**
+  téléphone, les comptes d'avant gardent leurs règles ; ajouter un numéro garde l'identifiant (les deux ouvrent le compte) ; le mot de passe
+  est comparé en le lisant comme une saisie de connexion (`lire_saisie`), donc toutes les écritures sont refusées. Journal
+  `eleve_cree_sans_telephone` : classe et accord, ni nom, ni numéro, ni identifiant. Le test de migration du 41b lisait le modèle
+  d'aujourd'hui sur une base à la `0006` : corrigé. Vérifié : 698 tests serveur (PostgreSQL 16 ; 697 et 1 sauté sur SQLite) ; 60 comptes en 8 s
+  environ (Argon2id, limite de gunicorn : 60 s). Aucune dépendance, aucun écran changé.
+  **Pour 41d** : écran de création (dire d'attendre pour une classe entière ; 409 → montrer les lignes et confirmer), fiches à imprimer
+  (identifiant, mot de passe, « valable 7 jours »), bouton « Retirer le numéro » (`telephone: null` et, pour un mineur, `accord_parent`),
+  numéro absent dans `Eleves.tsx` et `Suivi.tsx` (champ `required`, liens WhatsApp, `messageMotDePasse`), 403 `totp_requis` → lien vers
+  Sécurité, `auth/mot-de-passe-oublie/` qui ne lit encore qu'un numéro, `/conditions` (`cgu_acceptees_le` reste vide pour ces comptes),
+  `Guide`. **Pour 41e** : l'accord est déclaré par l'admin, pas prouvé.
+- 2026-12-30 (lot 48) — Alseny : pourquoi le code Python ne s'exécute pas dans la plateforme ? Décisions : un **exercice** de plus (format 5) plutôt
+  qu'un composant à part, donc correction cachée, indices, révisions, maîtrise et suivi déjà faits ; exécution dans le navigateur plutôt que sur le
+  serveur (aucun code d'élève sur la machine qui porte les données) ; cadre à origine séparée et **sans réseau** : la page lit les fichiers de
+  Python et les passe par message, la CSP de l'application ne s'ouvre pas à WebAssembly ; Caddy met `sandbox` sur l'adresse du cadre, même
+  ouverte directement ; corrigé proposé après un premier test raté ; brouillon gardé sur l'appareil ; l'admin essaie dans la relecture sans rien
+  enregistrer. **Risque accepté** : un élève peut fausser son propre verdict (entraînement, comme les constructions). Trouvé en route : le service
+  worker aurait gardé le cadre comme page d'accueil hors ligne ; un `<pre>` dans un corrigé élargissait la page sur téléphone. Vérifié : suites serveur
+  et front, essai dans Chrome derrière le vrai Caddyfile (360 et 1366 px, jour et soir), attaques depuis Python et depuis le cadre
+  (`e2e/atelier-python.mjs`). **Non essayé** : un vrai iPhone, une connexion 3G. Aucune dépendance npm ni pip ; 13 Mo de fichiers dans le dépôt.
+  Le moteur doit recopier `paquet.py` et `banc.py` (sa tâche `contrat` est rouge d'ici là).
 - 2026-12-23 (connexion à Bunny) — Alseny veut brancher Bunny maintenant. Avant la création du compte, code relu avec la
   documentation du jour, deux défauts corrigés, tests écrits avant : (1) `tus.ts` ne signait que la création de l'envoi, or
   Bunny contrôle la signature sur chaque POST, PATCH et HEAD ; (2) le lecteur est à `player.mediadelivery.net` (l'ancienne
@@ -817,3 +966,8 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   la CSP aux adresses du code. Ajout de `deploiement/serveur/09_bunny.sh` : saisie masquée des clés, contrôle de la clé
   API avant d'écrire, `.env` remplacé d'un coup. Aucune dépendance. **Pas encore essayé avec un vrai compte** : reste le
   geste 14 (compte, script, première vidéo).
+- 2026-12-30 (Bunny, mise en ligne) — PR #83, ouverte depuis le 23/12, remise à jour sur `main` et fusionnée : Alseny va ajouter des vidéos de
+  cours et des PDF. Constat : les vidéos des parcours préchargés (49 adresses dans `contenus_initiaux/`) sont lues depuis
+  `alsenytech.github.io` (GitHub Pages), **pas** depuis le serveur ; seuls les petits clips de décor en viennent. Limites de Pages : 1 Go
+  par site, 100 Go de trafic par mois (souple), accès public. Les nouvelles vidéos vont chez Bunny, les anciennes ne bougent pas ; les PDF
+  (10 Mo au plus) restent sur le serveur. CSP : l'atelier Python du lot 48 et le nouveau lecteur ensemble. Reste le geste 14.

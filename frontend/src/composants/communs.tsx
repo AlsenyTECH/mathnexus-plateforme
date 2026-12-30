@@ -178,6 +178,11 @@ export function Protege({ children, role }: { children: ReactNode; role?: 'admin
   const lieu = useLocation()
   if (chargement) return <Chargement />
   if (!session) return <Navigate to="/connexion" replace state={{ depuis: lieu.pathname }} />
+  // Lot 41a : mot de passe provisoire → rien d'autre que le changer (le serveur refuse tout le reste). Avant la double
+  // authentification : le serveur attend les deux dans cet ordre.
+  if (session.utilisateur.doit_changer_mot_de_passe) {
+    return lieu.pathname === '/mot-de-passe' ? <>{children}</> : <Navigate to="/mot-de-passe" replace />
+  }
   if (role === 'admin' && !session.utilisateur.est_admin) return <Navigate to={routePour(session.destination)} replace />
   // Lot 5 : double authentification obligatoire et pas encore activée → seule la page Sécurité reste ouverte.
   if (session.utilisateur.totp_requis && lieu.pathname !== '/compte/securite') return <Navigate to="/compte/securite" replace />

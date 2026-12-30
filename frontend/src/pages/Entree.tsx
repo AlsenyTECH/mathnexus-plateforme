@@ -4,7 +4,8 @@ import { api, ErreurApi } from '../api/client'
 import type { Groupe, Session } from '../api/types'
 import { Cadre, Chargement, MessageErreur, useDonnees, Vide } from '../composants/communs'
 import { CadreNexus } from '../composants/Nexus'
-import { ChampMotDePasse, ReglesMotDePasse } from '../composants/ChampMotDePasse'
+import { ChampMotDePasse, CompteDuNavigateur, ReglesMotDePasse } from '../composants/ChampMotDePasse'
+import { retenirSaisie } from '../identifiant'
 import { routePour, useSession } from '../session'
 
 function Champ({
@@ -49,7 +50,7 @@ function useEnvoi() {
 export function Connexion() {
   const { session, definir, expiree } = useSession()
   const naviguer = useNavigate()
-  const [telephone, setTelephone] = useState('')
+  const [identifiant, setIdentifiant] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [etapeCode, setEtapeCode] = useState(false)
   const [code, setCode] = useState('')
@@ -60,7 +61,8 @@ export function Connexion() {
   function soumettre(e: FormEvent) {
     e.preventDefault()
     void lancer(async () => {
-      const s = await api.post<Session | { totp: true }>('auth/connexion/', { telephone, mot_de_passe: motDePasse })
+      const s = await api.post<Session | { totp: true }>('auth/connexion/', { identifiant, mot_de_passe: motDePasse })
+      retenirSaisie(identifiant)
       if ('totp' in s) { setEtapeCode(true); return }   // lot 5 : le code de l'application d'authentification
       definir(s)
       naviguer(routePour(s.destination), { replace: true })
@@ -107,15 +109,19 @@ export function Connexion() {
             Ta session a expiré : par sécurité, MathNexus te déconnecte après un moment sans activité. Reconnecte-toi.
           </p>
         )}
-        <Champ id="telephone" label="Ton numéro de téléphone">
-          <input id="telephone" type="tel" autoComplete="username" inputMode="tel" required
-            value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="77 123 45 67" />
+        {/* Lot 41b : clavier complet (le clavier des numéros n'a pas de lettres), sans majuscule ni correction. */}
+        <Champ id="identifiant" label="Téléphone ou identifiant">
+          <input id="identifiant" type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required
+            value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} placeholder="77 123 45 67 ou awa-k7m4" />
         </Champ>
         <Champ id="mdp" label="Mot de passe">
           <ChampMotDePasse id="mdp" autoComplete="current-password" required
             value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
         </Champ>
         <MessageErreur erreur={erreur} />
+        {erreur instanceof ErreurApi && erreur.statut === 400 && (
+          <p className="discret">Si tu as déjà choisi ton mot de passe, le provisoire ne marche plus : efface le champ et écris le tien.</p>
+        )}
         <button className="btn btn-grand" type="submit" disabled={envoi}>
           {envoi ? 'Un instant…' : 'Entrer'}
         </button>
@@ -138,7 +144,7 @@ export function DejaConnecte({ session, code }: { session: Session; code: string
       <div className="carte-formulaire">
         <h1>Tu es déjà connecté</h1>
         <p>
-          Ce téléphone est connecté au compte de <strong>{u.prenom} {u.nom}</strong> ({u.telephone}).
+          Ce téléphone est connecté au compte de <strong>{u.prenom} {u.nom}</strong> ({u.telephone ?? u.identifiant}).
           {code ? <> Ce lien sert à créer un <strong>nouveau compte</strong> avec le code de classe <code>{code}</code>.</> : ' Cette page sert à créer un nouveau compte.'}
         </p>
         <button type="button" className="btn" disabled={envoi} onClick={async () => {
@@ -265,7 +271,7 @@ export function Attente() {
 }
 
 export function MotDePasse() {
-  const { definir } = useSession()
+  const { session, definir } = useSession()
   const naviguer = useNavigate()
   const [actuel, setActuel] = useState('')
   const [nouveau, setNouveau] = useState('')
@@ -280,8 +286,9 @@ export function MotDePasse() {
           naviguer(routePour(s.destination), { replace: true })
         })
       }}>
+        <CompteDuNavigateur compte={session?.utilisateur} />
         <h1>Choisis ton mot de passe</h1>
-        <p className="lead">Remplace le mot de passe provisoire par un mot de passe que toi seul connais.</p>
+        <p className="lead">Choisis un mot de passe que toi seul connais, et retiens-le : ensuite, le provisoire ne marchera plus.</p>
         <Champ id="actuel" label="Mot de passe actuel" erreur={champs.actuel}>
           <ChampMotDePasse id="actuel" autoComplete="current-password" value={actuel} onChange={(e) => setActuel(e.target.value)} />
         </Champ>

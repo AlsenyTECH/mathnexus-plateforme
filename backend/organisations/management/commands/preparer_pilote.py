@@ -3,16 +3,17 @@
 - « Parcours prépa » : les parcours de prépa (l'ancienne « Prépa ECG1 — … » est renommée sur place :
   même code d'inscription, mêmes élèves) ;
 - « Terminale S2 » : maths (complexes, étude de fonction) et physique (P1, P2) ;
-- « M1 MCS — Alseny » : classe privée où l'admin travaille comme élève (ses parcours du master).
+- « Recherche MCS Alseny DIALLO » : classe privée où l'admin travaille comme élève (ses parcours du
+  master ; l'ancienne « M1 MCS — Alseny » est renommée sur place).
 
 Seules les classes absentes sont créées ; un parcours n'est rattaché que s'il existe et ne l'est
-pas déjà. Les élèves rejoignent une classe avec son code d'inscription (visible dans « Classes »).
+pas déjà, et si l'admin ne l'a pas détaché (lot 46). Les élèves rejoignent une classe avec son code d'inscription (visible dans « Classes »).
 """
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from comptes.models import JournalAudit, Utilisateur
-from contenus.models import Parcours, Rattachement
+from contenus.models import Parcours, Rattachement, Retrait
 from organisations.models import AnneeScolaire, Groupe, Inscription, Organisation
 
 CLASSES = [
@@ -25,7 +26,7 @@ CLASSES = [
         "parcours": ["nombres-complexes", "etude-de-fonction", "physique-p1-cinematique", "physique-p2-dynamique"],
     },
     {
-        "nom": "M1 MCS — Alseny", "cycle": "universite", "privee": True,
+        "nom": "Recherche MCS Alseny DIALLO", "cycle": "universite", "privee": True, "ancien_prefixe": "M1 MCS — Alseny",
         "parcours": [
             "complexite-algorithmes", "mcs-fondements-niveau-0", "mcs-fondements-niveau-1", "mcs-fondements-niveau-2",
             "mcs-fondements-niveau-3", "mcs-fondements-niveau-4", "reseaux-securite-s2",
@@ -35,7 +36,7 @@ CLASSES = [
 
 
 class Command(BaseCommand):
-    help = "Crée les classes du pilote (Parcours prépa, Terminale S2, M1 MCS) et y rattache les parcours, sans rien écraser."
+    help = "Crée les classes du pilote (Parcours prépa, Terminale S2, Recherche MCS) et y rattache les parcours, sans rien écraser."
 
     @transaction.atomic
     def handle(self, **_):
@@ -59,7 +60,10 @@ class Command(BaseCommand):
             )
             if cree:
                 self.stdout.write(f"Classe « {groupe.nom} » créée (code {groupe.code_inscription}).")
+            detaches = set(Retrait.objects.filter(groupe=groupe).values_list("slug", flat=True))
             for ordre, slug in enumerate(modele["parcours"]):
+                if slug in detaches:
+                    continue
                 parcours = Parcours.objects.filter(slug=slug).first()
                 if parcours and not Rattachement.objects.filter(groupe=groupe, parcours=parcours).exists():
                     Rattachement.objects.create(groupe=groupe, parcours=parcours, ordre=ordre)

@@ -253,3 +253,37 @@ summary{list-style:none}
   .lbody summary{min-height:44px;display:flex;align-items:center}
 }
 @media (min-width: 761px){.catalogue .lien-du-jour{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:center}.catalogue .lien-du-jour-dessin{height:140px}}
+/* Lot 46 : supprimer un parcours (panneau sous sa ligne), détacher d'une classe */
+.suppression-parcours{flex:1 0 100%;box-sizing:border-box;min-width:0}
+.suppression-parcours p{margin:0}
+.parcours-classe{list-style:none;margin:0;padding:0}
+.parcours-classe li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.parcours-classe .btn{flex:none;width:auto}
+@media (pointer: coarse){.parcours-classe .btn,.liste-parcours-admin .btn.danger{min-height:44px}}
+/* Lot 47 : suivi de tous les élèves, journal d'un élève */
+.suivi-filtres{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
+.suivi-filtres .champ{flex:1 1 180px;min-width:0;max-width:320px}
+.suivi-filtres select{width:100%;min-height:44px}
+.suivi-filtres .btn{width:auto;min-height:44px}
+.suivi-eleves{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.suivi-eleve{display:grid;gap:8px;align-content:start;min-width:0}
+.suivi-eleve p,.resume-suivi p{margin:0}
+.resume-suivi{display:grid;gap:8px;margin:16px 0}
+.suivi-eleve-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.suivi-eleve-tete a{display:inline-flex;align-items:center;min-height:44px}
+.suivi-avancement{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.suivi-avancement li{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:10px;align-items:center}
+.suivi-avancement progress{width:100%;height:8px;accent-color:var(--prof)}
+.tendance.hausse{color:var(--prof);font-weight:700}
+.tendance.baisse{color:var(--rouge);font-weight:700}
+.suivi-haut + .carte{margin-top:16px}
+@media (max-width: 760px){.suivi-filtres .champ{max-width:none}}
+.journal-jour h3{margin:18px 0 6px;font-size:1rem}
+.journal-jour h3::first-letter{text-transform:uppercase}
+.journal-jour ul{list-style:none;margin:0;padding:0}
+.journal-jour li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.journal-signe{text-align:center;font-weight:700;color:var(--muted)}
+.journal-lecon .journal-signe,.journal-note .journal-signe{color:var(--prof)}
+.journal-question .journal-signe{color:var(--rouge)}
+/* Le tableau caché des courbes (lecteurs d'écran) ignore la largeur de 1 px de .sr-only : il élargissait la page sur téléphone. */
+figure.courbe{position:relative;overflow:hidden}
