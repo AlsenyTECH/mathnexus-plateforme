@@ -101,6 +101,7 @@ def reperes(html, titres_exercices=None):
 def en_texte(html):
     """Le HTML d'un fragment en texte simple, formules LaTeX gardées telles quelles (pour l'IA)."""
     html = re.sub(r"<(script|style)\b.*?</\1>", "", html, flags=re.S | re.I)
+    html = re.sub(r"</t[dh]>", " | ", html, flags=re.I)   # sinon les cases d'un tableau se collent
     texte = re.sub(r"</?([a-zA-Z0-9]+)[^>]*>", lambda m: "\n" if m.group(1).lower() in BLOCS else "", html)
     texte = entites.unescape(texte).replace("\xa0", " ")
     return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t]+", " ", texte)).strip()

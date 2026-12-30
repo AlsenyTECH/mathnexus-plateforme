@@ -225,6 +225,14 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET admin/contenus/versions/<id>/couverture/` | admin | Lot 27 : par partie, étapes, vidéos, graphiques, exercices, évaluations ; savoir-faire sans exercice |
 | `POST groupes/<id>/parcours/<slug>/etapes/<cle>/je-ne-comprends-pas/` | élève (étape accessible), 10/h | « Je ne comprends pas » `{texte?}` |
 | `GET groupes/<id>/questions-eleves/`, `PATCH questions-eleves/<id>/` | prof de la classe | Questions ouvertes ; `{resolue}` |
+| `GET/POST groupes/<id>/parcours/<slug>/etapes/<cle>/questions/` | élève (étape accessible), 20/h | Lot 50. GET : les parties de la leçon (`reperes`), mes questions dessus, l'état du hibou. POST (multipart) `{texte?, repere, vers: prof ou hibou, photos (3 au plus), vocal, duree}` ; `repere` est un numéro, le passage est relu par le serveur |
+| `GET groupes/<id>/mes-questions/` | élève | L'historique ; `?compte=1` : `{total, non_lues}` |
+| `GET questions/?etat=attente, toutes ou hibou` | prof de la matière, admin | Les questions reçues |
+| `GET/PATCH questions/<id>/` | l'élève qui l'a posée ; le prof avec `?comme=prof` | La conversation. Élève : `{comprise}`, `{transmettre}`. Prof : `{classee}`, `{message, fausse}` (signaler une réponse du hibou) |
+| `POST questions/<id>/messages/` | les mêmes ; 40/h pour l'élève | Un message (texte, photos, vocal) |
+| `POST questions/<id>/relancer/` | l'élève | Redemander au hibou après une panne |
+| `GET pieces-question/<id>/` | les mêmes | Une photo ou un vocal (réponse par morceaux, `Range`, pour l'iPhone) |
+| `GET/POST/DELETE admin/eleves/<id>/accord-hibou/` | admin | Lot 51 : l'accord pour poser ses questions à l'IA |
 | `GET mes-rappels/`, `POST mes-rappels/<id>/lu/` | connecté (les siens) | Rappels préparés chaque matin (devoir à rendre dans les 24 h, révisions du jour) |
 | `GET sante/` | public (sans cookie) | État : `{etat, base, cache, disque}`, 503 si une partie est en erreur (moniteur de disponibilité) |
 | `POST erreurs-client/` | public, 20/h | Erreur JavaScript du navigateur `{message, source?, ligne?, page?}` (adresse sans paramètres) ; 204 |

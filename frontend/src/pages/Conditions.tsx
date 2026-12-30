@@ -25,6 +25,7 @@ export function Conditions() {
           <li>Ton prénom, ton nom et ton numéro de téléphone ; ton e-mail, ta classe et ton établissement si tu les donnes.</li>
           <li>Si tu as moins de 18 ans, le téléphone d’un parent.</li>
           <li>Ton travail : leçons terminées, réponses, notes, copies et photos de copies.</li>
+          <li>Tes questions sur les leçons, avec leurs photos et leurs messages vocaux. Un vocal est effacé six mois après la fin de la question, un an au plus.</li>
           <li>Pour la sécurité : tes appareils connectés et les actions importantes sur ton compte.</li>
         </ul>
         <p>Nous ne vendons rien et nous n’affichons pas de publicité.</p>
@@ -32,6 +33,11 @@ export function Conditions() {
       <section>
         <h2>Qui voit ton travail</h2>
         <p>Toi, tes profs et l’administration de MathNexus. Les autres élèves ne voient ni tes notes ni tes copies. Un prof peut envoyer un bilan à ton parent.</p>
+      </section>
+      <section>
+        <h2>Le hibou, une intelligence artificielle</h2>
+        <p>Quand il est ouvert dans ta classe, tu peux poser tes questions de cours au hibou. C’est une intelligence artificielle, pas une personne : il peut se tromper. Si tu as moins de 18 ans, il faut l’accord de tes parents.</p>
+        <p>Pour répondre, ta question, tes photos et ta leçon sont envoyées à une entreprise extérieure, sans ton nom ni ton numéro. N’écris donc rien de personnel. Ton prof peut relire ces échanges.</p>
       </section>
       <section>
         <h2>Où c’est gardé</h2>
@@ -46,7 +52,7 @@ export function Conditions() {
         <ul>
           <li>Garde ton mot de passe pour toi.</li>
           <li>Rends ton propre travail.</li>
-          <li>N’envoie que des photos de tes copies.</li>
+          <li>N’envoie que des photos de ton travail.</li>
         </ul>
       </section>
       <p className="pas-imprime"><Link className="btn" to="/inscription">Revenir à l’inscription</Link></p>

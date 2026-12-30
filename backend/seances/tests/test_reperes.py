@@ -28,6 +28,7 @@ def test_ordre_titres_et_passages():
 
 def test_texte_pour_l_ia_garde_les_formules():
     assert en_texte("<h3>A</h3><p>\\(x&lt;3\\)&nbsp;ok</p><script>non</script>") == "A\n\\(x<3\\) ok"
+    assert en_texte("<tr><td>a</td><td>b</td></tr>") == "a | b |"
 
 
 @pytest.mark.parametrize("paquet", sorted(Path(__file__).parents[2].joinpath("contenus_initiaux").glob("*.zip")), ids=lambda p: p.stem)

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { surveillerRappels } from '../pwa'
+import { TexteMath } from '../lecteur/TexteMath'
 import { api } from '../api/client'
 import type { AujourdhuiDonnees, Felicitation, Indicateur, ObjectifDonnees, ResumeParcours, SeanceDuJour, TableauEleveDonnees, TableauProfDonnees } from '../api/types'
 import { choisirActions, type Action } from '../accueil'
@@ -175,7 +176,8 @@ function paroleDuHibou(principale: Action | null, felicitations: Felicitation[])
 }
 
 /** L'accueil de l'élève (lot 40) : bonjour, UNE chose à faire maintenant, la suite, ses matières. */
-export function VueAccueil({ groupe, prenom, seance, parcours, felicitations = [], maintenant }: {
+export function VueAccueil({ groupe, prenom, seance, parcours, felicitations = [], questions, maintenant }: {
+  questions?: { total: number; non_lues: number }
   groupe: string; prenom: string; seance: SeanceDuJour; parcours: ResumeParcours[]; felicitations?: Felicitation[]; maintenant?: Date
 }) {
   const { principale, ensuite } = choisirActions(seance, groupe, maintenant)
@@ -210,6 +212,10 @@ export function VueAccueil({ groupe, prenom, seance, parcours, felicitations = [
             {!tout && ensuite.length > 3 && <button type="button" className="btn ghost" onClick={() => setTout(true)}>Voir les {ensuite.length - 3} autres</button>}
           </section>
         )}
+        {questions && questions.total > 0 && (
+          <section className="accueil-bloc"><LigneAction vers={`/classe/${groupe}/questions`} icone="question" titre="Mes questions"
+            detail={questions.non_lues ? `${questions.non_lues} nouvelle${questions.non_lues > 1 ? 's' : ''} réponse${questions.non_lues > 1 ? 's' : ''}` : 'Relire mes questions et leurs réponses'} /></section>
+        )}
         <BoutonsMatieres groupe={groupe} parcours={parcours} />
         <section className="accueil-bloc"><LigneAction vers={`/classe/${groupe}/progres`} icone="progres" titre="Mes progrès" detail="Mes notes, mes corrections, mon objectif" /></section>
       </div>
@@ -224,6 +230,7 @@ export function PageTableauEleve() {
   const parcours = useDonnees(() => api.get<ResumeParcours[]>(`groupes/${groupe}/parcours/`), [groupe])
   // Les félicitations arrivent à part : l'accueil n'attend pas les statistiques pour s'afficher.
   const t = useDonnees(() => api.get<TableauEleveDonnees>(`tableau-eleve/?groupe=${groupe}`), [groupe])
+  const questions = useDonnees(() => api.get<{ total: number; non_lues: number }>(`groupes/${groupe}/mes-questions/?compte=1`), [groupe])
   // Lot 9 : les rappels en notification, si l'élève les a acceptés (Moi › Affichage).
   useEffect(() => (typeof Notification !== 'undefined' && Notification.permission === 'granted' ? surveillerRappels() : undefined), [])
   return (
@@ -231,7 +238,7 @@ export function PageTableauEleve() {
       {seance.chargement && !seance.donnees && <Chargement />}
       <MessageErreur erreur={seance.erreur} onReessayer={seance.recharger} />
       {seance.donnees && <VueAccueil groupe={groupe} prenom={session?.utilisateur.prenom ?? ''} seance={seance.donnees}
-        parcours={parcours.donnees ?? []} felicitations={t.donnees?.felicitations} />}
+        parcours={parcours.donnees ?? []} felicitations={t.donnees?.felicitations} questions={questions.donnees} />}
     </Cadre>
   )
 }
@@ -366,7 +373,7 @@ export function TableauProfClasse({ groupe }: { groupe: string }) {
   )
 }
 
-export function VueAujourdhui({ a, resoudre }: { a: AujourdhuiDonnees; resoudre?: (id: string) => void }) {
+export function VueAujourdhui({ a }: { a: AujourdhuiDonnees }) {
   return (
     <section className="aujourdhui">
       <h2>Aujourd’hui</h2>
@@ -383,14 +390,14 @@ export function VueAujourdhui({ a, resoudre }: { a: AujourdhuiDonnees; resoudre?
           <h3>Questions d’élèves</h3>
           {a.questions.length === 0 ? <p className="discret">Aucune question d’élève en attente.</p> : (
             <ul className="liste-simple">
-              {a.questions.map((q) => (
+              {a.questions.slice(0, 5).map((q) => (
                 <li key={q.id}>
-                  <strong>{q.eleve}</strong> ({q.classe}) sur <Link to={`/prof/${q.groupe}/${q.parcours}`}>{q.etape_titre}</Link>{q.texte ? <> : « {q.texte} »</> : null}{' '}
-                  {resoudre && <button type="button" className="btn ghost petit" onClick={() => resoudre(q.id)}>Vu<span className="sr-only"> : question de {q.eleve}</span></button>}
+                  <Link to={`/prof/questions/${q.id}`}><strong>{q.eleve}</strong> ({q.classe})</Link> sur {q.cible_titre ? <><TexteMath texte={q.cible_titre} /> · </> : null}{q.etape_titre}{q.texte ? <> : « {q.texte} »</> : null}
                 </li>
               ))}
             </ul>
           )}
+          <Link className="btn ghost petit" to="/prof/questions">{a.questions.length > 5 ? `Voir les ${a.questions.length} questions` : 'Toutes les questions'}</Link>
         </div>
         <div className="carte">
           <h3>Élèves décrochés</h3>
@@ -409,5 +416,5 @@ export function Aujourdhui() {
   const a = useDonnees(() => api.get<AujourdhuiDonnees>('aujourdhui/'), [])
   if (a.chargement) return <Chargement lignes={1} />
   if (a.erreur) return <MessageErreur erreur={a.erreur} onReessayer={a.recharger} />
-  return a.donnees ? <VueAujourdhui a={a.donnees} resoudre={(id) => void api.patch(`questions-eleves/${id}/`, { resolue: true }).then(a.recharger)} /> : <Vide titre="Rien pour aujourd’hui" />
+  return a.donnees ? <VueAujourdhui a={a.donnees} /> : <Vide titre="Rien pour aujourd’hui" />
 }

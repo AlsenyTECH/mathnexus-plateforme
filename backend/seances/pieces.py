@@ -1,5 +1,5 @@
 """Lot 50 : les photos et les vocaux des questions. Même contrôle que les copies : le vrai type est lu dans les octets."""
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 
 from devoirs import fichiers, photos
 
@@ -52,27 +52,37 @@ def lire_envoi(request):
 def reponse(piece, request):
     """Le contenu d'une pièce, après vérification des droits. Safari ne lit un son que si le serveur sait envoyer un
     morceau du fichier (en-tête Range) : Django ne le fait pas, on répond donc nous-mêmes à « bytes=a-b »."""
-    complete = fichiers.reponse(piece)
-    complete["Accept-Ranges"] = "bytes"
     demande = request.headers.get("Range", "")
-    if piece.type != "vocal" or not demande.startswith("bytes=") or "," in demande:
-        return complete
-    debut, _, fin = demande[6:].strip().partition("-")
-    try:
-        if debut:
-            a, b = int(debut), min(int(fin), piece.taille - 1) if fin else piece.taille - 1
-        else:
-            a, b = max(0, piece.taille - int(fin)), piece.taille - 1
-    except ValueError:
-        return complete
-    contenu = b"".join(complete.streaming_content)
-    complete.close()
-    if a > b or a < 0:
+    plage = _plage(demande, piece.taille) if piece.type == "vocal" and piece.fichier else None
+    if plage is None:
+        r = fichiers.reponse(piece)
+        r["Accept-Ranges"] = "bytes" if piece.type == "vocal" else "none"
+        return r
+    a, b = plage
+    if a > b:
         r = HttpResponse(status=416)
         r["Content-Range"] = f"bytes */{piece.taille}"
         return r
-    r = HttpResponse(contenu[a:b + 1], status=206, content_type=piece.type_mime)
+    try:
+        with piece.fichier.open("rb") as f:   # au plus 2 Mo
+            f.seek(a)
+            contenu = f.read(b - a + 1)
+    except FileNotFoundError:
+        raise Http404 from None
+    r = HttpResponse(contenu, status=206, content_type=piece.type_mime)
     r["Content-Range"] = f"bytes {a}-{b}/{piece.taille}"
-    for entete in ("Accept-Ranges", "Cache-Control", "X-Content-Type-Options", "Content-Disposition"):
-        r[entete] = complete[entete]
+    r["Accept-Ranges"], r["Cache-Control"] = "bytes", "private, max-age=3600"
+    r["X-Content-Type-Options"], r["Content-Disposition"] = "nosniff", "inline"
     return r
+
+
+def _plage(demande, taille):
+    """« bytes=0-1 », « bytes=10- », « bytes=-4 » → (premier, dernier octet) ; None si on doit envoyer tout le fichier."""
+    if not demande.startswith("bytes=") or "," in demande:
+        return None
+    debut, _, fin = demande[6:].strip().partition("-")
+    if not (debut or fin) or not (debut + fin).isdecimal():
+        return None
+    if not debut:
+        return max(0, taille - int(fin)), taille - 1
+    return int(debut), min(int(fin), taille - 1) if fin else taille - 1

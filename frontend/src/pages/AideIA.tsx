@@ -80,3 +80,29 @@ export function AccordIA({ eleve, mineur }: { eleve: string; mineur: boolean }) 
     </section>
   )
 }
+
+/** Lot 51 : l'accord pour poser ses questions au hibou. À part du précédent : ce n'est pas la même chose de laisser le
+ *  prof se faire aider et de laisser son enfant parler à une IA. */
+export function AccordHibou({ eleve, mineur }: { eleve: string; mineur: boolean }) {
+  const url = `admin/eleves/${eleve}/accord-hibou/`
+  const a = useDonnees(() => api.get<{ accord: boolean; active: boolean }>(url), [url])
+  const [occupe, setOccupe] = useState(false)
+  if (!a.donnees) return null
+  const { accord, active } = a.donnees
+  async function basculer() {
+    setOccupe(true)
+    try { if (accord) await api.delete(url); else await api.post(url); a.recharger() } finally { setOccupe(false) }
+  }
+  return (
+    <section className="fiche-bloc" aria-label="Questions au hibou (IA)">
+      <h3>Questions au hibou (IA)</h3>
+      <p className="discret">
+        {accord ? 'Accord noté : il peut poser ses questions de cours au hibou, une intelligence artificielle.' : `Pas d’accord : il ne peut écrire qu’à son prof.${mineur ? ' Pour un mineur, c’est l’accord écrit des parents.' : ''}`}
+        {!active && ' Le hibou n’est pas activé sur ce serveur pour l’instant.'}
+      </p>
+      <div className="actions-ligne">
+        <button type="button" className="btn ghost" disabled={occupe} onClick={() => void basculer()}>{accord ? 'Retirer l’accord pour le hibou' : 'Noter l’accord pour le hibou'}</button>
+      </div>
+    </section>
+  )
+}

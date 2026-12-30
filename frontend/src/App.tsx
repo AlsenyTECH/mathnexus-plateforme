@@ -32,6 +32,11 @@ const PageProgres = lazy(() => import('./pages/Tableaux').then((m) => ({ default
 const Conditions = lazy(() => import('./pages/Conditions').then((m) => ({ default: m.Conditions })))
 const PageBanque = lazy(() => import('./pages/Banque').then((m) => ({ default: m.PageBanque })))
 const PageSeanceProf = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceProf })))
+const questions = () => import('./pages/Questions')
+const PageMesQuestions = lazy(() => questions().then((m) => ({ default: m.PageMesQuestions })))
+const PageQuestionEleve = lazy(() => questions().then((m) => ({ default: m.PageQuestionEleve })))
+const PageQuestionsProf = lazy(() => questions().then((m) => ({ default: m.PageQuestionsProf })))
+const PageQuestionProf = lazy(() => questions().then((m) => ({ default: m.PageQuestionProf })))
 const PageCarnet = lazy(() => suivi().then((m) => ({ default: m.PageCarnet })))
 const PageFicheEleve = lazy(() => suivi().then((m) => ({ default: m.PageFicheEleve })))
 const AccueilAdmin = lazy(() => admin().then((m) => ({ default: m.AccueilAdmin })))
@@ -88,10 +93,14 @@ export function Itineraires() {
       <Route path="/classe/:groupe/tableau" element={<Protege><PageTableauEleve /></Protege>} />
       <Route path="/classe/:groupe/progres" element={<Protege><PageProgres /></Protege>} />
       <Route path="/classe/:groupe/direct" element={<Protege><PageSeanceEleve /></Protege>} />
+      <Route path="/classe/:groupe/questions" element={<Protege><PageMesQuestions /></Protege>} />
+      <Route path="/classe/:groupe/questions/:question" element={<Protege><PageQuestionEleve /></Protege>} />
       <Route path="/classe/:groupe/carnet" element={<Protege><PageCarnet /></Protege>} />
       <Route path="/classe/:groupe/:slug" element={<Protege><PageChapitre /></Protege>} />
       <Route path="/classe/:groupe/:slug/:cle" element={<Protege><LecteurEtape /></Protege>} />
       <Route path="/prof" element={<Protege><MesClasses /></Protege>} />
+      <Route path="/prof/questions" element={<Protege><PageQuestionsProf /></Protege>} />
+      <Route path="/prof/questions/:question" element={<Protege><PageQuestionProf /></Protege>} />
       <Route path="/prof/suivi" element={<Protege><PageSuiviEleves /></Protege>} />
       <Route path="/prof/suivi/:eleve" element={<Protege><PageJournalEleve /></Protege>} />
       <Route path="/admin/suivi" element={<Protege role="admin"><PageSuiviEleves /></Protege>} />

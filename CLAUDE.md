@@ -105,9 +105,11 @@ backend/
                    et après la réponse, révisions à 1, 3, 7, 30 jours (lot 26)
   ressources/      séries d'exercices (Serie, Document PDF) d'un parcours dans une classe (lot 10)
   ia/              aide à la correction par IA, éteinte par défaut (lot 30) ; fournisseur.py = le seul endroit qui parle
-                   au fournisseur ; AccordIA = l'accord noté par l'admin
+                   au fournisseur ; AccordIA = l'accord noté par l'admin ; hibou.py = les réponses aux élèves (lot 51),
+                   éteintes par défaut, préparées par le worker (taches.py)
   suivi/           séance du jour, tableau de classe, fiche élève, bilan parent ; tableaux.py = tableaux de bord (lot 14)
-  seances/         séance en direct, questions éclair, « Je ne comprends pas » (lot 15)
+  seances/         séance en direct, questions éclair (lot 15) ; questions des élèves (lot 50) : reperes.py = l'endroit de la
+                   leçon, conversations.py = les règles, pieces.py = photos et vocaux, vues_questions.py = l'API
   systeme/         santé, suivi des erreurs (lot 1g) ; Celery : taches.py, JournalTache, Rappel (lot 6)
 frontend/src/
   api/             client (cookie + CSRF ; GET, POST, PUT, PATCH, DELETE) et types
@@ -438,6 +440,16 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   élève validé, ses leçons, exercices et tests sont gardés, **même s'il est admin**. `contenus.vues.garde_trace(request, groupe, parcours)` est le
   **seul** endroit à appeler avant d'enregistrer (elle ajoute : rien en « vue élève », `?vue=eleve`, envoyé aussi par les exercices et les
   tests). `est_prof_ou_admin` ne décide plus que de ce qu'on peut **lire ou gérer**. `groupes_comme_eleve` est dans `organisations/acces.py`.
+- [x] **Lot 50** (30/12, demandé par Alseny) : **la question se pose dans la leçon, sur la partie travaillée**. Un repère = un `h2`/`h3`, un `.exo`
+  ou un exercice suivi, numérotés dans l'ordre de la page par `seances/reperes.py` **et** `lecteur/reperes.ts` (mêmes éléments, même ordre :
+  changer l'un, c'est changer l'autre) ; le navigateur n'envoie que le numéro. `QuestionEleve` garde le titre et le passage ; `MessageQuestion`,
+  `PieceQuestion` (photos, vocal d'une minute). `pour_prof` / `attend_prof` : à qui d'agir. `pages/Questions.tsx` : panneau dans la leçon, « Mes
+  questions » (depuis l'accueil), `/prof/questions`. Rappel à l'élève par `systeme/rappels.py`. Vocaux effacés la nuit (`menage`). Le worker monte
+  maintenant le volume `fichiers`. Essai : `e2e/questions.mjs`.
+- [x] **Lot 51** (30/12, demandé par Alseny) : **le hibou répond en premier**, code en place, **éteint** (`HIBOU_ACTIF`, `IA_CLE`, `HIBOU_MODELE`).
+  `ia/hibou.py` : `contexte` (leçon, partie, exercice, correction, réponse de l'élève), `CONSIGNES` (un indice, puis la méthode, jamais la
+  solution), `raison_du_refus` (accord `AccordHibou`, test ou devoir chronométré en cours, plafonds). `[[PROF]]` conseille le prof, `[[ALERTE]]`
+  lui envoie la question. Le prof relit tout (« Avec le hibou ») et signale une réponse fausse. **Jamais essayé avec un vrai modèle** : geste 25.
 - [ ] **Lot 41** (plan validé le 23/12, **41a à 41c faits, reste 41d et 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
@@ -981,3 +993,15 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   sa classe) et « son travail compte-t-il ? » ; l'inscription d'élève **validée** décide, vérifiée par le serveur, sans réglage dans
   l'adresse ; un essai resté ouvert n'est ni repris ni montré comme un résultat. Ce qui a été fait avant n'a pas été gardé et ne peut pas être
   retrouvé. Tests écrits avant (`progression/tests/test_mes_etudes.py`). Aucune route, aucune migration, aucune dépendance.
+- 2026-12-30 (lots 50 et 51) — Alseny : la question d'un élève disparaît après « Vu », personne ne peut y répondre ; il veut une IA en premier, le prof
+  ensuite, et surtout que la question soit **posée là où l'élève travaille**, sans qu'il ait à se réexpliquer. Cela change la décision du lot 30 (« pour les
+  élèves, l'IA reste à l'atelier »). Décisions : un seul bouton toujours visible qui repère la partie à l'écran, plutôt qu'un bouton par titre (écran
+  chargé) ou une page de discussion (écartée par Alseny) ; un bouton de plus par exercice ; le passage est copié dans la question (la leçon peut
+  changer) ; vocaux au prof seulement ; accord du hibou à part de celui des copies ; réponse dans Celery (quatre à la fois, abandon à 3 min) pour que
+  des élèves qui attendent l'IA ne bloquent pas gunicorn ; pas de `Range` dans Django, donc écrit à la main (Safari en a besoin pour un son) ; micro
+  ouvert à l'application seule dans Caddy, `blob:` ajouté à `media-src` pour se réécouter. Tests écrits avec le code, pas avant. Trouvé en
+  essayant : l'historique n'était plus trié (Django oublie l'ordre du modèle dans une requête qui compte) ; fermer une `FileResponse` au milieu
+  d'une requête ferme aussi la base (vu sur PostgreSQL seulement). **Limites** : un devoir **sans** chronomètre ne ferme pas le hibou (rien ne dit qu'une
+  photo vient d'un devoir) ; l'accord est déclaré par l'admin, pas prouvé. **Non essayé** : un vrai modèle, un vrai iPhone, un vrai Android.
+  Vérifié : 818 tests serveur (PostgreSQL 16), 366 Vitest, essai complet dans Chrome derrière le vrai Caddyfile avec Redis et Celery (360, 820,
+  1366 px, jour et soir). Aucune dépendance.

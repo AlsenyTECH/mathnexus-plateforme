@@ -9,6 +9,7 @@ import { monterFigures } from './figures'
 import { monterSequences } from './sequence'
 import { rendreFormules } from './maths'
 import { nettoyer } from './nettoyage'
+import { marquerReperes, monterBoutonsExercices } from './reperes'
 import '../style/blocs.css'
 import '../style/exercices.css'
 
@@ -20,7 +21,7 @@ import '../style/exercices.css'
  * fonction renvoyée par useEffect les démonte quand on change d'étape (minuteurs arrêtés,
  * dernier temps de réponse envoyé).
  */
-export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVersion, apercuEleve = false, cleEtape, figures, apercuExercices }: {
+export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVersion, apercuEleve = false, cleEtape, figures, apercuExercices, surQuestion }: {
   html: string
   prefixeNotes: string
   contexte?: ContexteParcours | null
@@ -35,6 +36,8 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
   figures?: Figures
   /** Aperçu admin : les exercices complets, correction comprise. */
   apercuExercices?: EtatExercice[]
+  /** Lot 50 : l'élève a une question sur l'exercice numéro n (voir reperes.ts). Absent : pas de bouton. */
+  surQuestion?: (repere: number) => void
 }) {
   const naviguer = useNavigate()
   const clesEtapes = etapes?.join(' ') ?? ''
@@ -49,6 +52,7 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
   useEffect(() => {
     const racine = ref.current
     if (!racine) return
+    marquerReperes(racine)   // avant tout composant : le serveur compte les titres du HTML brut
     rendreFormules(racine)
     const demonterFigures = monterFigures(racine)
     const demonterEvaluations = monterEvaluations(racine, prefixeNotes, rendreFormules)
@@ -71,6 +75,11 @@ export function Contenu({ html, prefixeNotes, contexte = null, etapes, apercuVer
   // figures et apercuExercices arrivent avec le HTML de l'étape (même réponse du serveur) : `propre` suffit à relancer.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [propre, prefixeNotes, groupe, slug, vueEleve, clesEtapes, apercuVersion, apercuEleve, naviguer, cleEtape])
+
+  const demander = useRef(surQuestion)
+  demander.current = surQuestion
+  const avecQuestions = surQuestion !== undefined
+  useEffect(() => (ref.current && avecQuestions ? monterBoutonsExercices(ref.current, (n) => demander.current?.(n)) : undefined), [propre, avecQuestions])
 
   return <div ref={ref} className="lbody" dangerouslySetInnerHTML={{ __html: propre }} />
 }

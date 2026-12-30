@@ -20,8 +20,9 @@ def resume(q):
 
 
 def avec_non_lus(qs):
-    """Réponses (prof ou hibou) que l'élève n'a pas encore ouvertes."""
-    return qs.annotate(non_lus=Count("messages", filter=Q(messages__lu_le__isnull=True) & ~Q(messages__auteur=MessageQuestion.Auteur.ELEVE)))
+    """Réponses (prof ou hibou) que l'élève n'a pas encore ouvertes, la conversation la plus récente d'abord. L'ordre est
+    écrit ici : Django ignore celui du modèle dès qu'une requête compte par groupe."""
+    return qs.order_by("-active_le").annotate(non_lus=Count("messages", filter=Q(messages__lu_le__isnull=True) & ~Q(messages__auteur=MessageQuestion.Auteur.ELEVE)))
 
 
 def lister(qs, maximum=50):

@@ -108,6 +108,14 @@ def test_conversation_complete(ctx):
     assert ctx["eleve"].get(mes).data[0]["etat"] == "close"                                  # close, mais toujours là
 
 
+def test_la_conversation_qui_vient_de_bouger_passe_en_tete(ctx):
+    premiere, seconde = poser(ctx, texte="1"), poser(ctx, texte="2")
+    mes = f"/api/groupes/{ctx['groupe'].id}/mes-questions/"
+    assert [q["id"] for q in ctx["eleve"].get(mes).data] == [seconde["id"], premiere["id"]]
+    ctx["prof"].post(f"/api/questions/{premiere['id']}/messages/?comme=prof", {"texte": "Voilà"})
+    assert [q["id"] for q in ctx["eleve"].get(mes).data] == [premiere["id"], seconde["id"]]
+
+
 def test_chacun_ne_voit_que_ce_qui_le_concerne(ctx, prepa, creer_eleve):
     q = poser(ctx, texte="Privé", photos=[photo()])
     url, piece = f"/api/questions/{q['id']}/", q["messages"][0]["pieces"][0]["url"]
