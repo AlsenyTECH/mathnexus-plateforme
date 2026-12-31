@@ -446,10 +446,10 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   `PieceQuestion` (photos, vocal d'une minute). `pour_prof` / `attend_prof` : à qui d'agir. `pages/Questions.tsx` : panneau dans la leçon, « Mes
   questions » (depuis l'accueil), `/prof/questions`. Rappel à l'élève par `systeme/rappels.py`. Vocaux effacés la nuit (`menage`). Le worker monte
   maintenant le volume `fichiers`. Essai : `e2e/questions.mjs`.
-- [x] **Lot 51** (30/12, demandé par Alseny) : **le hibou répond en premier**, code en place, **éteint** (`HIBOU_ACTIF`, `IA_CLE`, `HIBOU_MODELE`).
+- [x] **Lot 51** (30/12, demandé par Alseny) : **le hibou répond en premier**, réglé sur le serveur (`HIBOU_ACTIF`, `IA_CLE`, `HIBOU_MODELE`).
   `ia/hibou.py` : `contexte` (leçon, partie, exercice, correction, réponse de l'élève), `CONSIGNES` (un indice, puis la méthode, jamais la
   solution), `raison_du_refus` (accord `AccordHibou`, test ou devoir chronométré en cours, plafonds). `[[PROF]]` conseille le prof, `[[ALERTE]]`
-  lui envoie la question. Le prof relit tout (« Avec le hibou ») et signale une réponse fausse. **Jamais essayé avec un vrai modèle** : geste 25,
+  lui envoie la question. Le prof relit tout (« Avec le hibou ») et signale une réponse fausse. **Allumé le 31/12** avec Sonnet 5.6, premier essai d'Alseny réussi (30 questions à poser avant les élèves) : geste 25,
   par `deploiement/serveur/10_hibou.sh` (clé, modèle, essai ; `eteindre`).
 - [x] **Lot 52** (31/12, demandé par Alseny) : **bilan parent détaillé**. `suivi/bilan.py` (`rediger`) écrit le message : travaux, notes, puis un
   bloc par parcours de la classe travaillé pendant la période (leçons terminées et en cours, tests sur 20, exercices, savoir-faire acquis et à
@@ -1023,3 +1023,8 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   jeton d'abonnement (`sk-ant-oat…`). Premier essai d'Alseny : le script exigeait `sk-ant-api`, or la Console donne maintenant des clés
   personnelles `sk-ant-usr` ; corrigé (tout `sk-ant-` sauf jeton et clé d'administration, l'appel réel tranche). **Avant les élèves** : exigences d'Anthropic pour les applications destinées
   aux mineurs (aide 9307344) à comparer avec l'existant ; manquent une fiche de bon usage de l'IA et la conformité écrite dans `/conditions`.
+- 2026-12-31 (premier essai du hibou) — Réponse juste et courte, liée à la leçon. Deux défauts sur la capture d'Alseny. (1) Code montré avec ses
+  accents graves : `lecteur/TexteMessage.tsx` met en forme `code` et blocs, toujours comme du texte. (2) **Zéros blancs** (déjà vus au lot 52) :
+  cause **probable, non reproduite** (Chrome sous Linux les affiche), la police d'un seul signe du lot 40 ; le zéro sans barre est maintenant dans
+  la police entière (`mathnexus-texte-*.woff2`, nouveaux noms pour passer les caches). À confirmer sur le PC d'Alseny. Flèche ajoutée au repli
+  « Le passage du cours ». 370 tests Vitest. Aucune route, aucune dépendance.

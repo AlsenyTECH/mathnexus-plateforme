@@ -1,20 +1,23 @@
-"""Lot 40 : fabrique public/fonts/zero-sans-barre-*.woff2, un seul signe : le zéro d'Atkinson Hyperlegible Next sans sa barre.
+"""Lot 40 : fabrique public/fonts/mathnexus-texte-*.woff2 : Atkinson Hyperlegible Next, avec un zéro sans barre.
 
 Barré, le 0 ressemble au symbole de l'ensemble vide, gênant dans une application de maths. La police d'origine n'a pas
 d'autre zéro : on garde son contour extérieur et on remplace les deux demi-lunes par un seul ovale. Licence OFL
 (aucun nom réservé) : la version modifiée porte un autre nom et la même licence.
 
-    pip install fonttools brotli && python outils/zero_sans_barre.py     (depuis frontend/ ; hors construction)
+Le zéro est dans la police entière, et non dans une petite police d'un seul signe (jusqu'au 31/12/2026) : celle-ci laissait
+un blanc à la place de chaque 0 sur le PC d'Alseny. Les originaux viennent du paquet npm @fontsource/atkinson-hyperlegible-next.
+
+    pip install fonttools brotli && python outils/zero_sans_barre.py <dossier des originaux>     (depuis frontend/ ; hors construction)
 """
 import math
+import sys
 
-from fontTools import subset
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 for graisse in (400, 500, 600, 700):
-    police = TTFont(f"public/fonts/atkinson-hyperlegible-next-latin-{graisse}-normal.woff2")
+    police = TTFont(f"{sys.argv[1]}/atkinson-hyperlegible-next-latin-{graisse}-normal.woff2")
     dessin = DecomposingRecordingPen(police.getGlyphSet())
     police.getGlyphSet()["zero"].draw(dessin)
     contours, courant = [], []
@@ -36,13 +39,9 @@ for graisse in (400, 500, 600, 700):
     for i in range(n):
         plume.qCurveTo(sur(i + .5, k), sur(i + 1))
     plume.closePath()
-    police["glyf"]["zero"] = plume.glyph()
-    options = subset.Options(flavor="woff2", layout_features=[], hinting=False, name_IDs=[1, 2, 4, 6, 13, 14])
-    reduit = subset.Subsetter(options)
-    reduit.populate(unicodes=[0x30])
-    reduit.subset(police)
+    police["glyf"]["zero"] = plume.glyph()   # « zero.tf » (chiffres de même largeur) reprend ce dessin
     for n_ in police["name"].names:
-        if n_.nameID in (1, 4, 6):
-            n_.string = "ZeroSansBarre" if n_.nameID == 6 else "Zero sans barre"
+        if n_.nameID in (1, 3, 4, 6):
+            n_.string = "MathNexusTexte" if n_.nameID == 6 else "MathNexus Texte"
     police.flavor = "woff2"
-    police.save(f"public/fonts/zero-sans-barre-{graisse}.woff2")
+    police.save(f"public/fonts/mathnexus-texte-{graisse}.woff2")
