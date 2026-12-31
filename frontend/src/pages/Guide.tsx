@@ -55,6 +55,11 @@ export function Guide() {
       </section>
 
       <section>
+        <h2>4. Poser une question</h2>
+        <p>Dans une leçon, touche « Une question ? » : ton prof voit exactement où tu bloques. Avec l’accord de tes parents, tu peux aussi demander au hibou, une intelligence artificielle : <Link to="/guide-hibou">comment bien l’utiliser</Link>.</p>
+      </section>
+
+      <section>
         <h2>Pour les parents</h2>
         <p>Le prof peut vous envoyer un bilan sur WhatsApp. Le compte ne contient que le nécessaire : nom, prénom,
           téléphone de l’élève et d’un parent, ses travaux et ses résultats. Un mot de passe oublié se remplace

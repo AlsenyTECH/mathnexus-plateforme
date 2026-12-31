@@ -368,7 +368,7 @@ export function PanneauQuestion({ groupe, slug, cle, titre, repere, fermer }: {
                 {hibou?.visible && (
                   <>
                     <button type="button" className="btn btn-grand" disabled={occupe || micro || Boolean(hibou.raison) || Boolean(b.vocal)} onClick={() => void poser('hibou')}>Demander au hibou (IA)</button>
-                    <p className="discret">{hibou.raison ?? (b.vocal ? 'Le hibou ne sait pas écouter un vocal : envoie-le à ton prof.' : 'Le hibou est une intelligence artificielle. Il peut se tromper, et ton prof peut relire vos échanges. N’écris pas ton nom ni ton numéro.')}</p>
+                    <p className="discret">{hibou.raison ?? (b.vocal ? 'Le hibou ne sait pas écouter un vocal : envoie-le à ton prof.' : 'Le hibou est une intelligence artificielle. Il peut se tromper, et ton prof peut relire vos échanges. N’écris pas ton nom ni ton numéro.')} <a href="/guide-hibou" target="_blank" rel="noopener">Bien l’utiliser</a></p>
                   </>
                 )}
                 <button type="button" className={`btn btn-grand${hibou?.visible ? ' ghost' : ''}`} disabled={occupe || micro} onClick={() => void poser('prof')}>{occupe ? 'Envoi…' : 'Demander à mon prof'}</button>

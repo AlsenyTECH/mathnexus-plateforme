@@ -1028,3 +1028,7 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   cause **probable, non reproduite** (Chrome sous Linux les affiche), la police d'un seul signe du lot 40 ; le zéro sans barre est maintenant dans
   la police entière (`mathnexus-texte-*.woff2`, nouveaux noms pour passer les caches). À confirmer sur le PC d'Alseny. Flèche ajoutée au repli
   « Le passage du cours ». 370 tests Vitest. Aucune route, aucune dépendance.
+- 2026-12-31 (textes du hibou, **à relire par Alseny avant la mise en ligne**) — Zéros confirmés sur son PC : la police d'un seul signe était bien en
+  cause. Fiche publique `/guide-hibou` (`pages/FicheHibou.tsx` ; pas `/hibou`, dossier des images), liée depuis le panneau de question, le guide et
+  les règles ; `/conditions` nomme Anthropic, dit ce qui part et combien de temps c'est gardé, et a une partie « moins de 18 ans ». **Changer ce que
+  `ia/hibou.py` envoie, c'est relire ces deux pages.** Reste à Alseny : la CDP (loi 2008-12), car ces échanges partent aux États-Unis.
