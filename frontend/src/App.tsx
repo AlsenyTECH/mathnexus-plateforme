@@ -29,6 +29,7 @@ const PageProfil = lazy(() => import('./pages/Profil').then((m) => ({ default: m
 const PageMotDePasse = lazy(() => import('./pages/Profil').then((m) => ({ default: m.PageMotDePasse })))
 const PageAffichage = lazy(() => import('./pages/Profil').then((m) => ({ default: m.PageAffichage })))
 const PageProgres = lazy(() => import('./pages/Tableaux').then((m) => ({ default: m.PageProgres })))
+const FicheHibou = lazy(() => import('./pages/FicheHibou').then((m) => ({ default: m.FicheHibou })))
 const Conditions = lazy(() => import('./pages/Conditions').then((m) => ({ default: m.Conditions })))
 const PageBanque = lazy(() => import('./pages/Banque').then((m) => ({ default: m.PageBanque })))
 const PageSeanceProf = lazy(() => import('./pages/Direct').then((m) => ({ default: m.PageSeanceProf })))
@@ -86,6 +87,7 @@ export function Itineraires() {
       <Route path="/compte/mot-de-passe" element={<Protege><PageMotDePasse /></Protege>} />
       <Route path="/compte/affichage" element={<Protege><PageAffichage /></Protege>} />
       <Route path="/conditions" element={<Conditions />} />
+      <Route path="/guide-hibou" element={<FicheHibou />} />
       <Route path="/choisir" element={<Protege><ChoisirClasse /></Protege>} />
       <Route path="/aucune-classe" element={<Protege><AucuneClasse /></Protege>} />
       <Route path="/classe/:groupe" element={<Protege><TableauDeBordClasse /></Protege>} />
