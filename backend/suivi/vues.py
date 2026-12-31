@@ -24,6 +24,8 @@ from organisations.acces import groupes_enseignes
 from organisations.models import Inscription
 from progression.models import Progression
 
+from .bilan import rediger
+
 # --- Outils communs ---------------------------------------------------------------------
 
 
@@ -227,37 +229,21 @@ class FicheEleve(APIView):
         })
 
 
-def _bilan(groupe, eleve, jours, maintenant):
+def _bilan(prof, groupe, eleve, jours, maintenant):
     debut = maintenant - timedelta(days=jours)
     etats = [(d, e) for d, e in _etats(groupe, eleve, maintenant) if d.cree_le >= debut or (d.date_limite and d.date_limite >= debut)]
-    faits = [(d, e) for d, e in etats if e["statut"] in ("rendu", "fait", "corrige")]
-    retards = [d for d, e in etats if e["statut"] == "en_retard"]
-    notes = [(d, _sur_20(d, e)) for d, e in etats if _sur_20(d, e) is not None]
-    etapes = Progression.objects.filter(utilisateur=eleve, validee_le__gte=debut).count()
+    faits = sum(e["statut"] in ("rendu", "fait", "corrige") for _, e in etats)
+    retards = [d.titre for d, e in etats if e["statut"] == "en_retard"]
+    notes = [(d.titre, _sur_20(d, e)) for d, e in etats if _sur_20(d, e) is not None]
     regles_carnet.synchroniser(eleve)
-    maitrisees = EntreeCarnet.objects.filter(utilisateur=eleve, groupe=groupe, maitrisee_le__gte=debut).count()
-
-    def note(x):
-        return f"{x:.1f}".replace(".0", "").replace(".", ",")
-
-    lignes = [
-        f"Bonjour, voici le bilan des {jours} derniers jours de {eleve.prenom} ({groupe.nom}) :",
-        f"• Travaux : {len(faits)} fait{'s' if len(faits) > 1 else ''} sur {len(etats)} donné{'s' if len(etats) > 1 else ''}"
-        + (f", {len(retards)} en retard" if retards else "") + ".",
-    ]
-    if notes:
-        moyenne = sum(n for _, n in notes) / len(notes)
-        lignes.append(f"• Notes : " + " ; ".join(f"{d.titre} : {note(n)}/20" for d, n in notes[:6]) + f" (moyenne {note(moyenne)}/20).")
-    if etapes:
-        lignes.append(f"• Cours : {etapes} étape{'s' if etapes > 1 else ''} terminée{'s' if etapes > 1 else ''}.")
-    if maitrisees:
-        lignes.append(f"• Erreurs corrigées et maîtrisées : {maitrisees}.")
-    if retards:
-        lignes.append("• À rattraper : " + " ; ".join(d.titre for d in retards[:5]) + ".")
-    lignes.append("Mathnexus")
+    texte, etapes = rediger(
+        prof, groupe, eleve, jours, maintenant, travaux=len(etats), faits=faits, retards=retards, notes=notes,
+        maitrisees=EntreeCarnet.objects.filter(utilisateur=eleve, groupe=groupe, maitrisee_le__gte=debut).count(),
+        derniere_activite=_derniere_activite(eleve),
+    )
     return {
-        "jours": jours, "texte": "\n".join(lignes), "telephone_parent": eleve.telephone_parent,
-        "telephone": eleve.telephone, "identifiant": eleve.identifiant, "travaux_faits": len(faits), "travaux_donnes": len(etats),
+        "jours": jours, "texte": texte, "telephone_parent": eleve.telephone_parent,
+        "telephone": eleve.telephone, "identifiant": eleve.identifiant, "travaux_faits": faits, "travaux_donnes": len(etats),
         "en_retard": len(retards), "etapes": etapes,
         "moyenne": round(sum(n for _, n in notes) / len(notes), 2) if notes else None,
     }
@@ -272,4 +258,4 @@ class BilanParent(APIView):
             jours = min(max(int(request.query_params.get("jours", 7)), 1), 90)
         except ValueError:
             jours = 7
-        return Response(_bilan(groupe, eleve, jours, timezone.now()))
+        return Response(_bilan(request.user, groupe, eleve, jours, timezone.now()))

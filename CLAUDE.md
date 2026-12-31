@@ -167,7 +167,7 @@ par sa tâche CI `contrat`). Toute évolution du format commence **ici** : spéc
   les casse ; entrées validées ; CSRF ; XSS ; secrets hors dépôt ; journal d'audit des actions sensibles ; données
   de mineurs minimales (téléphone parent obligatoire, consentement). Référence : OWASP ASVS niveau 2.
 
-## État (au 30/12/2026)
+## État (au 31/12/2026)
 
 Production : **https://app.mathnexus.net** (Contabo, Docker Compose), déploiement automatique après chaque fusion
 (tâche `deployer`, qui vérifie aussi `/api/sante/` vu d'Internet). Le détail des lots 0 à 1f (serveur, fichiers,
@@ -450,6 +450,9 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
   `ia/hibou.py` : `contexte` (leçon, partie, exercice, correction, réponse de l'élève), `CONSIGNES` (un indice, puis la méthode, jamais la
   solution), `raison_du_refus` (accord `AccordHibou`, test ou devoir chronométré en cours, plafonds). `[[PROF]]` conseille le prof, `[[ALERTE]]`
   lui envoie la question. Le prof relit tout (« Avec le hibou ») et signale une réponse fausse. **Jamais essayé avec un vrai modèle** : geste 25.
+- [x] **Lot 52** (31/12, demandé par Alseny) : **bilan parent détaillé**. `suivi/bilan.py` (`rediger`) écrit le message : travaux, notes, puis un
+  bloc par parcours de la classe travaillé pendant la période (leçons terminées et en cours, tests sur 20, exercices, savoir-faire acquis et à
+  retravailler, leçon suivante) ; une ligne pour un parcours en pause, une seule pour ceux pas commencés. Un prof ne détaille que ses matières.
 - [ ] **Lot 41** (plan validé le 23/12, **41a à 41c faits, reste 41d et 41e**) : comptes d'élèves sans téléphone, créés et réinitialisés par **l'admin seul**.
   Champ `identifiant` à part (`awa-k7m4` : prénom + 4 caractères au hasard), téléphone facultatif, contrainte en base « au moins
   l'un des deux » ; un seul champ « Téléphone ou identifiant » ; mineur : téléphone du parent **et** accord coché (date, auteur) ;
@@ -1005,3 +1008,11 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   photo vient d'un devoir) ; l'accord est déclaré par l'admin, pas prouvé. **Non essayé** : un vrai modèle, un vrai iPhone, un vrai Android.
   Vérifié : 818 tests serveur (PostgreSQL 16), 366 Vitest, essai complet dans Chrome derrière le vrai Caddyfile avec Redis et Celery (360, 820,
   1366 px, jour et soir). Aucune dépendance.
+- 2026-12-31 (lot 52) — Alseny : le message aux parents doit être plus détaillé, surtout sur les parcours. Constat : une seule ligne « N étapes
+  terminées », absente quand il n'y en avait aucune, et comptée sur **toutes** les classes de l'élève. Choix en QCM : la version la plus riche,
+  avec les savoir-faire. Décisions : le détail seulement pour les parcours travaillés (un message WhatsApp doit rester lisible), 5 leçons
+  et 4 savoir-faire cités au plus ; « leçon » et non « étape », le mot de l'élève ; dernière note d'un test, avec le nombre d'essais ; test
+  d'entrée non montré (diagnostic) ; un exercice refait compte une fois ; un rattrapage ne compte que s'il est demandé ou commencé, donc le
+  total peut être plus petit que celui de la fiche, qui les compte tous. Les savoir-faire n'existent que dans les parcours au format 4 ou plus.
+  Sécurité : route inchangée, 404 hors périmètre, matières du prof (tests). Tests écrits avant (13). 830 tests serveur (SQLite), 366 Vitest.
+  Aucune migration, aucune dépendance. À vérifier avec Alseny : les zéros absents de sa capture (la police s'affiche bien dans Chrome).
