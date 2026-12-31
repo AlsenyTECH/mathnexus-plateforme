@@ -15,6 +15,7 @@ import { Pictogramme } from '../composants/Coquille'
 import { rendreFormules } from '../lecteur/maths'
 import { nettoyer } from '../lecteur/nettoyage'
 import { TexteMath } from '../lecteur/TexteMath'
+import { TexteMessage } from '../lecteur/TexteMessage'
 import { compresserImage, depuis } from '../utilitaires'
 import { DUREE_MAX_S, enregistrer, raisonMicro, vocalPossible, type Vocal } from '../vocal'
 import '../style/blocs.css'
@@ -191,7 +192,7 @@ function Bulle({ m, role, signaler }: { m: MessageFil; role: Role; signaler?: (f
     <li className={`bulle-message de-${m.auteur}${mien ? ' mien' : ''}`}>
       <p className="bulle-auteur">{nom} <span className="discret">{new Date(m.cree_le).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></p>
       {m.fausse && <p className="reponse-fausse"><strong>Attention :</strong> {role === 'prof' ? 'tu as signalé cette réponse comme fausse.' : 'ton prof a vérifié, cette réponse est fausse.'}</p>}
-      {m.texte ? <div className="bulle-texte"><TexteMath texte={m.texte} /></div> : m.pieces.length === 0 && <p className="discret">Sans message : bloqué à cet endroit.</p>}
+      {m.texte ? <div className="bulle-texte"><TexteMessage texte={m.texte} /></div> : m.pieces.length === 0 && <p className="discret">Sans message : bloqué à cet endroit.</p>}
       {m.pieces.map((p) => (p.type === 'photo'
         ? <a key={p.id} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt="Photo jointe, ouvrir en grand" loading="lazy" /></a>
         : <LecteurVocal key={p.id} src={p.url} duree={p.duree_s ?? 0} />))}

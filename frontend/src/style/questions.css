@@ -52,12 +52,17 @@
 .bulle-auteur .discret{font-weight:400}
 .bulle-texte{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .bulle-texte .katex-display{overflow:auto hidden}
+.bulle-texte code{font:.94em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;padding:1px 5px;border-radius:5px;background:var(--surface);border:1px solid var(--line)}
+.bulle-texte pre{margin:10px 0;padding:10px 12px;overflow-x:auto;white-space:pre;border:1px solid var(--line);border-left:4px solid var(--pen);border-radius:8px;background:var(--surface)}
+.bulle-texte pre code{padding:0;border:0;background:none;overflow-wrap:normal}
 .bulle-message img{display:block;max-width:100%;max-height:300px;border-radius:10px;margin-top:6px}
 .reponse-fausse{color:var(--rouge)}
 .hibou-reflechit{display:flex;align-items:center;gap:10px}
 .reponse{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
 .passage-bloc{border:1px solid var(--line);border-radius:12px;padding:0 14px}
-.passage-bloc summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.passage-bloc summary{min-height:48px;display:flex;align-items:center;gap:12px;font-weight:700;cursor:pointer}
+.passage-bloc summary::before{content:"";flex:none;width:9px;height:9px;border-right:2.4px solid var(--pen);border-bottom:2.4px solid var(--pen);transform:rotate(-45deg)}
+.passage-bloc[open] summary::before{transform:rotate(45deg)}
 .passage{max-height:320px;overflow:auto;margin-bottom:12px}
 .passage .graphfig,.passage [data-composant]{display:none}   /* les figures ne vivent que dans la leçon : un lien y mène */
 
