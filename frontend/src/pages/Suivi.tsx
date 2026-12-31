@@ -207,7 +207,7 @@ function BilanParent({ groupe, eleve, prenom }: { groupe: string; eleve: string;
       </div>
       <MessageErreur erreur={erreur} />
       <p className="discret">Relis et complète le message (ton avis, un conseil), puis envoie-le.</p>
-      <textarea className="zone-copie" rows={9} value={texte} onChange={(e) => setTexte(e.target.value)} />
+      <textarea className="zone-copie" rows={18} aria-label="Message pour le parent" value={texte} onChange={(e) => setTexte(e.target.value)} />
       <div className="actions">
         {b?.telephone_parent ? (
           <a className="btn whatsapp" href={lienWhatsApp(texte, b.telephone_parent)} target="_blank" rel="noreferrer">Envoyer au parent sur WhatsApp</a>

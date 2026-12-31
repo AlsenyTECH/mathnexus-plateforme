@@ -190,7 +190,7 @@ l'en-tête `X-CSRFToken` sur chaque requête qui modifie quelque chose.
 | `GET groupes/<id>/seance/` | élève de la classe | Séance du jour : devoirs, étapes suivantes, révisions dues |
 | `GET groupes/<id>/suivi/` | prof de la classe, admin | Tableau de classe : une ligne par élève |
 | `GET groupes/<id>/eleves/<eleve>/` | prof de la classe, admin | Fiche élève : travaux, évaluations, progression, contacts |
-| `GET groupes/<id>/eleves/<eleve>/bilan/?jours=7` | prof de la classe, admin | Bilan pour le parent, prêt à envoyer |
+| `GET groupes/<id>/eleves/<eleve>/bilan/?jours=7` | prof de la classe, admin | Bilan pour le parent, prêt à envoyer : travaux, notes, puis chaque parcours de la classe travaillé pendant la période (leçons, tests, exercices, savoir-faire) |
 | `POST admin/comptes/<id>/reinitialiser-mot-de-passe/` | admin | Nouveau mot de passe provisoire (affiché une fois), appareils déconnectés |
 | `GET/POST groupes/<id>/parcours/<slug>/series/` | classe (GET), prof de la classe (POST) | Séries d'exercices du parcours ; déposer `titre`, `description`, `enonce` (PDF 10 Mo), `corrige?`, `corrige_publie_le?` |
 | `PATCH/DELETE series/<id>/` | prof de la classe | Modifier, `publier_corrige: true`, supprimer (fichiers compris) |
