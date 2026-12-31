@@ -449,7 +449,8 @@ déploiement, sauvegarde, bascule) est dans `deploiement/README.md` et au Journa
 - [x] **Lot 51** (30/12, demandé par Alseny) : **le hibou répond en premier**, code en place, **éteint** (`HIBOU_ACTIF`, `IA_CLE`, `HIBOU_MODELE`).
   `ia/hibou.py` : `contexte` (leçon, partie, exercice, correction, réponse de l'élève), `CONSIGNES` (un indice, puis la méthode, jamais la
   solution), `raison_du_refus` (accord `AccordHibou`, test ou devoir chronométré en cours, plafonds). `[[PROF]]` conseille le prof, `[[ALERTE]]`
-  lui envoie la question. Le prof relit tout (« Avec le hibou ») et signale une réponse fausse. **Jamais essayé avec un vrai modèle** : geste 25.
+  lui envoie la question. Le prof relit tout (« Avec le hibou ») et signale une réponse fausse. **Jamais essayé avec un vrai modèle** : geste 25,
+  par `deploiement/serveur/10_hibou.sh` (clé, modèle, essai ; `eteindre`).
 - [x] **Lot 52** (31/12, demandé par Alseny) : **bilan parent détaillé**. `suivi/bilan.py` (`rediger`) écrit le message : travaux, notes, puis un
   bloc par parcours de la classe travaillé pendant la période (leçons terminées et en cours, tests sur 20, exercices, savoir-faire acquis et à
   retravailler, leçon suivante) ; une ligne pour un parcours en pause, une seule pour ceux pas commencés. Un prof ne détaille que ses matières.
@@ -1016,3 +1017,8 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
   total peut être plus petit que celui de la fiche, qui les compte tous. Les savoir-faire n'existent que dans les parcours au format 4 ou plus.
   Sécurité : route inchangée, 404 hors périmètre, matières du prof (tests). Tests écrits avant (13). 830 tests serveur (SQLite), 366 Vitest.
   Aucune migration, aucune dépendance. À vérifier avec Alseny : les zéros absents de sa capture (la police s'affiche bien dans Chrome).
+- 2026-12-31 (allumer le hibou) — Alseny a un abonnement Claude Max, qui comprend des crédits mensuels pour l'API : pas d'IA gratuite (les offres
+  gratuites peuvent s'entraîner sur ce qu'on leur envoie, ici des données de mineurs). `10_hibou.sh`, sur le modèle de `09_bunny.sh` :
+  saisie masquée, essai réel avec le modèle choisi avant d'écrire, `eteindre`. Sonnet 5.6 conseillé, Haiku 5.5 au choix. Refuse un
+  jeton d'abonnement (`sk-ant-oat…`) : seule une clé API convient. **Avant les élèves** : exigences d'Anthropic pour les applications destinées
+  aux mineurs (aide 9307344) à comparer avec l'existant ; manquent une fiche de bon usage de l'IA et la conformité écrite dans `/conditions`.
