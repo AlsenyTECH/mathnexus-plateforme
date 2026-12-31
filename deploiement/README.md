@@ -514,6 +514,19 @@ Essai gratuit de 14 jours sans carte : l'ouvrir quand la première vidéo est pr
    `docker compose up -d api`. Un prof sans double authentification est alors envoyé sur la page Sécurité.
 4. Téléphone et codes perdus : `docker compose exec api python manage.py reinitialiser_totp <téléphone ou identifiant>`.
 
+## 14. Le hibou (IA, lot 51, éteint par défaut)
+
+1. **Crédits** : l'abonnement Claude Max donne chaque mois des crédits pour l'API (perdus s'ils ne servent pas). Sur
+   claude.ai, dans un navigateur : Settings › Billing › « API credits » › « Link organization ».
+2. **Clé** : sur platform.claude.com, page « API keys », crée la clé `mathnexus-hibou`. Ne la colle nulle part ailleurs.
+3. **Serveur** : `cd ~/mathnexus-plateforme && bash deploiement/serveur/10_hibou.sh` (sans sudo). Le script demande la clé
+   (rien ne s'affiche) et le modèle, fait un vrai essai, écrit le `.env` et relance l'application. En cas de refus, rien
+   n'est changé.
+4. **Essai** : pose une trentaine de vraies questions depuis « Mes études ». Ensuite seulement, note l'accord écrit des
+   parents dans Administration › Élèves : sans lui, un élève n'écrit qu'au prof.
+
+Éteindre tout de suite : `bash deploiement/serveur/10_hibou.sh eteindre` (la clé est gardée).
+
 ## Au quotidien
 
 ```bash
