@@ -518,7 +518,7 @@ Essai gratuit de 14 jours sans carte : l'ouvrir quand la première vidéo est pr
 
 1. **Crédits** : l'abonnement Claude Max donne chaque mois des crédits pour l'API (perdus s'ils ne servent pas). Sur
    claude.ai, dans un navigateur : Settings › Billing › « API credits » › « Link organization ».
-2. **Clé** : sur platform.claude.com, page « API keys », crée la clé `mathnexus-hibou`. Ne la colle nulle part ailleurs.
+2. **Clé** : sur platform.claude.com, page « API keys », crée la clé `mathnexus-hibou` (« Ailleurs », portée : espace de travail « Default »). Ne la colle nulle part ailleurs.
 3. **Serveur** : `cd ~/mathnexus-plateforme && bash deploiement/serveur/10_hibou.sh` (sans sudo). Le script demande la clé
    (rien ne s'affiche) et le modèle, fait un vrai essai, écrit le `.env` et relance l'application. En cas de refus, rien
    n'est changé.

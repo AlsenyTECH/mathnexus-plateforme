@@ -36,8 +36,14 @@ if [ "${1:-}" = eteindre ]; then
 fi
 
 # -s : rien ne s'affiche quand tu colles la clé, c'est normal.
-read -r -s -p "Clé API Claude (sk-ant-api… ; rien ne s'affiche) : " CLE; echo
-[[ "$CLE" == sk-ant-api* ]] || erreur "Une clé API commence par « sk-ant-api » (platform.claude.com, page API keys)."
+read -r -s -p "Clé API Claude (sk-ant-… ; rien ne s'affiche) : " CLE; echo
+# sk-ant-usr… : clé personnelle ; sk-ant-api… : ancien format. D'autres peuvent venir : l'essai plus bas tranche.
+case "$CLE" in
+    sk-ant-oat*) erreur "C'est un jeton d'abonnement (sk-ant-oat), pas une clé API : crées-en une sur platform.claude.com." ;;
+    sk-ant-admin*) erreur "C'est une clé d'administration (sk-ant-admin) : elle ne peut pas appeler Claude." ;;
+    sk-ant-*) ;;
+    *) erreur "Une clé API commence par « sk-ant- » ; le texte reçu fait ${#CLE} caractères (platform.claude.com, page Clés API)." ;;
+esac
 [[ "$CLE" =~ ^[A-Za-z0-9_-]{30,}$ ]] || erreur "Clé incomplète ou mal collée."
 
 echo "Modèle : 1 = Sonnet 5.6 (conseillé), 2 = Haiku 5.5 (moins cher)."
@@ -61,6 +67,7 @@ case "$CODE" in
     404) erreur "Claude ne connaît pas le modèle $MODELE." ;;
     *)
         [[ "$REPONSE" != *"credit balance"* ]] || erreur "La clé est bonne, mais l'organisation n'a pas de crédits : vérifie la page Billing de platform.claude.com."
+        [[ "$REPONSE" != *"anthropic-workspace-id"* ]] || erreur "Cette clé vaut pour toute l'organisation : crées-en une dont la portée est l'espace de travail « Default »."
         erreur "Claude n'a pas répondu comme prévu (code $CODE). Réessaie dans quelques minutes." ;;
 esac
 
