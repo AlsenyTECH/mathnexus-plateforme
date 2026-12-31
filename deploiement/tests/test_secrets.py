@@ -17,6 +17,7 @@ CONTENUS_INTERDITS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),             # clé SSH ou TLS
     re.compile(r"https://[0-9a-f]{32}@o\d+\.ingest(\.[a-z]+)?\.sentry\.io/\d+"),  # vraie DSN Sentry
     re.compile(r"\bK00[0-9A-Za-z]{27}\b"),                         # applicationKey Backblaze B2
+    re.compile(r"\bsk-ant-[a-z0-9]+-[A-Za-z0-9_-]{60,}"),            # clé de l'API Claude
     re.compile(r"\bghp_[A-Za-z0-9]{36}\b"),                        # jeton GitHub
 ]
 

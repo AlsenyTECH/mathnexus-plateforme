@@ -54,6 +54,13 @@ def test_allume_avec_le_modele_choisi(depot, choix, modele):
     assert json.loads(args[args.index("--data") + 1])["model"] == modele
 
 
+def test_accepte_une_cle_personnelle(depot):
+    # Format des clés créées depuis fin 2026 dans la Console (« compte associé »).
+    cle = "sk-ant-" + "usr-" + "1_5_fausse-" * 5
+    assert lancer(depot, f"{cle}\n\n").returncode == 0
+    assert f"IA_CLE={cle}" in (depot / ".env").read_text().splitlines()
+
+
 def test_la_cle_ne_se_voit_nulle_part(depot):
     r = lancer(depot)
     assert CLE in (depot / "curl.entree").read_text()
@@ -67,7 +74,10 @@ def test_la_cle_ne_se_voit_nulle_part(depot):
     ({"code": "400"}, "code 400"),
     ({"code": "404"}, "modèle"),
     ({"code": "000"}, "code 000"),
-    ({"reponses": "sk-ant-" + "oat01-" + "a" * 40 + "\n\n"}, "sk-ant-api"),   # jeton de l'abonnement, pas une clé
+    ({"reponses": "sk-ant-" + "oat01-" + "a" * 40 + "\n\n"}, "abonnement"),
+    ({"reponses": "sk-ant-" + "admin01-" + "a" * 40 + "\n\n"}, "administration"),
+    ({"reponses": "cd ~/mathnexus\n\n"}, "14 caractères"),   # autre chose dans le presse-papiers
+    ({"code": "400", "corps": '{"error":{"message":"must include the anthropic-workspace-id header"}}'}, "Default"),
     ({"reponses": f'{CLE}"x\n\n'}, "mal collée"),
     ({"reponses": f"{CLE}\n3\n"}, "1 ou 2"),
     ({"SUDO_USER": "ubuntu"}, "sans sudo"),

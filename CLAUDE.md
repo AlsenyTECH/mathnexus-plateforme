@@ -1020,5 +1020,6 @@ Entrées du 26/11 au 05/12 condensées le 06/12/2026 (le détail est dans l'hist
 - 2026-12-31 (allumer le hibou) — Alseny a un abonnement Claude Max, qui comprend des crédits mensuels pour l'API : pas d'IA gratuite (les offres
   gratuites peuvent s'entraîner sur ce qu'on leur envoie, ici des données de mineurs). `10_hibou.sh`, sur le modèle de `09_bunny.sh` :
   saisie masquée, essai réel avec le modèle choisi avant d'écrire, `eteindre`. Sonnet 5.6 conseillé, Haiku 5.5 au choix. Refuse un
-  jeton d'abonnement (`sk-ant-oat…`) : seule une clé API convient. **Avant les élèves** : exigences d'Anthropic pour les applications destinées
+  jeton d'abonnement (`sk-ant-oat…`). Premier essai d'Alseny : le script exigeait `sk-ant-api`, or la Console donne maintenant des clés
+  personnelles `sk-ant-usr` ; corrigé (tout `sk-ant-` sauf jeton et clé d'administration, l'appel réel tranche). **Avant les élèves** : exigences d'Anthropic pour les applications destinées
   aux mineurs (aide 9307344) à comparer avec l'existant ; manquent une fiche de bon usage de l'IA et la conformité écrite dans `/conditions`.
